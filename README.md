@@ -15,6 +15,7 @@
 | **Calm crossing, flown in Gazebo** | AUW **3.66–5.16 kg**, **252–355 Wh** used, **28–49 %** battery left |
 | **Cruise** | ~**12–14 m/s** TAS, **L/D ≈ 11.7**, ~**3.0–3.5 h** airborne |
 | **Battery to make it** | ~**2.2 kg** pack — LiPo works only in calm; **Li-ion** for wind/Havana |
+| **Which chemistry** | **Li-ion** (~225 Wh/kg pack) is the buyable best; **LiFePO4 is *worse*** (~105, weight-limited); silicon-anode (~400) is the real frontier but allocation-only |
 | **Usable payload (150 km)** | **~0.84 kg** at the X8 Pro's 4.5 kg normal weight; **1.5 kg** (AUW 5.16) within its 6–8 kg max |
 | **The wall** | the **crosswind trade** — worst Oct–May, calmest in summer — not energy |
 | **Direction** | ~symmetric; **Cuba→KW easier in the trade**, **KW→Cuba easier behind a cold front** |
@@ -147,6 +148,48 @@ carries **~50 % more range per kg**, which is what unlocks wind and Havana:
 | 2.5 kg | 156 km | **234 km** |
 | 3.0 kg | 166 km | **250 km** |
 
+### Is LiPo or Li-ion the only choice?
+
+No — but for a **weight-limited** crossing the only figure that decides a chemistry is its
+**pack-level Wh/kg**. Cruise draws **< 0.5 C**, so a high C-rate buys nothing, and a pack
+always derates below its cells. Ranked by what each actually delivers on the **same 2.0 kg
+pack** ([`chemistry.py`](chemistry.py) → [`logs/chemistry.csv`](logs/chemistry.csv)):
+
+| Chemistry | Pack Wh/kg | Availability | Range on 2.0 kg | Min pack to cross (calm) | For this crossing |
+|---|---|---|---|---|---|
+| **LiPo** | ~150 | off-the-shelf | 143 km | 2.35 kg | the hobby default |
+| **Li-ion** (NMC/NCA 21700) | **~225** | off-the-shelf | **214 km** | **1.05 kg** | **best buyable choice — what this study flies** |
+| **LiFePO4** (LFP) | ~105 | off-the-shelf | 100 km | never (~9.5 kg, AUW > 11 kg) | safest + longest-lived, but ~⅓ less energy → **worse** |
+| **Si-anode** (Amprius SiCore) | ~400 | allocation-limited | 381 km | 0.50 kg | the real range step-up — but you can't buy it |
+
+![Still-air range of the X8 on the same 2.0 kg pack by battery chemistry, vs the 150 km crossing](plots/battery_chemistry.png)
+
+- **LiFePO4 is the counter-intuitive one.** It is the *safest* chemistry (2,000–7,000 cycles,
+  very thermally stable), which is why it owns solar/EV storage — but at **90–120 Wh/kg cell**
+  it is *less* energy-dense than LiPo ([Wevolver engineering guide](https://www.wevolver.com/article/lifepo4-vs-lithium-ion-batteries-engineering-guide),
+  [Ufine](https://www.ufinebattery.com/blog/lifepo4-battery-vs-lithium-ion-polymer-battery)).
+  For a one-shot flight you'd trade ~30 % of your range for cycle-life you never use — and
+  because the extra pack weight eats the extra energy, **no liftable LFP pack crosses at all**.
+- **Silicon-anode Li-ion is the genuine frontier.** Amprius's SiCore cells are **450–500 Wh/kg**
+  and already shipping to long-endurance UAV makers including Airbus's AALTO/Zephyr
+  ([DroneLife — 450 Wh/kg SiCore](https://dronelife.com/2025/05/05/amprius-launches-450-wh-kg-sicore-lithium-ion-battery-targeting-aviation-and-defense/),
+  [AIN — 500 Wh/kg](https://www.ainonline.com/aviation-news/futureflight/2026-09-09/amprius-boosts-energy-long-endurance-drones)) —
+  ~400 Wh/kg at pack would let a 2 kg pack cross **~2.5× over**. The catch is **supply**: it is
+  aerospace/defense allocation, not a hobby-shop part
+  ([Aviation Week](https://aviationweek.com/defense/supply-chain/amprius-launches-energy-dense-drone-batteries-commercial-scale)).
+- **Emerging / non-rechargeable, shown for honesty but not flyable here.** Lithium primaries
+  (**Li-SOCl₂ ~300–700 Wh/kg**) are superb for trackers but are **single-use** and can't source
+  cruise current ([Battery Design](https://www.batterydesign.net/chemistry/lithium-thionyl-chloride-lisocl%E2%82%82/));
+  **lithium-sulfur** (Lyten) is entering drone propulsion — a Li-S-powered UAV flew **> 3 h** —
+  but publishes **no firm pack Wh/kg** yet ([Lyten](https://lyten.com/batteries),
+  [DroneLife](https://dronelife.com/2025/05/09/lyten-lithium-sulfur-drone-batteries-defense/)).
+  Beyond batteries, a small **gas/EFI engine** or **H₂ fuel cell** is how X8s actually fly *very*
+  long range (hydrocarbon fuel is ~100× any battery's Wh/kg) — a different airframe/system, out
+  of scope here.
+
+**Bottom line:** of what you can buy and bolt on today, **Li-ion is the crossing battery**; LiPo
+works only heavy; **LiFePO4 is the wrong tool despite its virtues**; silicon-anode is the one to watch.
+
 ## 7. Mass & payload budget
 
 **Dry mass** (everything that is *not* battery or mission payload):
@@ -177,20 +220,29 @@ by **take-off weight, not by the structural payload rating** ([`payload_plan.py`
 
 Three **full 150 km calm crossings** were flown on the **same 2.2 kg Li-ion pack**
 (495 Wh pack / 396 Wh usable at the honest 225 Wh/kg, 20 % reserve), at three payloads.
-Each GIF below is the actual flight; both coastlines, the path, the clock, airspeed,
-power and the draining battery are on-screen. **All three reached Cuba.**
+Each GIF is the actual flight; both coastlines, the path, the clock, airspeed, power and
+the draining battery are on-screen. **All three reached Cuba** — and all three are shown
+**both directions**. A *calm* crossing is direction-symmetric (identical energy, time and
+airspeed), so the **Cuba → Key West** run reuses the same flight data with the map flipped;
+the directions only diverge **in wind**, which §10–§11 quantify.
 
 ### BASE — 0 kg payload, AUW 3.66 kg → **REACHED, 252 Wh, 49 % left**
-![X8 base crossing, no payload, reaching Cuba](plots/pl_base.gif)
-[▶ full-resolution MP4](plots/pl_base.mp4)
+| Key West → Cuba (southbound) | Cuba → Key West (northbound) |
+|:--:|:--:|
+| ![X8 base crossing southbound, no payload, reaching Cuba](plots/pl_base.gif) | ![X8 base crossing northbound, no payload, reaching Key West](plots/pl_base_north.gif) |
+| [▶ full-resolution MP4](plots/pl_base.mp4) | [▶ full-resolution MP4](plots/pl_base_north.mp4) |
 
 ### HALF — 0.75 kg payload, AUW 4.41 kg → **REACHED, 304 Wh, 39 % left**
-![X8 half-payload crossing reaching Cuba](plots/pl_half.gif)
-[▶ full-resolution MP4](plots/pl_half.mp4)
+| Key West → Cuba (southbound) | Cuba → Key West (northbound) |
+|:--:|:--:|
+| ![X8 half-payload crossing southbound reaching Cuba](plots/pl_half.gif) | ![X8 half-payload crossing northbound reaching Key West](plots/pl_half_north.gif) |
+| [▶ full-resolution MP4](plots/pl_half.mp4) | [▶ full-resolution MP4](plots/pl_half_north.mp4) |
 
 ### FULL — 1.5 kg payload (rated cap), AUW 5.16 kg → **REACHED, 355 Wh, 28 % left**
-![X8 full-payload crossing reaching Cuba](plots/pl_full.gif)
-[▶ full-resolution MP4](plots/pl_full.mp4)
+| Key West → Cuba (southbound) | Cuba → Key West (northbound) |
+|:--:|:--:|
+| ![X8 full-payload crossing southbound reaching Cuba](plots/pl_full.gif) | ![X8 full-payload crossing northbound reaching Key West](plots/pl_full_north.gif) |
+| [▶ full-resolution MP4](plots/pl_full.mp4) | [▶ full-resolution MP4](plots/pl_full_north.mp4) |
 
 The full-payload case crosses but **lands near the reserve** (cruising at 8.2° AoA, the
 high-drag edge) — honest confirmation that 1.5 kg across 150 km is the *edge* of what a
@@ -270,26 +322,36 @@ fly in **summer** for the lightest wind (mind the storms); go **Cuba → Key Wes
 trade-wind day or **Key West → Cuba** behind a front. The energy answer is the same order
 of magnitude both ways — **wind regime moves it far more than compass heading.**
 
-## 11. The verdict, by condition
+## 11. The verdict, by condition — both directions
 
-Minimum pack that still crosses, and the resulting AUW (oracle, η 0.48, 20 % reserve;
-[`logs/battery.csv`](logs/battery.csv)):
+Minimum pack that still crosses the **150 km coast leg**, and the resulting AUW, for **each
+direction** (oracle, η 0.48, 20 % reserve; [`verdict.py`](verdict.py) →
+[`logs/verdict.csv`](logs/verdict.csv)). Calm is identical both ways; **wind is where the
+directions split.**
 
-| Chemistry | Leg | Wind | Min pack | AUW | Crosses? |
-|---|---|---|---|---|---|
-| **LiPo** | coast 150 | calm | 2.35 kg | 3.81 kg | ✅ (reinforced) |
-| LiPo | coast 150 | typical trade | 4.30 kg | 5.76 kg | ⚠️ only near 6 kg MTOW |
-| LiPo | coast 150 | strong front | — | — | ❌ never |
-| LiPo | Havana 170 | calm | 3.30 kg | 4.76 kg | ✅ (reinforced) |
-| **Li-ion** | coast 150 | calm | 1.05 kg | 2.51 kg | ✅ easily |
-| Li-ion | coast 150 | typical trade | 1.90 kg | 3.36 kg | ✅ |
-| Li-ion | coast 150 | strong front | 3.25 kg | 4.71 kg | ✅ |
-| Li-ion | Havana 170 | strong front | 3.95 kg | 5.41 kg | ✅ (custom) |
+| Chemistry | Condition | **KW → Cuba (south)** | **Cuba → KW (north)** |
+|---|---|---|---|
+| **LiPo** | calm | 2.35 kg · AUW 3.81 ✅ | *same (symmetric)* |
+| LiPo | ESE trade (7 m/s) | 4.30 kg · 5.76 ⚠️ near max | **2.70 kg · 4.16 ✅** |
+| LiPo | strong trade (11 m/s) | ❌ never | 3.95 kg · 5.41 ⚠️ near max |
+| LiPo | NW cold front (14 m/s) | **1.60 kg · 3.06 ✅** | ❌ never |
+| **Li-ion** | calm | 1.05 kg · AUW 2.51 ✅ | *same (symmetric)* |
+| Li-ion | ESE trade (7 m/s) | 1.90 kg · 3.36 ✅ | **1.30 kg · 2.76 ✅** |
+| Li-ion | strong trade (11 m/s) | 3.25 kg · 4.71 ✅ | 1.95 kg · 3.41 ✅ |
+| Li-ion | NW cold front (14 m/s) | **0.90 kg · 2.36 ✅** | ❌ never |
 
-**Reading it:** calm is comfortable (and Gazebo-proven, §8). **The typical winter trade
-is the wall for LiPo** — it only just makes the coast and never makes Havana. **Li-ion
-is what unlocks the hard cases**: wind, and Havana. That is exactly the real-flight
-thread's own conclusion.
+**Reading it:**
+- **Calm is comfortable** and Gazebo-proven (§8), identical whichever way you fly.
+- **The prevailing ESE trade makes _north_ (Cuba → Key West) the easier leg** — a slight
+  tailwind vs a slight headwind — worth ~0.6 kg of Li-ion, or a whole airframe class for
+  LiPo, which is already on its structural cliff.
+- **A winter NW cold front flips it hard:** southbound KW → Cuba rides a ~9 m/s tailwind and
+  crosses on a **0.9 kg** Li-ion pack, while that same front is a headwind the northbound leg
+  **cannot cross at all.**
+- **LiPo is wind-limited in every direction; Li-ion unlocks the hard cases** — wind, and (one
+  row harder across the board) the 170 km **Havana** leg, which Li-ion still makes southbound in
+  a strong trade (~4 kg pack) and LiPo never does. That is exactly the real-flight thread's own
+  conclusion — now shown to hold **both ways across the Straits.**
 
 ## 12. Honest limits
 
@@ -310,11 +372,18 @@ thread's own conclusion.
 ```bash
 python3 cross_sim.py          # oracle: frontier + battery tables -> logs/
 python3 payload_plan.py       # mass/payload budget at the honest densities
+python3 chemistry.py          # LiPo/Li-ion/LiFePO4/Si-anode options -> logs/chemistry.csv
 python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~7% check)
 python3 weather_model.py      # winter winds + Gulf Stream convection
 python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
+python3 verdict.py            # min-pack by condition, BOTH directions -> logs/verdict.csv
 python3 analysis_plots.py     # regenerate the figures in plots/
 ```
+
+The northbound crossing visualizations are the same calm flight CSVs rendered with the
+map flipped: `python3 make_crossing_video.py --csv logs/pl_base.csv --direction north
+--out plots/pl_base_north.mp4 --auw 3.66 --payload 0 --pack-wh 495 --whkg 225 --tag BASE`
+(likewise `pl_half`/`pl_full`).
 
 The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bindings;
 [`run_x8.sh`](run_x8.sh) is the headless run harness and
@@ -336,6 +405,13 @@ The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bi
 [LG M50](https://www.batterydesign.net/lg-21700-m50/) ·
 [real P50B 6S pack 206 Wh/kg](https://blog.uavmodel.com/6016-2/) ·
 [Turnigy nano-tech 8400 3S](https://hobbyking.com/turnigy-nano-tech-8400mah-3s-30c-lipoly-battery-w-traxxas-connector.html)
+**Battery chemistries:** [LiFePO4 vs Li-ion engineering guide (Wevolver)](https://www.wevolver.com/article/lifepo4-vs-lithium-ion-batteries-engineering-guide) ·
+[LFP vs Li-polymer (Ufine)](https://www.ufinebattery.com/blog/lifepo4-battery-vs-lithium-ion-polymer-battery) ·
+[Amprius 450 Wh/kg SiCore (DroneLife)](https://dronelife.com/2025/05/05/amprius-launches-450-wh-kg-sicore-lithium-ion-battery-targeting-aviation-and-defense/) ·
+[Amprius 500 Wh/kg + AALTO/Zephyr (AIN)](https://www.ainonline.com/aviation-news/futureflight/2026-09-09/amprius-boosts-energy-long-endurance-drones) ·
+[Amprius scale/supply (Aviation Week)](https://aviationweek.com/defense/supply-chain/amprius-launches-energy-dense-drone-batteries-commercial-scale) ·
+[Li-SOCl₂ primary (Battery Design)](https://www.batterydesign.net/chemistry/lithium-thionyl-chloride-lisocl%E2%82%82/) ·
+[Lyten Li-S](https://lyten.com/batteries) · [Lyten drone battery (DroneLife)](https://dronelife.com/2025/05/09/lyten-lithium-sulfur-drone-batteries-defense/)
 **Weather:** [NWS Key West winds](https://www.weather.gov/key/wind_frequency) ·
 [WeatherSpark Key West (monthly)](https://weatherspark.com/y/17561/Average-Weather-in-Key-West-Florida-United-States-Year-Round) ·
 [NOAA normals (climate-zone)](https://www.climate-zone.com/climate/us/key-west) ·
@@ -351,16 +427,18 @@ The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bi
 ```
 cross_sim.py           oracle: energy balance + wind triangle + battery tables
 payload_plan.py        mass & payload budget (hard-cap aware)
+chemistry.py           battery-chemistry options (LiPo/Li-ion/LiFePO4/Si-anode)
 aero_model_check.py    parabolic polar vs the NTNU polynomial model
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep
+verdict.py             min-pack by condition x direction (both ways)
 x8_build.py            parametric Gazebo world+model (SDF) generator
 x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
 run_x8.sh              headless accelerated Gazebo run harness
-make_crossing_video.py render a crossing CSV to an annotated MP4
+make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
-logs/                  oracle.csv, battery.csv, payload_plan.csv, seasonal.csv, pl_{base,half,full}.csv
-plots/                 figures, GIFs, MP4s, arrival stills
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, seasonal.csv, verdict.csv, pl_{base,half,full}.csv
+plots/                 figures, GIFs (south + _north), MP4s, arrival stills
 ```
 
 ---

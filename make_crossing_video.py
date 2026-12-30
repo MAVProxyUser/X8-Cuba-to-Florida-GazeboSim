@@ -25,9 +25,13 @@ ap.add_argument("--fps", type=int, default=24)
 ap.add_argument("--dpi", type=int, default=100)
 ap.add_argument("--auw", type=float, default=4.5)       # all-up weight (kg)
 ap.add_argument("--payload", type=float, default=1.1)    # payload (kg)
-ap.add_argument("--pack-wh", type=float, default=485.0)  # Li-ion pack energy (Wh)
-ap.add_argument("--whkg", type=float, default=250.0)     # chemistry Wh/kg (for batt mass)
+ap.add_argument("--pack-wh", type=float, default=495.0)  # Li-ion pack energy (Wh)
+ap.add_argument("--whkg", type=float, default=225.0)     # chemistry Wh/kg (for batt mass)
 ap.add_argument("--tag", default="")                     # banner tag, e.g. "FULL PAYLOAD"
+ap.add_argument("--direction", default="south", choices=["south","north"],
+                help="south = Key West->Cuba (fly down); north = Cuba->Key West (fly up). "
+                     "Calm crossings are direction-symmetric, so the same flight CSV is "
+                     "reused and only the map/labels flip.")
 A = ap.parse_args()
 
 # ---------- load flight ----------
@@ -54,13 +58,19 @@ lat0,lon0 = 24.555,-81.78          # Key West (launch)
 latm = 23.9
 kN = 110.95
 kE = 110.95*math.cos(math.radians(latm))
-end_lat = lat0 - TOTAL_KM/kN        # due-south crossing
+cross_deg = TOTAL_KM/kN
+cuba_lat  = lat0 - cross_deg          # Cuba coast = the crossing's far end
+NORTH = (A.direction == "north")
+if NORTH:                             # Cuba -> Key West: start low, fly up
+    lat_start, lat_end, sgn = cuba_lat, lat0, +1.0
+else:                                 # Key West -> Cuba: start high, fly down
+    lat_start, lat_end, sgn = lat0, cuba_lat, -1.0
 LON_MIN,LON_MAX = -82.98,-80.82
 LAT_MIN,LAT_MAX = 22.78, 25.03
 ASPECT = 1.0/math.cos(math.radians(latm))
 
 def latf(frac):  # latitude at fraction of crossing
-    return lat0 - frac*TOTAL_KM/kN
+    return lat_start + sgn*frac*cross_deg
 
 # ---------- figure ----------
 FIGW,FIGH = 12.8,7.2
@@ -128,11 +138,11 @@ axm.text((LON_MIN+LON_MAX)/2-0.15,24.0,"Straits of Florida",color="#cfe8ff",
          fontsize=13,style="italic",ha="center",va="center",alpha=.7,zorder=2)
 
 # planned path (dashed) + launch marker
-axm.plot([lon0,lon0],[lat0,end_lat],color="#ffffff",lw=1.4,ls=(0,(5,4)),
+axm.plot([lon0,lon0],[lat0,cuba_lat],color="#ffffff",lw=1.4,ls=(0,(5,4)),
          alpha=.55,zorder=4)
-axm.plot(lon0,lat0,"o",ms=9,mfc="#ffd23f",mec="#222",mew=1.4,zorder=7)
-axm.plot(lon0,end_lat,"*",ms=16,mfc="#ff5a5a",mec="#222",mew=1,zorder=7)
-axm.text(lon0+0.05,(lat0+end_lat)/2,"~150 km · 93 mi",color="#eaf4ff",
+axm.plot(lon0,lat_start,"o",ms=9,mfc="#ffd23f",mec="#222",mew=1.4,zorder=7)  # launch
+axm.plot(lon0,lat_end,"*",ms=16,mfc="#ff5a5a",mec="#222",mew=1,zorder=7)      # destination
+axm.text(lon0+0.05,(lat0+cuba_lat)/2,"~150 km · 93 mi",color="#eaf4ff",
          fontsize=9,rotation=90,va="center",ha="left",alpha=.8,zorder=4)
 
 # scale bar (50 km)
@@ -148,13 +158,14 @@ axm.text(cx,cy+0.14,"N",color="w",fontsize=10,fontweight="bold",ha="center",zord
 
 # dynamic map artists
 flown,=axm.plot([],[],color="#39ff9a",lw=3.2,zorder=6,solid_capstyle="round")
-glow=Circle((lon0,lat0),0.055,facecolor="#ffe98a",alpha=.0,zorder=7); axm.add_patch(glow)
-plane=Polygon([[lon0,lat0]],closed=True,facecolor="#ffd23f",edgecolor="#111",
+glow=Circle((lon0,lat_start),0.055,facecolor="#ffe98a",alpha=.0,zorder=7); axm.add_patch(glow)
+plane=Polygon([[lon0,lat_start]],closed=True,facecolor="#ffd23f",edgecolor="#111",
               lw=1.2,zorder=9); axm.add_patch(plane)
 
 def plane_xy(lat):
-    s=0.052
-    return [[lon0,lat-s],[lon0-0.62*s,lat+0.5*s],[lon0,lat+0.22*s],[lon0+0.62*s,lat+0.5*s]]
+    s=0.052*sgn    # nose points the way we fly: south (sgn<0) or north (sgn>0)
+    w=0.62*abs(s)
+    return [[lon0,lat+s],[lon0-w,lat-0.5*s],[lon0,lat-0.22*s],[lon0+w,lat-0.5*s]]
 
 # ===== HUD =====
 axh.set_xlim(0,1); axh.set_ylim(0,1); axh.axis("off")
@@ -163,7 +174,8 @@ axh.plot([0.02,0.02],[0.02,0.98],color="#39ff9a",lw=3,alpha=.5)
 INK="#eaf0f6"; DIM="#8a98a6"; ACC="#5ec8ff"
 
 axh.text(0.07,0.965,"SKYWALKER X8",color=INK,fontsize=17,fontweight="bold",va="top")
-axh.text(0.07,0.925,"Florida → Cuba · Straits crossing",color=ACC,fontsize=11,va="top")
+_sub = "Cuba → Florida · Straits crossing" if NORTH else "Florida → Cuba · Straits crossing"
+axh.text(0.07,0.925,_sub,color=ACC,fontsize=11,va="top")
 axh.text(0.07,0.893,f"AUW {A.auw:.2f} kg · payload {A.payload:.2f} kg · Li-ion {BATT_KG:.2f} kg",
          color=DIM,fontsize=8.5,va="top")
 if A.tag:
@@ -237,7 +249,7 @@ with writer.saving(fig, A.out, dpi=A.dpi):
     for fi,i in enumerate(idxs):
         frac=min(x[i]/ (TOTAL_KM*1000),1.0)
         lat=latf(frac)
-        flown.set_data([lon0,lon0],[lat0,lat])
+        flown.set_data([lon0,lon0],[lat_start,lat])
         plane.set_xy(plane_xy(lat)); glow.center=(lon0,lat); glow.set_alpha(.33)
         # HUD
         val["clk"].set_text(hms(t[i]))
@@ -254,7 +266,8 @@ with writer.saving(fig, A.out, dpi=A.dpi):
         bmar.set_text(f"margin above reserve: {above:.0f} Wh  ({above/(PACK_WH*0.8)*100:.0f}% of usable)")
         altline.set_text(f"Altitude: level cruise  (hold {z[i]-zc:+.2f} m, ±0.1 m)")
         if frac>=0.999:
-            status.set_text("★ REACHED CUBA — 150 km in "+hms(t[i])); status.set_color("#39ff9a")
+            _dest = "KEY WEST" if NORTH else "CUBA"
+            status.set_text(f"★ REACHED {_dest} — 150 km in "+hms(t[i])); status.set_color("#39ff9a")
             glow.set_alpha(.0)
         writer.grab_frame()
 print("wrote",A.out)

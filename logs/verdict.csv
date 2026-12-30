@@ -1,0 +1,15 @@
+chem,condition,direction,along_ms,min_pack_kg,auw_kg,t_h
+LiPo,calm,S KW->Cuba,0.0,2.35,3.81,3.33
+LiPo,ESE trade 7,S KW->Cuba,-1.2,4.30,5.76,3.15
+LiPo,ESE trade 7,N Cuba->KW,1.2,2.70,4.16,3.25
+LiPo,strong trade 11,S KW->Cuba,-1.9,,,
+LiPo,strong trade 11,N Cuba->KW,1.9,3.95,5.41,2.78
+LiPo,NW front 14,S KW->Cuba,9.0,1.60,3.06,2.55
+LiPo,NW front 14,N Cuba->KW,-9.0,,,
+Li-ion,calm,S KW->Cuba,0.0,1.05,2.51,3.79
+Li-ion,ESE trade 7,S KW->Cuba,-1.2,1.90,3.36,3.80
+Li-ion,ESE trade 7,N Cuba->KW,1.2,1.30,2.76,3.58
+Li-ion,strong trade 11,S KW->Cuba,-1.9,3.25,4.71,3.34
+Li-ion,strong trade 11,N Cuba->KW,1.9,1.95,3.41,3.39
+Li-ion,NW front 14,S KW->Cuba,9.0,0.90,2.36,2.70
+Li-ion,NW front 14,N Cuba->KW,-9.0,,,

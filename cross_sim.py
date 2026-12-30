@@ -130,12 +130,21 @@ AUW_STOCK = 3.5     # manufacturer manual: reinforce wings above ~3.2-3.5 kg
 AUW_REINF = 6.0     # X8 Pro (carbon): 3.5-4.5 kg NORMAL takeoff, 6-8 kg MAX
 #                     (UAVModel X8 Pro guide); 6.0 = lower bound of its structural max
 
-# Battery chemistries: PACK-level specific energy (Wh/kg, incl. wiring/BMS/holder)
-# and 6S nominal voltage. LiPo ~150-180 (good pack 170); Li-ion high-energy 21700
-# (Samsung 50E / LG M50 / Molicel P50B class) ~230-260 at pack level (250 typical).
+# Battery chemistries: PACK-level specific energy (Wh/kg, incl. wiring/BMS/holder).
+# The crossing is WEIGHT-limited, so pack Wh/kg is the figure that decides it; cruise
+# draws <0.5C so high C-rate buys nothing here. Sourced densities + context are in
+# chemistry.py and README "Battery options".
+#   LiPo     ~150  mainstream 6S hobby packs 140-160; the real X8 nano-tech 3S = 152.
+#   Li-ion   ~225  NMC/NCA 21700; best cells 260-270, a real pack derates ~15-25%.
+#   LiFePO4  ~105  LFP cell 90-120 Wh/kg -> LOWER than LiPo. Safer + 2000-7000 cycles,
+#                  but the WRONG trade for a one-shot weight-limited flight (worse range).
+#   Si-anode ~400  Amprius SiCore cell 450-500 Wh/kg (shipping to AALTO/Airbus Zephyr),
+#                  ~400 at pack; the real range step-up but allocation-limited/costly.
 CHEM = {
-    'LiPo':   dict(whkg=150.0, vnom=22.2),   # real X8 nano-tech 8400 3S pack = 152 Wh/kg
-    'Li-ion': dict(whkg=225.0, vnom=21.6),   # realistic PACK level (cell ~265; 250 is cell-level)
+    'LiPo':    dict(whkg=150.0, vnom=22.2),  # real X8 nano-tech 8400 3S pack = 152 Wh/kg
+    'Li-ion':  dict(whkg=225.0, vnom=21.6),  # NMC/NCA 21700 pack (cell ~265; 250 is cell-level)
+    'LiFePO4': dict(whkg=105.0, vnom=22.4),  # LFP pack (7S ~22.4 V); cell 90-120 -> worse for flight
+    'Si-anode':dict(whkg=400.0, vnom=22.2),  # Amprius SiCore ~450-500 cell -> ~400 pack; scarce
 }
 
 def usable_wh(pack_kg, whkg): return pack_kg*whkg*(1-RESERVE)
