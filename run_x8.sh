@@ -3,7 +3,9 @@
 # Usage: run_x8.sh LABEL MASS VTAS WIND_SPEED WIND_FROM LEG_M RTF [extra pilot args...]
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-VENV="$HERE/../venv/bin/python3"
+# Python with gz.transport + numpy. Override with X8_PY (e.g. a Homebrew python
+# that has the gz bindings); falls back to a sibling venv for back-compat.
+VENV="${X8_PY:-$HERE/../venv/bin/python3}"
 LABEL="${1:-t}"; MASS="${2:-3.0}"; VTAS="${3:-16}"; WSPD="${4:-0}"; WFROM="${5:-110}"
 LEG="${6:-8000}"; RTF="${7:-10}"; shift 7 2>/dev/null || shift $#
 EXTRA="$@"

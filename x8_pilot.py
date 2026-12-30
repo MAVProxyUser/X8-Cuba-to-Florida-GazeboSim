@@ -27,7 +27,7 @@ MOTOR_C = 1.6e-6
 ETA = 0.55            # prop*motor*esc, matches oracle
 G = 9.81
 REF_MASS = 3.36
-REF_I = (0.34, 0.30, 0.60)   # Ixx,Iyy,Izz at REF_MASS (matches x8_build.py)
+REF_I = (0.335, 0.14, 0.40)  # Ixx,Iyy,Izz at REF_MASS -- MUST match x8_build.py (Reinhardt eq 15)
 def inertia(m):
     s=m/REF_MASS; return REF_I[0]*s, REF_I[1]*s, REF_I[2]*s
 
