@@ -8,8 +8,8 @@ the Gazebo advanced-lift-drag sim is the independent cross-check. Both are fed
 the SAME airframe coefficients so disagreement is a finding, not a unit bug.
 
 Airframe: NTNU/Gryte Skywalker X8 research model.
-  S=0.75 m^2, b=2.1 m, AR=5.88, flight-identified CD0=0.0236, Oswald e=0.70,
-  CLmax~1.0.  Drag polar CD = CD0 + CL^2/(pi e AR).
+  S=0.75 m^2, b=2.1 m, AR=5.88, flight-identified CD0=0.0236, Oswald e=0.61
+  (wind-tunnel-fit; see below), CLmax~1.0.  Drag polar CD = CD0 + CL^2/(pi e AR).
 
 Battery: LiPo 6S (22.2 V nominal), pack specific energy 170 Wh/kg (realistic
   high-capacity pack incl. wiring), 20% reserve/unusable -> 80% usable.
@@ -29,7 +29,14 @@ import math, csv, os, random, argparse
 G, RHO = 9.81, 1.225
 S, B = 0.75, 2.1
 AR = B*B/S
-CD0_DEF, E_DEF, CLMAX = 0.0236, 0.70, 1.0
+# Drag polar anchored to REALITY, in the order of how real each source is:
+#   (1) the real logged 113 km Icarus X8 flight (diydrones) -> sets eta (below).
+#   (2) the NTNU/Gryte WIND-TUNNEL work -> sets the drag polar. Its model is a
+#       polynomial in alpha; the best-fit equivalent parabolic Oswald over the cruise
+#       band is e ~= 0.61 (see aero_model_check.py). The study PREVIOUSLY used an
+#       ASSUMED e=0.70, which is ~6% optimistic vs the wind tunnel; it is now 0.61 so
+#       the model matches the wind-tunnel drag instead of an assumption.
+CD0_DEF, E_DEF, CLMAX = 0.0236, 0.61, 1.0
 
 # Real-world calibration (diydrones X8 records, Icarus 113 km flight, Apr 2014):
 #   3S 25.2 Ah LiPo ~280 Wh, AUW 3.8 kg, 113 km in 130 min (avg 14.5 m/s ground).

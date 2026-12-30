@@ -26,7 +26,9 @@ plt.rcParams.update({"figure.facecolor":BG,"axes.facecolor":BG,"savefig.facecolo
     "text.color":FG,"axes.labelcolor":FG,"xtick.color":FG,"ytick.color":FG,
     "axes.edgecolor":GRID,"grid.color":GRID,"font.size":11,"axes.titlesize":13})
 
-RUNS = [("base",3.66,0.0,252.3),("half",4.41,0.75,303.7),("full",5.16,1.5,355.3)]
+# energies are the REAL-WORLD-calibrated oracle values on the flown path (wind-tunnel
+# e=0.61 + diydrones eta=0.48), not the sim's own ~12%-leaner integration.
+RUNS = [("base",3.66,0.0,286.0),("half",4.41,0.75,344.0),("full",5.16,1.5,403.0)]
 PACK_WH, RES = 495.0, 0.20
 USABLE = PACK_WH*(1-RES)
 
@@ -49,12 +51,12 @@ def polar():
     # NTNU polynomial models (alpha in rad)
     clR=0.058192+3.996278*a; cdR=0.023617+0.012051*a+1.725632*a*a      # Reinhardt 2022
     clG=0.0867+4.0203*a;      cdG=0.0197+0.0791*a+1.0555*a*a            # Gryte 2018 WT
-    # oracle parabola
-    cl=np.linspace(0,0.8,120); cd=0.0236+cl*cl/(math.pi*0.70*AR)
+    # oracle parabola, set to the wind-tunnel-fit Oswald e=0.61 (reality-anchored)
+    cl=np.linspace(0,0.8,120); cd=0.0236+cl*cl/(math.pi*0.61*AR)
     fig,(ax1,ax2)=plt.subplots(1,2,figsize=(12,5))
     ax1.plot(cdR,clR,"-",color="#60a5fa",lw=2.2,label="NTNU Reinhardt 2022 (poly)")
     ax1.plot(cdG,clG,"--",color="#a78bfa",lw=1.8,label="NTNU Gryte 2018 WT (poly)")
-    ax1.plot(cd,cl,":",color="#f0e6c8",lw=2.2,label="oracle parabola (CD0 .0236, e 0.70)")
+    ax1.plot(cd,cl,":",color="#f0e6c8",lw=2.2,label="oracle parabola (CD0 .0236, e 0.61 = WT-fit)")
     for name,auw,_,_ in RUNS:
         CL,CD,V,D=cruise_point(os.path.join(HERE,"logs",f"pl_{name}.csv"),auw)
         ax1.plot(CD,CL,"o",color=ACC[name],ms=11,mec="white",mew=1.2,zorder=5,
@@ -69,9 +71,9 @@ def polar():
     for name,auw,_,_ in RUNS:
         CL,CD,V,D=cruise_point(os.path.join(HERE,"logs",f"pl_{name}.csv"),auw)
         ax2.plot(CL,CL/CD,"o",color=ACC[name],ms=11,mec="white",mew=1.2,zorder=5)
-    ax2.axhline(11.7,color=GRID,ls="--",lw=1); ax2.text(0.02,11.9,"L/D max 11.7",fontsize=8,color=FG)
+    ax2.axhline(10.9,color=GRID,ls="--",lw=1); ax2.text(0.02,11.1,"L/D max 10.9 (e=0.61)",fontsize=8,color=FG)
     ax2.set_xlabel("lift coefficient  C_L"); ax2.set_ylabel("lift-to-drag  L/D")
-    ax2.set_title("Efficiency: ~7% agreement across the cruise band")
+    ax2.set_title("Oracle polar set to the wind-tunnel-fit e=0.61 (reality anchor #2)")
     ax2.grid(alpha=.3); ax2.legend(fontsize=8,loc="lower center",framealpha=.2)
     fig.suptitle("Aerodynamic validation  —  Gryte/Reinhardt NTNU X8 model (github.com/krisgry/x8)",
                  fontsize=12,y=1.00)
@@ -81,19 +83,24 @@ def polar():
 # ---------- 2. PAYLOAD vs MTOW ----------
 def payload():
     import numpy as np
-    DRY=1.46; BATT=2.20; EREQ=73.46            # Wh/kg-AUW at eta 0.48, 150 km + climb
+    DRY=1.46; BATT=2.20; EREQ=78.9             # Wh/kg-AUW at eta 0.48, e 0.61, 150 km + climb
     mt=np.linspace(3.2,8.2,200)
     # as-flown fixed 2.20 kg battery: payload = MTOW-DRY-BATT, capped by energy
     auw_emax=USABLE/EREQ                        # heaviest AUW the fixed pack can cross
     pay_fixed=np.clip(np.minimum(mt-DRY-BATT, auw_emax-DRY-BATT),0,None)
-    # battery sized per-MTOW (optimal): batt=EREQ*MTOW/(whkg*(1-res))
-    batt_opt=EREQ*mt/(225*0.8); pay_opt=np.clip(mt-DRY-batt_opt,0,None)
+    # battery RIGHT-SIZED per-MTOW: batt=EREQ*MTOW/(whkg*(1-res)); payload = rest, capped 2.0
+    batt_opt=EREQ*mt/(225*0.8); pay_opt=np.clip(np.minimum(mt-DRY-batt_opt,2.0),0,None)
     fig,ax=plt.subplots(figsize=(11,6))
-    ax.plot(mt,pay_opt,"-",color="#60a5fa",lw=2.2,label="battery sized per MTOW (optimal)")
-    ax.plot(mt,pay_fixed,"-",color="#f0e6c8",lw=2.4,label="as-flown fixed 2.20 kg pack")
-    ax.axhline(1.5,color="#fbbf24",ls="--",lw=1.6,label="conservative payload cap 1.5 kg")
-    ax.axhline(2.0,color="#f87171",ls=":",lw=1.6,label="vendor max payload 2.0 kg")
+    ax.plot(mt,pay_opt,"-",color="#60a5fa",lw=2.6,label="battery RIGHT-SIZED to the mission")
+    ax.plot(mt,pay_fixed,"-",color="#f0e6c8",lw=2.2,label="fixed 2.20 kg pack (wastes lift when light)")
+    ax.axhline(2.0,color="#f87171",ls=":",lw=1.6,label="vendor rated payload 2.0 kg")
+    ax.axhline(1.5,color="#fbbf24",ls="--",lw=1.2,label="earlier conservative pick 1.5 kg")
     ax.axvspan(6.0,8.0,color="#34d399",alpha=.08)
+    # the max-payload point: AUW at MTOW 6.0
+    pmax=min(6.0-DRY-EREQ*6.0/180.0,2.0)
+    ax.plot(6.0,pmax,"*",color="#60a5fa",ms=20,mec="white",mew=1.2,zorder=7)
+    ax.annotate(f"max payload {pmax:.2f} kg\n(right-sized, AUW 6.0)",(6.0,pmax),
+                textcoords="offset points",xytext=(-10,10),fontsize=8.5,color="#60a5fa",ha="right")
     for x,lbl,c in [(3.5,"stock EPO 3.5","#9aa5b1"),(4.2,"brochure 4.2","#9aa5b1"),
                     (4.5,"X8 Pro normal 4.5","#34d399"),(6.0,"X8 Pro max 6-8","#34d399")]:
         ax.axvline(x,color=c,ls="-",lw=1,alpha=.5)
@@ -104,8 +111,8 @@ def payload():
                     xytext=(8,-4),fontsize=8.5,color=ACC[name])
     ax.set_xlabel("airframe max take-off weight MTOW  (kg)")
     ax.set_ylabel("usable payload across 150 km  (kg)")
-    ax.set_title("Usable payload is set by MTOW (which must also carry the ~2.2 kg battery),\n"
-                 "not the payload rating — all 3 loadings fit the X8 Pro (3.5-4.5 normal / 6-8 max)")
+    ax.set_title("Right-size the battery to the mission and bank the freed weight as payload:\n"
+                 "max payload reaches ~1.9 kg at MTOW (vs 0.84 kg if you fly a fixed 2.2 kg pack)")
     ax.set_ylim(0,2.5); ax.set_xlim(3.2,8.2); ax.grid(alpha=.3)
     ax.legend(fontsize=8.5,loc="upper left",framealpha=.2)
     fig.tight_layout(); fig.savefig(P("payload_budget.png"),dpi=130,bbox_inches="tight")
@@ -125,7 +132,8 @@ def energy():
         ax.text(i,u+8,f"{u:.0f} Wh\n{(PACK_WH-u)/PACK_WH*100:.0f}% left",ha="center",fontsize=9,color=FG)
     ax.set_xticks(x); ax.set_xticklabels([f"{n}\nAUW {a} kg\npay {p} kg" for n,a,p,_ in RUNS])
     ax.set_ylabel("energy used to cross 150 km  (Wh)")
-    ax.set_title("Energy budget — all three cross; full (1.5 kg) lands near the reserve")
+    ax.set_title("Energy budget (real-world-calibrated) — base/half clear the reserve with room;\n"
+                 "full (1.5 kg) on the fixed 2.2 kg pack lands ~7 Wh INTO the 20% reserve")
     ax.set_ylim(0,PACK_WH*1.08); ax.grid(axis="y",alpha=.3)
     ax.legend(fontsize=9,loc="upper left",framealpha=.2)
     fig.tight_layout(); fig.savefig(P("energy_budget.png"),dpi=130,bbox_inches="tight")

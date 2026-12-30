@@ -1,96 +1,129 @@
 #!/usr/bin/env python3
 """
-Solve the X8 payload budget at the real-world-calibrated efficiency, and emit the
-exact three Gazebo run configs: BASE (0 payload), HALF payload, FULL/MAX payload.
+Right-size the battery to the mission, and bank the freed weight as PAYLOAD.
 
-Design: reinforced airframe (MTOW 6.0 kg), Li-ion, calm 150 km, 20% reserve.
-The battery is sized so that at FULL payload the aircraft sits exactly at MTOW and
-crosses on its usable energy (reserve intact).  The SAME battery is flown at all
-three loadings, so the only variable between runs is payload.
+The earlier plan FIXED a 2.2 kg pack and varied payload, so the lighter loadings landed
+with a lot of battery unused -- dead weight that could have been payload. This instead
+sizes the battery to the MINIMUM that still crosses 150 km calm with the 20% reserve
+intact, at each payload, and reports the MAX payload the airframe can carry under its
+MTOW and rated-payload limits.
+
+Reality-anchored (see README): NTNU wind-tunnel drag polar (e=0.61) + the diydrones
+113 km-flight-calibrated efficiency (eta=0.48). Li-ion pack at the honest 225 Wh/kg.
 """
-import math, csv, os
+import csv, os
 import cross_sim as cs
 
-ETA   = 0.48                 # real-world calibrated (diydrones 113 km flight)
-CHEM  = 'Li-ion'; WHKG = cs.CHEM[CHEM]['whkg']       # 250 Wh/kg
-MTOW  = cs.AUW_REINF        # 6.0 kg reinforced
-DRY   = cs.DRY_MASS        # 1.46 kg
-LEG   = cs.LEG_COAST       # 150 km
-RES   = cs.RESERVE         # 0.20
+ETA   = 0.48
+CHEM  = 'Li-ion'; WHKG = cs.CHEM[CHEM]['whkg']
+MTOW  = cs.AUW_REINF        # 6.0 kg reinforced (lower bound of the X8 Pro 6-8 kg max)
+DRY   = cs.DRY_MASS         # 1.46 kg
+LEG   = cs.LEG_COAST        # 150 km
+RES   = cs.RESERVE          # 0.20
 CD0,E = cs.CD0_DEF, cs.E_DEF
-ALT   = 120.0
-PAYLOAD_CAP = 1.5          # HARD structural/CG/volume limit of the reinforced X8 bay.
-                           # This binds before energy/MTOW and MUST be respected.
+RATED_PAYLOAD = 2.0         # X8 Pro rated payload is 1.0-2.0 kg; use the top of the range
+FIXED_PACK = 2.20           # the old "one fixed pack" for the before/after comparison
 
-def Vmr(m):  return cs.best_range_V_still(m, CD0, E)
-def vstall(m): return cs.vstall(m)
-def E_cross(m, V):
-    """Electrical Wh to cross LEG at speed V (calm) + one climb, at ETA."""
-    P = cs.Pelec_level(m, V, CD0, E, ETA)
-    t_h = (LEG*1000.0/V)/3600.0
-    wh_climb = (m*cs.G*ALT/ETA)/3600.0
-    return P*t_h + wh_climb, t_h, P
+cs.COURSE_DEG = 190.0       # Key West -> Cuba
 
-# ---- fixed battery: the as-flown 2.20 kg Li-ion pack (a realistic big 6S / ~84x
-#      21700 pack).  At the honest 225 Wh/kg it carries the FULL rated-payload
-#      crossing with the 20% reserve intact (+ a thin operational margin). ------
-pack_kg = 2.20
-pack_wh = pack_kg*WHKG
-usable  = pack_wh*(1-RES)
-base_auw = DRY + pack_kg                          # no payload
-payload_energy_mtow = MTOW - base_auw             # energy+MTOW ceiling (informational)
-payload_usable = min(payload_energy_mtow, PAYLOAD_CAP)   # HARD structural cap binds
-auw_full = base_auw + payload_usable
-mtow_headroom = MTOW - auw_full
-Efull,_,_ = E_cross(auw_full, max(Vmr(auw_full), 1.33*vstall(auw_full)))
+def min_batt_for_payload(P, wspd=0.0, wind_from=110.0, auw_cap=MTOW):
+    """Smallest Li-ion battery (kg) so a (DRY+B+P) aircraft still crosses 150 km with
+    the 20% reserve intact. Returns (battery_kg, auw_kg, t_h) or (None,None,None)."""
+    B = 0.30
+    while B <= 5.0:
+        m = DRY + B + P
+        if auw_cap and m > auw_cap + 1e-9:
+            return None, None, None
+        b = cs.best_cross(m, cs.usable_wh(B, WHKG), LEG, CD0, E, ETA, wind_from, wspd)
+        if b:
+            V, r = b
+            return round(B, 2), round(m, 2), r['t_h']
+        B += 0.02
+    return None, None, None
 
-print("="*72)
-print(f"AIRFRAME reinforced MTOW {MTOW:.1f} kg | DRY {DRY:.2f} kg | {CHEM} {WHKG:.0f} Wh/kg"
-      f" (PACK level) | eta {ETA} | calm {LEG:.0f} km | {RES*100:.0f}% reserve")
-print("="*72)
-print(f"\nBattery (as-flown, fixed across loadings):")
-print(f"   pack = {pack_kg:.2f} kg  ->  {pack_wh:.0f} Wh pack, {usable:.0f} Wh usable")
-print(f"\n*** BASE AUW (dry + battery, no payload) = {base_auw:.2f} kg ***")
-print(f"    energy+MTOW would allow payload up to  {payload_energy_mtow:.2f} kg,")
-print(f"    BUT the airframe RATED payload is a HARD CAP of {PAYLOAD_CAP:.2f} kg.")
-print(f"*** USABLE PAYLOAD (structure-limited)    = {payload_usable:.2f} kg ***")
-print(f"    -> at full payload AUW = {auw_full:.2f} kg, leaving {mtow_headroom:.2f} kg of MTOW")
-print(f"       unused (spend it on battery/range, NOT more payload).")
-print(f"    full-rated-payload crossing needs {Efull:.0f} Wh of {usable:.0f} usable "
-      f"-> {'CROSSES' if Efull<usable else 'SHORT'} ({usable-Efull:+.0f} Wh beyond reserve)")
+def payload_at_fixed_pack(pack_kg):
+    """With a FIXED pack, the biggest payload that still crosses (reserve intact)."""
+    P = 0.0
+    best = 0.0
+    while P <= RATED_PAYLOAD + 1e-9:
+        m = DRY + pack_kg + P
+        if m > MTOW + 1e-9:
+            break
+        b = cs.best_cross(m, cs.usable_wh(pack_kg, WHKG), LEG, CD0, E, ETA, 110.0, 0.0)
+        if b:
+            best = P
+        P += 0.05
+    return round(best, 2)
 
-# ---- the three loadings on that one battery, respecting the hard cap ----
-loads = [("base", 0.0), ("half", payload_usable/2.0), ("full", payload_usable)]
-print(f"\n{'run':5} {'payload':>8} {'AUW':>6} {'V_mr':>6} {'Vfly':>6} {'stall':>6} "
-      f"{'E_use':>7} {'spare':>7} {'t(h)':>6}")
-rows=[]
-for name, pl in loads:
-    auw = base_auw + pl
-    V   = Vmr(auw)
-    Vfly= max(V, 1.33*vstall(auw))              # keep clear of stall-protection
-    Vfly= round(Vfly+0.1, 1)
-    Euse, t_h, P = E_cross(auw, Vfly)
-    spare = usable - Euse                        # Wh above the 20% reserve
-    spare_pct = spare/usable*100
-    lf = round(13.3*auw, 0)                       # launch force scales ~ with mass
-    print(f"{name:5} {pl:7.2f}kg {auw:6.2f} {V:6.1f} {Vfly:6.1f} {vstall(auw):6.1f} "
-          f"{Euse:6.0f}W {spare:6.0f}Wh {spare_pct:4.0f}% {t_h:6.2f}")
-    rows.append(dict(run=name, payload_kg=round(pl,2), auw_kg=round(auw,2),
-                     vfly=Vfly, vstall=round(vstall(auw),2), e_use_wh=round(Euse,0),
-                     usable_wh=round(usable,0), spare_wh=round(spare,0),
-                     spare_pct=round(spare_pct,0), t_h=round(t_h,3),
-                     pack_kg=round(pack_kg,2), pack_wh=round(pack_wh,0),
-                     launch_force=lf, eta=ETA))
+def run():
+    print("=" * 84)
+    print(f"RIGHT-SIZED BATTERY -> MAX PAYLOAD   (reality: wind-tunnel e={E}, diydrones eta={ETA})")
+    print(f"airframe: DRY {DRY:.2f} kg | {CHEM} {WHKG:.0f} Wh/kg | MTOW {MTOW:.1f} kg | "
+          f"rated payload <= {RATED_PAYLOAD:.1f} kg | calm {LEG:.0f} km | {RES*100:.0f}% reserve")
+    print("=" * 84)
 
-op=os.path.join(os.path.dirname(__file__),'logs','payload_plan.csv')
-os.makedirs(os.path.dirname(op), exist_ok=True)
-with open(op,'w',newline='') as f:
-    w=csv.DictWriter(f, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
-print(f"\nwrote {op}")
+    # --- payload<->battery frontier (size the pack to the mission at each payload) ---
+    print(f"\n{'payload':>8} {'min batt':>9} {'AUW':>6} {'t(h)':>6}  airframe")
+    rows = []
+    P = 0.0
+    while P <= RATED_PAYLOAD + 1e-9:
+        B, m, th = min_batt_for_payload(P)
+        if B is None:
+            print(f"{P:7.2f}kg {'--':>9} {'--':>6} {'--':>6}  over MTOW")
+            rows.append(dict(payload_kg=round(P,2), min_batt_kg="", auw_kg="", t_h="",
+                             fits="0"))
+        else:
+            tag = ("stock<=3.5" if m <= cs.AUW_STOCK else
+                   "Pro normal<=4.5" if m <= 4.5 else "Pro max 6-8")
+            print(f"{P:7.2f}kg {B:7.2f}kg {m:6.2f} {th:6.2f}  {tag}")
+            rows.append(dict(payload_kg=round(P,2), min_batt_kg=B, auw_kg=m,
+                             t_h=round(th,3), fits="1"))
+        P += 0.1
 
-print("\n---- Gazebo run commands (full 150 km, calm, RTF from arg) ----")
-RTF=7
-for r in rows:
-    print(f"./run_x8.sh pl_{r['run']} {r['auw_kg']} {r['vfly']} 0 110 150000 {RTF} "
-          f"--eta {ETA} --kp-crs 0.5 --launch-force {r['launch_force']:.0f} --cruise-alt -1 "
-          f"--timeout 13000 --settle 120 --print-every 40000 --log-decim 40 --wall-timeout 2700")
+    # --- the headline: max payload = payload at MTOW (payload grows with AUW), capped ---
+    #     at the rated load. Fly at the ceiling and size the battery to the mission.
+    Bmtow = None; B = 0.30
+    while B <= MTOW - DRY + 1e-9:
+        if cs.best_cross(MTOW, cs.usable_wh(B, WHKG), LEG, CD0, E, ETA, 110.0, 0.0):
+            Bmtow = round(B, 2); break
+        B += 0.01
+    max_pl = round(min(MTOW - DRY - Bmtow, RATED_PAYLOAD), 2)
+    print(f"\n*** MAX PAYLOAD across 150 km calm = {max_pl:.2f} kg "
+          f"(battery {Bmtow:.2f} kg, AUW {DRY+Bmtow+max_pl:.2f} kg) ***")
+    if max_pl >= RATED_PAYLOAD - 1e-6:
+        print(f"    -> the airframe's RATED payload ({RATED_PAYLOAD:.1f} kg) binds before energy/MTOW:")
+        print(f"       you can carry the full rated load and still cross. Energy is NOT the limit.")
+    else:
+        print(f"    -> MTOW ({MTOW:.1f} kg) binds first; rated payload {RATED_PAYLOAD:.1f} kg not reachable calm.")
+
+    # --- before/after: fixed 2.2 kg pack vs right-sized, at the useful MTOW points ---
+    print(f"\n{'at AUW':>8} | {'fixed 2.2kg pack':>22} | {'right-sized battery':>26}")
+    print(f"{'ceiling':>8} | {'payload that crosses':>22} | {'battery':>10} {'payload gained':>15}")
+    for ceil, name in [(cs.AUW_STOCK, "stock 3.5"), (4.5, "Pro normal"), (MTOW, "Pro max 6.0")]:
+        # fixed pack: payload = ceiling - DRY - 2.2, if that pack crosses at that AUW
+        fixed_pl = ceil - DRY - FIXED_PACK
+        m_fixed = ceil
+        crosses_fixed = (fixed_pl >= 0 and
+            cs.best_cross(m_fixed, cs.usable_wh(FIXED_PACK, WHKG), LEG, CD0, E, ETA, 110.0, 0.0))
+        # right-sized: at this AUW ceiling, min battery and the payload it frees
+        # (fly at the ceiling for max payload; payload = ceiling - DRY - min_batt)
+        Bc = None
+        B = 0.30
+        while B <= ceil - DRY + 1e-9:
+            if cs.best_cross(ceil, cs.usable_wh(B, WHKG), LEG, CD0, E, ETA, 110.0, 0.0):
+                Bc = round(B, 2); break
+            B += 0.02
+        rs_pl = None if Bc is None else round(min(ceil - DRY - Bc, RATED_PAYLOAD), 2)
+        fx = f"{fixed_pl:.2f} kg" + ("" if crosses_fixed else " (short)") if fixed_pl >= 0 else "n/a"
+        rs = "n/a" if Bc is None else f"{Bc:.2f} kg -> {rs_pl:.2f} kg"
+        print(f"{name:>8} | {fx:>22} | {rs:>26}")
+
+    op = os.path.join(os.path.dirname(__file__), "logs", "payload_plan.csv")
+    os.makedirs(os.path.dirname(op), exist_ok=True)
+    with open(op, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader(); w.writerows(rows)
+    print(f"\nwrote {op}")
+
+if __name__ == "__main__":
+    run()

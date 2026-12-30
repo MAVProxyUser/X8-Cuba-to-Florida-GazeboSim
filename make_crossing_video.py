@@ -32,6 +32,14 @@ ap.add_argument("--direction", default="south", choices=["south","north"],
                 help="south = Key West->Cuba (fly down); north = Cuba->Key West (fly up). "
                      "Calm crossings are direction-symmetric, so the same flight CSV is "
                      "reused and only the map/labels flip.")
+ap.add_argument("--oracle-energy", action="store_true",
+                help="Show REAL-WORLD-calibrated energy: recompute power/energy from the "
+                     "oracle drag polar at the flown airspeed (eta 0.48, calibrated to the "
+                     "real 113 km flight) instead of the sim's own ~6%-leaner integration. "
+                     "This is the honest feasibility figure; the sim is slightly optimistic.")
+ap.add_argument("--eta", type=float, default=0.48)       # real-world-calibrated efficiency
+ap.add_argument("--cd0", type=float, default=0.0236)     # oracle zero-lift drag
+ap.add_argument("--e",   type=float, default=0.61)       # wind-tunnel-fit Oswald (parabolic polar)
 A = ap.parse_args()
 
 # ---------- load flight ----------
@@ -46,6 +54,27 @@ Va=np.array(Va); Vg=np.array(Vg); P=np.array(P); E=np.array(E)
 N=len(t)
 TOTAL_KM=150.0
 zc=np.median(z[t>120])                        # cruise reference for hold readout
+
+# Replace the sim's own (slightly optimistic) energy integration with the real-world-
+# calibrated ORACLE energy on the ACTUAL flown trajectory: power = (polar drag @ flown
+# airspeed * V + climb) / eta. The sim supplies the trajectory and dynamics; the real
+# calibration (eta from the logged 113 km flight) supplies the powertrain, so this is the
+# honest energy the aircraft would really burn on exactly this path.
+if A.oracle_energy:
+    RHO_,S_,G_ = 1.225, 0.75, 9.81
+    AR_ = 2.1*2.1/S_
+    k_  = 1.0/(math.pi*A.e*AR_)
+    m_  = A.auw
+    Pn = np.zeros(N); En = np.zeros(N)
+    for i in range(N):
+        V = max(Va[i], 1.0)
+        CL = m_*G_/(0.5*RHO_*V*V*S_); CD = A.cd0 + k_*CL*CL
+        D  = 0.5*RHO_*V*V*S_*CD
+        vz = 0.0 if i==0 else (z[i]-z[i-1])/max(t[i]-t[i-1], 1e-3)
+        Pn[i] = (D*V + m_*G_*max(vz, 0.0))/A.eta           # no regen credit on descent
+        En[i] = (En[i-1] if i>0 else 0.0) + Pn[i]*(0.0 if i==0 else (t[i]-t[i-1]))/3600.0
+    P, E = Pn, En
+    print(f"[oracle-energy] recomputed: total {E[-1]:.0f} Wh at eta {A.eta}, AUW {m_:.2f} kg")
 
 # ---------- battery model ----------
 PACK_WH   = A.pack_wh
@@ -263,7 +292,9 @@ with writer.saving(fig, A.out, dpi=A.dpi):
         bpct.set_text(f"{fr*100:.0f}%")
         bwh.set_text(f"{rem:.0f} / {PACK_WH:.0f} Wh")
         above=rem-RES_WH
-        bmar.set_text(f"margin above reserve: {above:.0f} Wh  ({above/(PACK_WH*0.8)*100:.0f}% of usable)")
+        _lbl = "margin above reserve" if above>=0 else "INTO reserve by"
+        bmar.set_text(f"{_lbl}: {above:+.0f} Wh  ({above/(PACK_WH*0.8)*100:+.0f}% of usable)")
+        bmar.set_color("#39ff9a" if above>=0 else "#f2555a")
         altline.set_text(f"Altitude: level cruise  (hold {z[i]-zc:+.2f} m, ±0.1 m)")
         if frac>=0.999:
             _dest = "KEY WEST" if NORTH else "CUBA"

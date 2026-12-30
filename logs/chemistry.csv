@@ -1,5 +1,5 @@
 chem,pack_whkg,availability,range_2.0kg_km,min_pack_calm_kg,min_pack_trade7_kg,crosses_on_2.0kg_stillair
-LiPo,150.0,off-the-shelf,143,2.35,4.30,0
-Li-ion,225.0,off-the-shelf,214,1.05,1.90,1
-LiFePO4,105.0,off-the-shelf,100,,,0
-Si-anode,400.0,allocation-ltd,381,0.50,0.85,1
+LiPo,150.0,off-the-shelf,133,2.80,,0
+Li-ion,225.0,off-the-shelf,200,1.15,2.05,1
+LiFePO4,105.0,off-the-shelf,93,,,0
+Si-anode,400.0,allocation-ltd,356,0.50,0.90,1

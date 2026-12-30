@@ -2,27 +2,41 @@
 
 **A physics + Gazebo study of a Skywalker X8 flying wing crossing Key West → Cuba (~150 km).**
 
+<a href="https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues"><img src="plots/submit_an_issue.png" alt="Submit a git issue" width="140" align="right"></a>
+
+### See something wrong? Say something.
+
+This is a best‑effort, fully‑sourced physics study — assumptions and all. If a number, a
+source, the aerodynamics, or the weather looks off, **[open an issue](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues)**.
+Corrections are welcome and make it better.
+
+<br clear="right"/>
+
 > **Short answer — yes, with caveats that matter.** A *calm-air* 150 km crossing is
-> real: it was flown **end-to-end in Gazebo** and the energy model is **calibrated
-> against a logged 113 km X8 flight**. But it is a **reinforced, battery-heavy**
-> build; it is **wind-limited, not range-limited**; the honest **payload for the
-> crossing is ~0.8–1.5 kg** depending on which airframe you believe; and the
-> **typical winter trade wind — and Havana — need Li-ion, not LiPo.**
+> real: it was flown **end-to-end in Gazebo** and the energy model is anchored to
+> **two pieces of reality — a logged 113 km X8 flight and the NTNU wind-tunnel drag
+> polar**. But it is a **reinforced, battery-heavy** build; it is **wind-limited, not
+> range-limited**; **right-size the battery to the mission and you carry ~1.1 kg at
+> the X8 Pro's normal weight, up to ~1.9 kg at its structural max**; and the **typical
+> winter trade wind — and Havana — need Li-ion, not LiPo** (at the honest drag number,
+> LiPo now barely crosses even in dead calm).
 
 | | |
 |---|---|
 | **Distance** | Key West → nearest Cuban coast ≈ **150 km** (Havana ≈ 170 km) |
-| **Calm crossing, flown in Gazebo** | AUW **3.66–5.16 kg**, **252–355 Wh** used, **28–49 %** battery left |
-| **Cruise** | ~**12–14 m/s** TAS, **L/D ≈ 11.7**, ~**3.0–3.5 h** airborne |
-| **Battery to make it** | ~**2.2 kg** pack — LiPo works only in calm; **Li-ion** for wind/Havana |
+| **Calm crossing (real-world energy)** | AUW **3.66–5.16 kg**, **286–403 Wh** used, **19–42 %** battery left — flown in Gazebo |
+| **Cruise** | ~**12–14 m/s** TAS, **L/D ≈ 10.9**, ~**2.9–3.5 h** airborne |
+| **Battery to make it** | **Li-ion** crosses calm on **~1.2 kg**; **LiPo needs ~2.8 kg even in calm** and fails in any trade |
 | **Which chemistry** | **Li-ion** (~225 Wh/kg pack) is the buyable best; **LiFePO4 is *worse*** (~105, weight-limited); silicon-anode (~400) is the real frontier but allocation-only |
-| **Usable payload (150 km)** | **~0.84 kg** at the X8 Pro's 4.5 kg normal weight; **1.5 kg** (AUW 5.16) within its 6–8 kg max |
+| **Max payload (150 km calm)** | **~1.9 kg** right-sized at the 6 kg max; **~1.1 kg** at the 4.5 kg normal weight — energy & MTOW set it, not the payload rating |
 | **The wall** | the **crosswind trade** — worst Oct–May, calmest in summer — not energy |
 | **Direction** | ~symmetric; **Cuba→KW easier in the trade**, **KW→Cuba easier behind a cold front** |
 
 Everything below is sourced, and every talking point has the Gazebo video or the
-figure that backs it rendered inline. Numbers come from two independent models that
-agree, cross-checked against a real flight.
+figure that backs it rendered inline. Numbers come from two independent models —
+an analytic energy/wind oracle and a full-physics Gazebo flight — both anchored to a
+real flight and the wind tunnel; where they differ, the sim runs the *leaner* (more
+optimistic) of the two, so the reported figures are the conservative ones.
 
 ---
 
@@ -49,7 +63,11 @@ and *the usable Wh*. We nail down both.
   wing plugin) to **check that the drag polar is real** — the one empirical input the
   verdict depends on — and to fly the crossing end-to-end.
 
-They agree to ~5 %, and both are calibrated to a logged real flight (§5).
+The oracle is anchored to **two independent pieces of reality**: the NTNU **wind-tunnel
+drag polar** (§4) and a **logged 113 km flight** (§5, which sets efficiency). Gazebo
+independently flies the whole mission and lands within ~12 % — on the *leaner* side,
+because the sim idealizes the surfaces (§8). So the sim is the optimistic bound and the
+reality-anchored oracle is the figure we report.
 
 ## 3. The airframe: what an X8 actually is (and why the spec is slippery)
 
@@ -93,18 +111,22 @@ airframe* at NTNU:
 Two honest points about how we use it:
 1. **NTNU publishes a *polynomial* drag model** `CD = CD0 + CDα·α + CDα²·α²`, **not a
    parabolic polar**, and **publishes no Oswald factor**. The oracle uses a parabolic
-   polar `CD = 0.0236 + CL²/(πe·AR)` with an **assumed e = 0.70** for speed.
-2. [`aero_model_check.py`](aero_model_check.py) validates that approximation: over the
-   cruise band the parabola matches the NTNU polynomial to a **mean ~7 %**, and the
-   NTNU-implied effective Oswald is **~0.61** (so e = 0.70 is *mildly optimistic*). Any
-   residual optimism is absorbed by the efficiency calibration to the real flight (§5),
-   and the polar is independently cross-checked by Gazebo:
+   polar `CD = 0.0236 + CL²/(πe·AR)`, so it needs an Oswald `e` — and rather than
+   *assume* one, we **back-fit `e` from the wind-tunnel polynomial itself**.
+2. [`aero_model_check.py`](aero_model_check.py) does that fit: over the cruise band the
+   NTNU-implied effective Oswald is **e ≈ 0.61**, and that is the value the oracle uses.
+   At e = 0.61 the parabola tracks the NTNU polynomial to a **mean ~2 %** — so the drag
+   model is the wind tunnel, not a guess. (An earlier draft *assumed* e = 0.70; it was
+   retired because it under-counted induced drag by ~6 %, i.e. it was optimistic.) The
+   polar is then independently cross-checked by Gazebo:
 
 ![Drag-polar validation: oracle parabola and Gazebo cruise points vs the NTNU Gryte/Reinhardt polynomial models](plots/polar_validation.png)
 
-The three coloured dots are the **measured Gazebo cruise points** from the three full
-crossings (§8). They sit on the oracle parabola and slightly *leaner* than the NTNU
-polynomial — i.e. the model is conservative, not optimistic, at cruise. **L/D max ≈ 11.7.**
+The oracle parabola now lies right on the NTNU polynomial (the wind-tunnel fit). The
+three coloured dots are the **measured Gazebo cruise points** from the three full
+crossings (§8); they sit **~12 % leaner** than the wind-tunnel polar — the sim idealizes
+the surfaces, so it is the optimistic bound, and we report the (higher) wind-tunnel-anchored
+energy. **L/D max ≈ 10.9** at e = 0.61.
 
 ## 5. Calibrated to a real flight: the logged 113 km X8 crossing
 
@@ -135,18 +157,19 @@ well below the cell-level numbers often quoted:
 | **Li-ion** | **225 Wh/kg** | best 21700 **cells** are ~260–270 Wh/kg ([LG M50](https://www.batterydesign.net/lg-21700-m50/), [Molicel P50B 260 Wh/kg](https://www.fsaeonline.com/content/Molicel-TDS--INR-21700-P50B-80122.pdf)) but a real **pack** derates ~15–25 % → a [measured P50B 6S UAV build = **206 Wh/kg**](https://blog.uavmodel.com/6016-2/). 210–235 is the realistic pack range; **250 is cell-level and is *not* used.** |
 
 > **This correction matters.** An earlier draft used 250 Wh/kg (cell-level) for Li-ion.
-> Dropping to the honest **225 Wh/kg** is what puts the full-payload crossing *at the
-> edge* (§8) instead of comfortably clear — the kind of optimism worth catching.
+> Dropping to the honest **225 Wh/kg** — together with the wind-tunnel drag polar (§4) —
+> is what tips the full-payload crossing on a fixed 2.2 kg pack from "comfortably clear"
+> to **landing ~7 Wh inside the 20 % reserve** (§8): the kind of optimism worth catching.
 
 Same pack mass, still-air range (oracle, [`logs/battery.csv`](logs/battery.csv)) — Li-ion
 carries **~50 % more range per kg**, which is what unlocks wind and Havana:
 
 | Pack | LiPo range | Li-ion range |
 |---|---|---|
-| 1.5 kg | 125 km | **188 km** |
-| 2.0 kg | 143 km | **214 km** |
-| 2.5 kg | 156 km | **234 km** |
-| 3.0 kg | 166 km | **250 km** |
+| 1.5 kg | 117 km | **176 km** |
+| 2.0 kg | 133 km | **200 km** |
+| 2.5 kg | 146 km | **219 km** |
+| 3.0 kg | 155 km | **233 km** |
 
 ### Is LiPo or Li-ion the only choice?
 
@@ -157,10 +180,10 @@ pack** ([`chemistry.py`](chemistry.py) → [`logs/chemistry.csv`](logs/chemistry
 
 | Chemistry | Pack Wh/kg | Availability | Range on 2.0 kg | Min pack to cross (calm) | For this crossing |
 |---|---|---|---|---|---|
-| **LiPo** | ~150 | off-the-shelf | 143 km | 2.35 kg | the hobby default |
-| **Li-ion** (NMC/NCA 21700) | **~225** | off-the-shelf | **214 km** | **1.05 kg** | **best buyable choice — what this study flies** |
-| **LiFePO4** (LFP) | ~105 | off-the-shelf | 100 km | never (~9.5 kg, AUW > 11 kg) | safest + longest-lived, but ~⅓ less energy → **worse** |
-| **Si-anode** (Amprius SiCore) | ~400 | allocation-limited | 381 km | 0.50 kg | the real range step-up — but you can't buy it |
+| **LiPo** | ~150 | off-the-shelf | 133 km | 2.80 kg | the hobby default — barely crosses even calm |
+| **Li-ion** (NMC/NCA 21700) | **~225** | off-the-shelf | **200 km** | **1.15 kg** | **best buyable choice — what this study flies** |
+| **LiFePO4** (LFP) | ~105 | off-the-shelf | 93 km | never (~9.5 kg, AUW > 11 kg) | safest + longest-lived, but ~⅓ less energy → **worse** |
+| **Si-anode** (Amprius SiCore) | ~400 | allocation-limited | 356 km | 0.50 kg | the real range step-up — but you can't buy it |
 
 ![Still-air range of the X8 on the same 2.0 kg pack by battery chemistry, vs the 150 km crossing](plots/battery_chemistry.png)
 
@@ -174,7 +197,7 @@ pack** ([`chemistry.py`](chemistry.py) → [`logs/chemistry.csv`](logs/chemistry
   and already shipping to long-endurance UAV makers including Airbus's AALTO/Zephyr
   ([DroneLife — 450 Wh/kg SiCore](https://dronelife.com/2025/05/05/amprius-launches-450-wh-kg-sicore-lithium-ion-battery-targeting-aviation-and-defense/),
   [AIN — 500 Wh/kg](https://www.ainonline.com/aviation-news/futureflight/2026-09-09/amprius-boosts-energy-long-endurance-drones)) —
-  ~400 Wh/kg at pack would let a 2 kg pack cross **~2.5× over**. The catch is **supply**: it is
+  ~400 Wh/kg at pack would let a 2 kg pack cross **~2.4× over**. The catch is **supply**: it is
   aerospace/defense allocation, not a hobby-shop part
   ([Aviation Week](https://aviationweek.com/defense/supply-chain/amprius-launches-energy-dense-drone-batteries-commercial-scale)).
 - **Emerging / non-rechargeable, shown for honesty but not flyable here.** Lithium primaries
@@ -202,19 +225,26 @@ works only heavy; **LiFePO4 is the wrong tool despite its virtues**; silicon-ano
 | FC + GPS/compass + RX/telemetry + wiring | 0.12 kg |
 | **DRY total** | **≈ 1.46 kg** |
 
-So **AUW = 1.46 kg + battery + payload**. For the 150 km crossing you need ~2.2 kg of
-battery, and **what's left under MTOW is the payload** — which is why the payload is set
-by **take-off weight, not by the structural payload rating** ([`payload_plan.py`](payload_plan.py)):
+So **AUW = 1.46 kg + battery + payload**, and under a fixed take-off weight the battery
+and the payload trade directly against each other. The right move is to **size the
+battery to the mission — the minimum that still crosses 150 km calm with the 20 %
+reserve intact — and bank the freed weight as payload** ([`payload_plan.py`](payload_plan.py)):
 
-![Usable payload vs airframe MTOW, with sourced spec variants and the three flown loadings](plots/payload_budget.png)
+![Right-size the battery to the mission and bank the freed weight as payload: max payload reaches ~1.9 kg at MTOW vs 0.84 kg on a fixed 2.2 kg pack](plots/payload_budget.png)
 
-- At the X8 Pro's **normal** take-off weight (4.5 kg), the ~2.2 kg crossing battery leaves
-  **~0.84 kg of payload** — a camera-and-sensor load that crosses comfortably.
-- Carrying the **full 1.5 kg** payload means **AUW 5.16 kg** — above *normal* weight but
-  **well inside the X8 Pro's 6–8 kg structural max**, so it needs no custom airframe, just
-  the Pro flown toward the top of its envelope.
-- Even the **base** crossing (no payload, **AUW 3.66 kg**) exceeds the *stock* 3.5 kg
-  airframe — a crossing X8 is a reinforced (Pro-class) machine no matter what.
+- **Don't fly one fixed pack.** A fixed 2.2 kg pack is *too much* battery when the payload
+  is light — the base/half crossings land with **30–42 %** unused (§8), weight that could
+  have been payload — and *too little* when the payload is heavy (the full 1.5 kg case
+  dips into the reserve, §8). Right-sizing converts that slack into payload.
+- At the X8 Pro's **normal 4.5 kg** weight, a right-sized **1.98 kg** Li-ion pack crosses
+  calm and leaves **~1.06 kg of payload** — vs only **0.84 kg** if you haul the fixed
+  2.2 kg pack. Shaving battery you don't need is worth ~0.2 kg of payload here.
+- **Max payload across 150 km calm is ~1.9 kg**, reached at the X8 Pro's **6 kg structural
+  max** with a right-sized **~2.6 kg** pack. The binding limit is **MTOW + energy**, not the
+  2.0 kg payload rating — you run out of take-off weight about 0.1 kg short of the rating.
+- Even the **base** crossing (no payload) needs **AUW ≥ 2.6 kg** of airframe-plus-battery,
+  and the flown demo sits at 3.66 kg — a crossing X8 is a reinforced (Pro-class) machine no
+  matter what; the *stock* 3.5 kg airframe is already below the flown loadings.
 
 ## 8. The three crossings, flown in Gazebo
 
@@ -226,38 +256,47 @@ the draining battery are on-screen. **All three reached Cuba** — and all three
 airspeed), so the **Cuba → Key West** run reuses the same flight data with the map flipped;
 the directions only diverge **in wind**, which §10–§11 quantify.
 
-### BASE — 0 kg payload, AUW 3.66 kg → **REACHED, 252 Wh, 49 % left**
+### BASE — 0 kg payload, AUW 3.66 kg → **REACHED, 286 Wh, 42 % left**
 | Key West → Cuba (southbound) | Cuba → Key West (northbound) |
 |:--:|:--:|
 | ![X8 base crossing southbound, no payload, reaching Cuba](plots/pl_base.gif) | ![X8 base crossing northbound, no payload, reaching Key West](plots/pl_base_north.gif) |
 | [▶ full-resolution MP4](plots/pl_base.mp4) | [▶ full-resolution MP4](plots/pl_base_north.mp4) |
 
-### HALF — 0.75 kg payload, AUW 4.41 kg → **REACHED, 304 Wh, 39 % left**
+### HALF — 0.75 kg payload, AUW 4.41 kg → **REACHED, 344 Wh, 30 % left**
 | Key West → Cuba (southbound) | Cuba → Key West (northbound) |
 |:--:|:--:|
 | ![X8 half-payload crossing southbound reaching Cuba](plots/pl_half.gif) | ![X8 half-payload crossing northbound reaching Key West](plots/pl_half_north.gif) |
 | [▶ full-resolution MP4](plots/pl_half.mp4) | [▶ full-resolution MP4](plots/pl_half_north.mp4) |
 
-### FULL — 1.5 kg payload (rated cap), AUW 5.16 kg → **REACHED, 355 Wh, 28 % left**
+### FULL — 1.5 kg payload, AUW 5.16 kg → **REACHED, 403 Wh, 19 % left (into the reserve)**
 | Key West → Cuba (southbound) | Cuba → Key West (northbound) |
 |:--:|:--:|
 | ![X8 full-payload crossing southbound reaching Cuba](plots/pl_full.gif) | ![X8 full-payload crossing northbound reaching Key West](plots/pl_full_north.gif) |
 | [▶ full-resolution MP4](plots/pl_full.mp4) | [▶ full-resolution MP4](plots/pl_full_north.mp4) |
 
-The full-payload case crosses but **lands near the reserve** (cruising at 8.2° AoA, the
-high-drag edge) — honest confirmation that 1.5 kg across 150 km is the *edge* of what a
-realistic Li-ion pack does:
+The full-payload case on the fixed 2.2 kg pack crosses but **lands ~7 Wh *inside* the
+20 % reserve** (cruising at the high-drag edge) — at the honest wind-tunnel drag, 1.5 kg
+across 150 km is just *past* the comfortable edge on this pack. The fix is **§7:
+right-size the pack** — a ~2.3 kg pack clears 1.5 kg with the reserve intact — or trim a
+little payload. (The GIF's gauge shows this directly: it ends red, "−7 Wh" below reserve.)
 
 ![Energy budget for the three crossings vs pack, usable and 20% reserve](plots/energy_budget.png)
 
-| Run | Payload | AUW | Cruise | Gazebo drag | Oracle E | **Gazebo E** | Battery left |
-|---|---|---|---|---|---|---|---|
-| **BASE** | 0 kg | 3.66 kg | 12.0 m/s | 2.91 N | 269 Wh | **252 Wh** | **49 %** |
-| **HALF** | 0.75 kg | 4.41 kg | 13.2 m/s | 3.50 N | 324 Wh | **304 Wh** | **39 %** |
-| **FULL** | 1.50 kg | 5.16 kg | 14.2 m/s | 4.09 N | 379 Wh | **355 Wh** | **28 %** |
+Energies below are the **real-world-calibrated** figures — the oracle's wind-tunnel polar
+(e = 0.61) and the logged flight's η = 0.48, integrated over the *flown* Gazebo path — not
+the sim's own leaner integration:
 
-Gazebo burns **~6 % less** than the oracle in every run (same gap seen in the polar
-sweep) — the oracle is mildly conservative, so the real margin is a touch better.
+| Run | Payload | AUW | Cruise | Gazebo drag | Gazebo sim E | **Real-world E** | Battery left |
+|---|---|---|---|---|---|---|---|
+| **BASE** | 0 kg | 3.66 kg | 12.0 m/s | 2.91 N | 252 Wh | **286 Wh** | **42 %** |
+| **HALF** | 0.75 kg | 4.41 kg | 13.2 m/s | 3.50 N | 304 Wh | **344 Wh** | **30 %** |
+| **FULL** | 1.50 kg | 5.16 kg | 14.2 m/s | 4.09 N | 355 Wh | **403 Wh** | **19 %** |
+
+The Gazebo sim's own integration reads **~12 % leaner** than the real-world model in every
+run — it ran at the optimistic e = 0.70 and idealizes the wing surfaces. That gap is **sim
+optimism, not spare margin**: the reality-anchored oracle (wind-tunnel e = 0.61 + the logged
+flight's η) is the honest number, so the **Battery left** column — and the verdict in §11 —
+uses it, not the sim's.
 
 ## 9. Weather: winter winds, and the thermal correction
 
@@ -309,10 +348,11 @@ and the trades ~E–W, so the trade is almost pure **crosswind (~5.7 m/s even in
 
 - In the **prevailing E/ESE trade**, **northbound Cuba → Key West** gets a slight
   **tailwind** and **southbound Key West → Cuba** a slight **headwind** — so north is
-  consistently the easier leg (Li-ion needs ~0.5 kg less battery every season; LiPo,
-  already on its structural cliff, swings a whole airframe class).
+  consistently the easier leg (Li-ion needs ~0.5–0.7 kg less battery every season; LiPo,
+  already on its structural cliff, swings a whole airframe class — it crosses north in a
+  typical trade but **can't cross south at all**).
 - In a **winter NW cold-front surge** it **reverses hard**: southbound KW → Cuba gets a
-  ~9 m/s **tailwind and crosses on a 0.9 kg pack**, while northbound Cuba → KW meets that
+  ~9 m/s **tailwind and crosses on a ~0.95 kg pack**, while northbound Cuba → KW meets that
   as a headwind and **cannot cross at all**.
 
 ![Seasonal trade wind by month, and Li-ion minimum pack south vs north by season](plots/seasonal_direction.png)
@@ -325,32 +365,34 @@ of magnitude both ways — **wind regime moves it far more than compass heading.
 ## 11. The verdict, by condition — both directions
 
 Minimum pack that still crosses the **150 km coast leg**, and the resulting AUW, for **each
-direction** (oracle, η 0.48, 20 % reserve; [`verdict.py`](verdict.py) →
+direction** (oracle, wind-tunnel polar **e = 0.61**, η 0.48, 20 % reserve; [`verdict.py`](verdict.py) →
 [`logs/verdict.csv`](logs/verdict.csv)). Calm is identical both ways; **wind is where the
 directions split.**
 
 | Chemistry | Condition | **KW → Cuba (south)** | **Cuba → KW (north)** |
 |---|---|---|---|
-| **LiPo** | calm | 2.35 kg · AUW 3.81 ✅ | *same (symmetric)* |
-| LiPo | ESE trade (7 m/s) | 4.30 kg · 5.76 ⚠️ near max | **2.70 kg · 4.16 ✅** |
-| LiPo | strong trade (11 m/s) | ❌ never | 3.95 kg · 5.41 ⚠️ near max |
-| LiPo | NW cold front (14 m/s) | **1.60 kg · 3.06 ✅** | ❌ never |
-| **Li-ion** | calm | 1.05 kg · AUW 2.51 ✅ | *same (symmetric)* |
-| Li-ion | ESE trade (7 m/s) | 1.90 kg · 3.36 ✅ | **1.30 kg · 2.76 ✅** |
-| Li-ion | strong trade (11 m/s) | 3.25 kg · 4.71 ✅ | 1.95 kg · 3.41 ✅ |
-| Li-ion | NW cold front (14 m/s) | **0.90 kg · 2.36 ✅** | ❌ never |
+| **LiPo** | calm | 2.80 kg · AUW 4.26 ✅ | *same (symmetric)* |
+| LiPo | ESE trade (7 m/s) | ❌ never | **3.15 kg · 4.61 ⚠️ near max** |
+| LiPo | strong trade (11 m/s) | ❌ never | 4.45 kg · 5.91 ⚠️ near max |
+| LiPo | NW cold front (14 m/s) | **1.75 kg · 3.21 ✅** | ❌ never |
+| **Li-ion** | calm | 1.15 kg · AUW 2.61 ✅ | *same (symmetric)* |
+| Li-ion | ESE trade (7 m/s) | 2.05 kg · 3.51 ✅ | **1.40 kg · 2.86 ✅** |
+| Li-ion | strong trade (11 m/s) | 3.45 kg · 4.91 ✅ | 2.05 kg · 3.51 ✅ |
+| Li-ion | NW cold front (14 m/s) | **0.95 kg · 2.41 ✅** | ❌ never |
 
 **Reading it:**
-- **Calm is comfortable** and Gazebo-proven (§8), identical whichever way you fly.
+- **Calm is Gazebo-proven** (§8) and identical whichever way you fly — easy on Li-ion
+  (1.15 kg pack), but already a heavy **2.8 kg** pack on LiPo (AUW 4.26, Pro-normal weight).
 - **The prevailing ESE trade makes _north_ (Cuba → Key West) the easier leg** — a slight
-  tailwind vs a slight headwind — worth ~0.6 kg of Li-ion, or a whole airframe class for
-  LiPo, which is already on its structural cliff.
+  tailwind vs a slight headwind — worth ~0.6 kg of Li-ion, and for **LiPo it is the whole
+  difference between crossing and not**: north on a 3.15 kg pack, south **impossible**.
 - **A winter NW cold front flips it hard:** southbound KW → Cuba rides a ~9 m/s tailwind and
-  crosses on a **0.9 kg** Li-ion pack, while that same front is a headwind the northbound leg
+  crosses on a **0.95 kg** Li-ion pack, while that same front is a headwind the northbound leg
   **cannot cross at all.**
-- **LiPo is wind-limited in every direction; Li-ion unlocks the hard cases** — wind, and (one
-  row harder across the board) the 170 km **Havana** leg, which Li-ion still makes southbound in
-  a strong trade (~4 kg pack) and LiPo never does. That is exactly the real-flight thread's own
+- **LiPo is wind-limited in every direction; Li-ion unlocks the hard cases** — wind, and the
+  170 km **Havana** leg, which Li-ion makes in calm (1.45 kg) and even the ESE trade (2.6 kg),
+  up to ~4.3 kg in a strong trade — while **LiPo reaches Havana only in dead calm** (a heavy
+  4.2 kg pack) and **never in any wind**. That is exactly the real-flight thread's own
   conclusion — now shown to hold **both ways across the Straits.**
 
 ## 12. Honest limits
@@ -360,9 +402,10 @@ directions split.**
   cannot establish cruise through a wind-affected **launch** (headwind launch stalls,
   crosswind launch weathervanes). That is a limitation of the minimal pilot, **not**
   the airframe physics — flying it properly is a fixed-wing-firmware job.
-- **The parabolic polar is a ~7 % approximation** to the NTNU polynomial (§4), and the
-  reinforced **MTOW/payload spec is genuinely uncertain** (§3). Both are shown, not
-  hidden.
+- **The drag polar is fit to the NTNU wind tunnel** (e = 0.61, ~2 % at cruise, §4) — tight,
+  but still a parabola standing in for a polynomial, and the installed η = 0.48 carries its
+  own ±few-% uncertainty from the single logged flight. The reinforced **MTOW/payload spec is
+  genuinely uncertain** (§3). All are shown, not hidden.
 - **Thermals net ~0 but add variance** (§9); a full gust/sea-state Monte-Carlo is not run.
 - The study answers **airframe/energy feasibility**, not regulatory, legal, or
   airspace questions (crossing international water into Cuba is obviously those too).
@@ -371,19 +414,20 @@ directions split.**
 
 ```bash
 python3 cross_sim.py          # oracle: frontier + battery tables -> logs/
-python3 payload_plan.py       # mass/payload budget at the honest densities
+python3 payload_plan.py       # right-size battery to the mission -> max payload
 python3 chemistry.py          # LiPo/Li-ion/LiFePO4/Si-anode options -> logs/chemistry.csv
-python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~7% check)
+python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~2% wind-tunnel fit)
 python3 weather_model.py      # winter winds + Gulf Stream convection
 python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
 python3 verdict.py            # min-pack by condition, BOTH directions -> logs/verdict.csv
 python3 analysis_plots.py     # regenerate the figures in plots/
 ```
 
-The northbound crossing visualizations are the same calm flight CSVs rendered with the
-map flipped: `python3 make_crossing_video.py --csv logs/pl_base.csv --direction north
---out plots/pl_base_north.mp4 --auw 3.66 --payload 0 --pack-wh 495 --whkg 225 --tag BASE`
-(likewise `pl_half`/`pl_full`).
+The crossing visualizations render the flown CSV with the real-world (wind-tunnel e = 0.61)
+energy via `--oracle-energy`; northbound is the same calm CSV with the map flipped:
+`python3 make_crossing_video.py --csv logs/pl_base.csv --direction north --oracle-energy
+--out plots/pl_base_north.mp4 --auw 3.66 --payload 0 --tag BASE` (likewise `pl_half`/`pl_full`,
+and drop `--direction north` for the southbound pair).
 
 The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bindings;
 [`run_x8.sh`](run_x8.sh) is the headless run harness and
@@ -426,7 +470,7 @@ The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bi
 
 ```
 cross_sim.py           oracle: energy balance + wind triangle + battery tables
-payload_plan.py        mass & payload budget (hard-cap aware)
+payload_plan.py        right-size battery to the mission -> max payload
 chemistry.py           battery-chemistry options (LiPo/Li-ion/LiFePO4/Si-anode)
 aero_model_check.py    parabolic polar vs the NTNU polynomial model
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection

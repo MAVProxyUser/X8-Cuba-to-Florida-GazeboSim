@@ -3,11 +3,13 @@
 Validate the oracle's PARABOLIC drag polar against the authoritative NTNU/Gryte
 Skywalker X8 POLYNOMIAL aerodynamic model, over the cruise angle-of-attack range.
 
-The oracle uses CD = CD0 + CL^2/(pi e AR), with CD0 = 0.0236 and an ASSUMED Oswald
-e = 0.70.  NTNU does not publish a parabolic polar or an Oswald factor; it publishes
+The oracle uses CD = CD0 + CL^2/(pi e AR), with CD0 = 0.0236 and Oswald e = 0.61.
+NTNU does not publish a parabolic polar or an Oswald factor; it publishes
 CD(alpha) = CD0 + CD_a1*alpha + CD_a2*alpha^2 and CL(alpha) = CL0 + CL_a*alpha.
-This script shows the two agree to a few percent at cruise, and back-fits the
-effective Oswald e the NTNU polynomial implies (so the e=0.70 choice is auditable).
+This script back-fits the effective Oswald e the NTNU polynomial implies over the
+cruise band -- which is ~0.61 -- and that is the value the oracle now uses, so the
+parabola tracks the wind-tunnel polynomial to ~1-2% at cruise (reality anchor #2).
+(The study earlier ASSUMED e=0.70; it was retired in favour of this wind-tunnel fit.)
 
 Sources (verified from the PDFs / the public model):
   - Gryte, Hann, Alam, Rohac, Johansen, Fossen, "Aerodynamic Modeling of the
@@ -24,7 +26,7 @@ S, B = 0.75, 2.1
 AR = B*B/S                                  # 5.88
 
 # ---- oracle parabolic polar ----
-ORA_CD0, ORA_E = 0.0236, 0.70
+ORA_CD0, ORA_E = 0.0236, 0.61
 def cd_parab(CL, cd0=ORA_CD0, e=ORA_E): return cd0 + CL*CL/(math.pi*e*AR)
 
 # ---- NTNU polynomial models (alpha in radians) ----
@@ -53,9 +55,10 @@ for adeg in range(0,11):
 import statistics as st
 print(f"\nOver the cruise band (CL 0.3-0.75):")
 print(f"  parabola vs NTNU polynomial drag: mean |error| {st.mean(errs):.1f}%")
-print(f"  NTNU-implied effective Oswald e : {st.mean(es):.2f}  (oracle assumes 0.70)")
-print(f"  => oracle polar is a ~{st.mean(errs):.0f}% approximation; e=0.70 is mildly")
-print(f"     optimistic vs the NTNU-implied ~{st.mean(es):.2f}.  Any residual optimism is")
-print(f"     absorbed by the eta=0.48 calibration to the REAL 113 km flight (total-energy")
-print(f"     anchored), and the polar is independently cross-checked by Gazebo (~5%).")
-print(f"\n  L/D max (oracle parabola) = {1/ (2*math.sqrt(ORA_CD0/(math.pi*ORA_E*AR))):.1f}")
+print(f"  NTNU-implied effective Oswald e : {st.mean(es):.2f}  (oracle now uses 0.61)")
+print(f"  => the oracle polar is set to the wind-tunnel-implied e~{st.mean(es):.2f}, so it")
+print(f"     tracks the NTNU polynomial to ~{st.mean(errs):.0f}% at cruise.  The earlier e=0.70")
+print(f"     assumption was retired (it under-counted induced drag ~6%).  The installed")
+print(f"     efficiency eta=0.48 is anchored separately to the REAL 113 km flight, and the")
+print(f"     polar is independently cross-checked by Gazebo (which runs ~12% leaner still).")
+print(f"\n  L/D max (oracle parabola, e={ORA_E}) = {1/ (2*math.sqrt(ORA_CD0/(math.pi*ORA_E*AR))):.1f}")
