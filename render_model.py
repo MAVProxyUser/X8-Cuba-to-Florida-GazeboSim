@@ -8,7 +8,8 @@ EPO parts, reoriented and scaled to the published 2120 mm span by
 hand-lofted approximation.
 
 Fitted to the real pod is the externally-mounted hardware from the reference photo
-(GPS puck, short antenna whips, draped wiring loom, shrink-wrapped FC) whose
+(a dorsal GNSS/datalink radome, two GNSS puck antennas, a clear GNSS dome, the
+black antenna cradle, a side service/arming port, and draped coax cabling) whose
 parasite drag the sim accounts for as +ΔCD0 (excrescence_drag.py; x8_build.py
 --dirty).  We render it solid with OpenSCAD (clean surfaces, real lighting) and
 compose a labelled figure: a 3/4 "dirty airframe" hero plus clean top/side/front.
@@ -34,24 +35,53 @@ OSCAD=shutil.which("openscad") or "/opt/homebrew/bin/openscad"
 ORANGE="[0.90,0.38,0.12]"
 # hardware primitives placed on the real pod top deck (metres; +X nose, +Y span, +Z up)
 HARDWARE_SCAD = """
-zt=0.020;
-// GPS puck: low disc + slight dome
-color([0.05,0.05,0.06]){
-  translate([0.07,0,zt]) cylinder(h=0.013,r=0.032,$fn=44);
-  translate([0.07,0,zt+0.013]) scale([1,1,0.55]) sphere(r=0.027,$fn=30);
+// ---- external hardware, inventoried from the reference photo (drag-accounted) ----
+// frame: +X nose, +Y starboard, +Z up;  the port (-Y) side faces the hero camera.
+zt=0.020;                                    // deck reference height
+
+module cable(pts, rr=0.0028){                // smooth black coax tube through points
+  for(i=[0:len(pts)-2]) hull(){
+    translate(pts[i])   sphere(r=rr,$fn=12);
+    translate(pts[i+1]) sphere(r=rr,$fn=12); }
 }
-// shrink-wrapped FC / avionics hump (aft of the puck)
-color([0.14,0.14,0.16]) translate([-0.05,0,zt-0.010]) scale([1.7,1.05,0.55]) sphere(r=0.055,$fn=32);
-// power button, forward of the puck
-color([0.02,0.02,0.02]) translate([0.145,0,zt]) cylinder(h=0.011,r=0.011,$fn=24);
-// antenna whips x2: short, raked aft
-color([0.82,0.82,0.86]){
-  translate([0.085,0.030,zt]) rotate([0,-20,0]) cylinder(h=0.075,r=0.0017,$fn=12);
-  translate([0.075,-0.030,zt]) rotate([0,-20,0]) cylinder(h=0.070,r=0.0017,$fn=12);
+
+// GNSS / datalink radome: white glossy teardrop on the spine, nose forward
+color([0.93,0.93,0.95]) hull(){
+  translate([0.095,0,zt+0.004]) scale([1,1,0.80]) sphere(r=0.031,$fn=36);
+  translate([0.165,0,zt+0.002]) scale([1,1,0.60]) sphere(r=0.016,$fn=28);
 }
-// wiring loom: thin tubes running fore-aft along the deck
-color([0.08,0.08,0.09]) for(dy=[-0.022,0,0.022])
-  translate([-0.06,dy,zt-0.002]) rotate([0,90,0]) cylinder(h=0.145,r=0.0022,$fn=10);
+// clear GNSS dome atop the radome, forward
+color([0.60,0.66,0.72]) translate([0.150,0,zt+0.030]) sphere(r=0.012,$fn=24);
+
+// black moulded cradle: curved saddle forward of the radome + a feed-through aft
+color([0.07,0.07,0.08]){
+  for(i=[0:5]) hull(){
+    translate([0.175+0.011*i,     0.014*sin(i*36),     zt+0.014-0.0022*i])     sphere(r=0.006,$fn=12);
+    translate([0.175+0.011*(i+1), 0.014*sin((i+1)*36), zt+0.014-0.0022*(i+1)]) sphere(r=0.006,$fn=12);
+  }
+  translate([0.055,0,zt-0.002]) scale([1.25,1.0,0.65]) sphere(r=0.024,$fn=28);
+}
+
+// two GNSS puck antennas on the deck, flanking + aft of the radome (dual heading/RTK)
+color([0.05,0.05,0.06]) for(p=[[0.055,-0.055],[0.040,0.058]]){
+  translate([p[0],p[1],zt-0.004]) cylinder(h=0.010,r=0.028,$fn=40);
+  translate([p[0],p[1],zt+0.006]) cylinder(h=0.004,r=0.006,$fn=16);   // centre nub
+}
+
+// side service / arming port: round knurled cap on the PORT (-Y) side of the pod
+translate([0.225,-0.100,0.004]) rotate([90,0,0]){
+  color([0.09,0.09,0.10]) cylinder(h=0.012,r=0.026,$fn=44);
+  color([0.55,0.07,0.07]) translate([0,0,0.012]) cylinder(h=0.0015,r=0.016,$fn=36);  // red face
+}
+
+// draped coax cabling -- the "missing cables": over the port shoulder + down the sides
+color([0.04,0.04,0.05]){
+  cable([[0.15,-0.01,zt+0.006],[0.20,-0.05,zt-0.006],[0.26,-0.085,-0.012],[0.31,-0.090,-0.035]]); // fwd -> nose
+  cable([[0.06,0.00,zt+0.004],[0.00,-0.03,zt-0.006],[-0.07,-0.07,-0.02],[-0.14,-0.10,-0.05],[-0.17,-0.11,-0.09]]); // aft -> TE
+  cable([[0.085,-0.01,zt],[0.055,-0.055,zt-0.002]]);   // jumper to port puck
+  cable([[0.075, 0.01,zt],[0.040, 0.058,zt-0.002]]);   // jumper to stbd puck
+  cable([[0.15,-0.03,zt-0.004],[0.19,-0.07,-0.004],[0.223,-0.090,0.004]]); // down-lead to side port
+}
 """
 
 def _scad(stl, with_hw):
@@ -83,7 +113,7 @@ def main():
                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
         P={}
-        _render(dirty_scad, P.setdefault("hero",os.path.join(tmp,"hero.png")), "0,0,0,62,0,23,500",(1300,900))
+        _render(dirty_scad, P.setdefault("hero",os.path.join(tmp,"hero.png")), "0,0,0,76,0,20,500",(1300,900))
         _render(clean_scad, P.setdefault("top", os.path.join(tmp,"top.png")),  "0,0,0,0,0,0,500",  (900,760))
         _render(clean_scad, P.setdefault("side",os.path.join(tmp,"side.png")), "0,0,0,90,0,0,500", (1000,460))
         _render(clean_scad, P.setdefault("front",os.path.join(tmp,"front.png")),"0,0,0,90,0,90,500",(1000,420))
@@ -94,7 +124,7 @@ def main():
         fig=plt.figure(figsize=(14.2,8.0),dpi=135); fig.patch.set_facecolor(bg)
         fig.suptitle("Skywalker X8 — real airframe (3D scan of the EPO parts, scaled to 2120 mm span)",
                      color="#eaf0f6",fontsize=14.5,fontweight="bold",y=0.975)
-        fig.text(0.5,0.930,"The externally-mounted GPS / antennas / wiring / FC are fitted to the real pod; "
+        fig.text(0.5,0.930,"The dorsal GNSS/comms suite, side service port and draped coax are fitted to the real pod; "
                  "their parasite drag enters the sim as +ΔCD0 (excrescence_drag.py).",
                  color="#5ec8ff",fontsize=9.2,ha="center")
 
@@ -110,9 +140,10 @@ def main():
         place([0.635,0.22,0.355,0.19],P["front"],"Front")
 
         # hardware legend
-        BLACK=(0.05,0.05,0.06);DG=(0.14,0.14,0.16);BT=(0.02,0.02,0.02);ANT=(0.82,0.82,0.86);WIRE=(0.08,0.08,0.09)
-        FCM={"GPS puck":("4.6",BLACK),"FC / avionics (shrink)":("11.7",DG),"power button":("2.8",BT),
-             "antenna whip ×2":("5.3",ANT),"wiring loom":("6.0",WIRE)}
+        RAD=(0.93,0.93,0.95);PUCK=(0.05,0.05,0.06);DOME=(0.60,0.66,0.72);MNT=(0.07,0.07,0.08);PORT=(0.55,0.07,0.07);COAX=(0.04,0.04,0.05)
+        FCM={"GNSS / datalink radome":("11.7",RAD),"GNSS puck ×2 (heading/RTK)":("9.2",PUCK),
+             "GNSS dome (clear)":("2.1",DOME),"antenna mount / cradle":("4.1",MNT),
+             "side service / arming port":("2.8",PORT),"draped coax cabling":("7.4",COAX)}
         hs=[Patch(facecolor=v[1],edgecolor="#555",label=f"{k}   —   f≈{v[0]} cm²") for k,v in FCM.items()]
         lg=fig.legend(handles=hs,loc="upper left",bbox_to_anchor=(0.035,0.88),fontsize=7.6,framealpha=0.92,
                       facecolor="#0e1218",edgecolor="#2b3640",labelcolor="#eaf0f6",
@@ -124,7 +155,7 @@ def main():
         fig.text(0.5,0.115,dim,color="#9fb0bf",fontsize=8.0,ha="center")
         cap=(f"Drag buildup (excrescence_drag.py):   Σf = {f_total*1e4:.1f} cm²   →   "
              f"ΔCD0 = +{dcd0:.4f} (+{dcd0/cd0c*100:.0f}%)       CD0 {cd0c:.4f} → {cd0d:.4f}       "
-             f"L/Dmax {ldc:.1f} → {ldd:.1f}       cruise energy ≈ +9% (upper bound)")
+             f"L/Dmax {ldc:.1f} → {ldd:.1f}       cruise energy ≈ +12% (upper bound)")
         fig.text(0.5,0.055,cap,color="#cfe0ee",fontsize=8.8,ha="center",
                  bbox=dict(boxstyle="round,pad=0.5",fc=(0.06,0.08,0.11,0.95),ec="#2b3640",lw=1))
         fig.text(0.5,0.018,"Airframe is a real 3D scan; η is anchored to a real, dirty 113 km flight — "

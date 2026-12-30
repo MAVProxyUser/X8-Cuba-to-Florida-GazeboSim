@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 "Dirty-airframe" parasitic-drag buildup for the externally-mounted hardware on a
-real crossing X8 -- GPS puck, FC/avionics hump under the shrink-wrap, a push
-button, antenna whips, and the exposed wiring loom (see the reference photo and
+real crossing X8 -- a dorsal GNSS/datalink radome, two GNSS puck antennas, a
+clear GNSS dome, the black antenna cradle, a side service/arming port, and the
+draped coax cabling over the port shoulder (see the reference photo and
 plots/x8_model_dirty.png).  This answers the standing objection that the sim
 "assumes a clean airframe".
 
@@ -41,15 +42,18 @@ HERE        = os.path.dirname(os.path.abspath(__file__))
 
 # ---- component drag-area buildup -------------------------------------------
 # name, count, frontal area each (m^2), CD, note
+# Inventoried from the reference photo of the real orange crossing X8 (dorsal
+# nav/comms suite on the pod spine + a side service port + draped coax):
 COMPONENTS = [
-    ("GPS puck / dome",            1, 0.0011,  0.42, "faired dome, d~56mm, ~18mm proud"),
-    ("FC/avionics hump (shrink)",  1, 0.0026,  0.45, "rounded surface fairing ~75x35mm"),
-    ("push button + boss",         1, 0.00035, 0.80, "short cylinder d~18mm"),
-    ("antenna whip (crossflow)",   2, 0.00024, 1.10, "d~2mm x 120mm, subcritical cyl"),
-    ("exposed wiring loom",        1, 0.0006,  1.00, "cable bundle ~d3mm x 200mm eff."),
+    ("GNSS/datalink radome",      1, 0.0026,  0.45, "white teardrop fairing ~110x60mm on the spine"),
+    ("GNSS puck antenna",         2, 0.0011,  0.42, "faired disc d~56mm, ~15mm proud (dual = GNSS heading/RTK)"),
+    ("GNSS dome (clear)",         1, 0.0005,  0.42, "small dome d~26mm atop the radome"),
+    ("antenna mount / cradle",    1, 0.0009,  0.45, "black moulded saddle fore+aft of the radome"),
+    ("side service/arming port",  1, 0.0005,  0.55, "round knurled cap d~45mm, ~12mm proud, on the pod side"),
+    ("draped coax cabling",       1, 0.0007,  1.05, "antenna coax over the port shoulder; crossflow ~150mm eff."),
 ]
 # direct drag-area terms (not a simple frontal-area body)
-ROUGHNESS_F = 0.0006   # m^2: shrink-wrap seams, mismatched covering, antenna mounts, misc excrescence
+ROUGHNESS_F = 0.0006   # m^2: covering seams, antenna-mount steps, misc excrescence
 
 def buildup():
     rows=[]; f_total=0.0

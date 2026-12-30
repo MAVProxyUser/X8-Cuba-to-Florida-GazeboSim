@@ -178,29 +178,30 @@ below is a **3D scan of the real X8 EPO parts** ([`assets/x8_airframe.obj`](asse
 reoriented and scaled to the published 2120 mm span by [`scan_to_model.py`](scan_to_model.py)) —
 the genuine airframe shape, not a hand-lofted approximation — with the hardware fitted:
 
-![The X8 with externally mounted GPS/antenna/wiring/FC fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
+![The X8 with its dorsal GNSS/comms suite, side service port and draped coax fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
 
 [`excrescence_drag.py`](excrescence_drag.py) does a flat-plate-equivalent (Hoerner)
 drag-area buildup of each item:
 
-| item | drag area f (cm²) |
+| item (inventoried from the reference photo) | drag area f (cm²) |
 |---|---|
-| GPS puck / dome | 4.6 |
-| FC / avionics hump (shrink-wrapped) | 11.7 |
-| push button + boss | 2.8 |
-| antenna whips ×2 | 5.3 |
-| exposed wiring loom | 6.0 |
-| shrink-wrap seams / covering roughness | 6.0 |
-| **Σ** → **ΔCD0 = +0.0049 (+21 %)** | **36.4** |
+| GNSS / datalink radome (white teardrop) | 11.7 |
+| GNSS puck antennas ×2 (dual = heading/RTK) | 9.2 |
+| GNSS dome (clear, atop the radome) | 2.1 |
+| antenna mount / cradle (black saddle) | 4.1 |
+| side service / arming port (knurled cap) | 2.8 |
+| draped coax cabling (over the port shoulder) | 7.4 |
+| covering seams / antenna-mount roughness | 6.0 |
+| **Σ** → **ΔCD0 = +0.0058 (+24 %)** | **43.2** |
 
-So **CD0 goes 0.0236 → 0.0285** and **L/Dmax 10.9 → 10.0**. On the actual flown
-trajectories that is **≈ +9 % cruise energy** (an *upper bound* — see below):
+So **CD0 goes 0.0236 → 0.0294** and **L/Dmax 10.9 → 9.8**. On the actual flown
+trajectories that is **≈ +12 % cruise energy** (an *upper bound* — see below):
 
 | loading | clean Wh | dirty Wh | remaining vs 20 % reserve |
 |---|---|---|---|
-| BASE (0 kg) | 286 | 314 | **+82 Wh clear** |
-| HALF (0.75 kg) | 344 | 378 | **+18 Wh** (thin) |
-| FULL (1.5 kg) | 403 | 442 | **−46 Wh — into the reserve** |
+| BASE (0 kg) | 286 | 319 | **+77 Wh clear** |
+| HALF (0.75 kg) | 344 | 384 | **+12 Wh** (thin) |
+| FULL (1.5 kg) | 403 | 450 | **−53 Wh — into the reserve** |
 
 **The wind-tunnel logic is *not* re-fitted.** The NTNU polar describes the *clean* aero
 shape; excrescence drag is an **additive ΔCD0** (standard aircraft drag bookkeeping), so
@@ -525,7 +526,7 @@ directions split.**
   genuinely uncertain** (§3). All are shown, not hidden.
 - **Thermals net ~0 but add variance** (§9); a full gust/sea-state Monte-Carlo is not run.
 - **External-hardware drag and density-altitude are modelled, not ignored** (§4a / §4b):
-  the dirty-airframe ΔCD0 (+21 % CD0, upper bound) and the realistic Straits density band
+  the dirty-airframe ΔCD0 (+24 % CD0, upper bound) and the realistic Straits density band
   are bounded sensitivities that *sharpen* the verdict (FULL into reserve) rather than
   overturn it. A full CFD (OpenFOAM) match of the wind-tunnel polar is an open,
   optional completeness item, not a prerequisite.
