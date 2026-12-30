@@ -29,7 +29,7 @@ PF=json.load(open(os.path.join(HERE,"x8_planform.json")))
 TC=0.052          # half-thickness / chord  -> ~10.4% t/c wing section
 BELLY=0.090       # centre-pod belly depth (m) below the wing (from side view ~20% t/c body)
 CROWN=0.022       # pod upper crown (m)
-WLH=0.150         # winglet height (m)
+WLH=0.130         # winglet height (m)
 
 # ---------- shading ----------
 def shade(faces, base, amb=0.40, dif=0.60):
@@ -123,9 +123,12 @@ def airframe():
                           (X[end,j+1],Y[end,j+1],ZB[end,j+1]),(X[end,j],Y[end,j],ZB[end,j])])
         yt=Y[end,0]; s=1.0 if yt>0 else -1.0
         xf=X[end,0]; xr=X[end,-1]; base_c=xf-xr
-        topc=0.42*base_c; xc=0.5*(xf+xr)-0.05*base_c        # swept slightly aft
+        # X8 winglet: rises ~VERTICALLY at the tip (barely any outboard splay),
+        # swept aft, tapered -- not a flared-out panel.
+        topc=0.50*base_c; xc=0.5*(xf+xr)-0.11*base_c        # swept aft
+        ywl=yt+0.004*s                                      # essentially vertical
         zb=0.5*(ZT[end,0]+ZB[end,0])
-        tle=(xc+topc/2, yt+0.03*s, zb+WLH); tte=(xc-topc/2, yt+0.025*s, zb+WLH*0.92)
+        tle=(xc+topc/2, ywl, zb+WLH); tte=(xc-topc/2, ywl, zb+WLH*0.86)
         wl.append([(xf,yt,ZT[end,0]),(xr,yt,ZB[end,-1]),tte,tle])             # outer face
         wl.append([(xf,yt,ZB[end,0]),(xr,yt,ZB[end,-1]),tte,tle])             # inner face (thin)
     return faces, wl, S_area, (xF[ns//2], xR[ns//2], float(ZT[ns//2].max()))
@@ -145,17 +148,16 @@ def main():
     groups.append((wing,ORANGE)); groups.append((winglets,ORANGE))
     # orange tape stripes (echo the photo): two chordwise-ish bands near the wing root
     # -- skipped as separate geometry; colour carries the read.
-    zt=max(ztop,0.05)
-    gps=(0.02,0,zt+0.012)
-    groups.append((cyl((gps[0],0,zt),(gps[0],0,zt+0.014),0.028),BLACK))     # GPS puck body
-    groups.append((dome((gps[0],0,zt+0.014),0.028),BLACK))                  # GPS dome
-    groups.append((ellipsoid((0.14,0,zt+0.004),(0.075,0.045,0.026),zmin=zt-0.01),DGREY))  # FC hump
-    groups.append((cyl((0.185,0,zt),(0.185,0,zt+0.012),0.009),(0.02,0.02,0.02)))           # button
-    groups.append((cyl((0.06,0.035,zt),(0.035,0.05,zt+WLH*0.95),0.0017),ANT))              # antenna L
-    groups.append((cyl((0.05,-0.035,zt),(0.025,-0.05,zt+WLH*0.95),0.0017),ANT))            # antenna R
-    for yo in (0.010,-0.006,0.022):                                                        # wiring
-        groups.append((tube(bez([(0.18,yo,zt+0.004),(0.08,yo+0.01,zt+0.02),
-                     (0.0,yo,zt+0.006),(-0.10,yo-0.005,zt-0.02)]),0.0024),WIRE))
+    zt=max(ztop,0.05); gx=0.03                              # cluster on the forward pod
+    groups.append((cyl((gx,0,zt),(gx,0,zt+0.012),0.028),BLACK))                  # GPS puck (LOW disc)
+    groups.append((dome((gx,0,zt+0.012),0.019),BLACK))                          # slight dome, not a hemisphere
+    groups.append((cyl((gx+0.055,0,zt),(gx+0.055,0,zt+0.010),0.010),(0.03,0.03,0.03)))  # power button (fwd of puck)
+    groups.append((ellipsoid((0.135,0,zt+0.002),(0.070,0.042,0.022),zmin=zt-0.01),DGREY)) # FC hump (aft, by wing root)
+    groups.append((cyl((gx+0.015,0.022,zt),(gx-0.03,0.028,zt+0.075),0.0016),ANT))   # antenna L: SHORT, raked aft
+    groups.append((cyl((gx+0.005,-0.022,zt),(gx-0.04,-0.028,zt+0.070),0.0016),ANT))  # antenna R
+    for yo in (0.006,0.018,0.030):                                              # wiring loom: drapes aft + over one side
+        groups.append((tube(bez([(0.15,0.0,zt+0.004),(0.09,yo,zt+0.016),
+                     (gx,yo+0.01,zt+0.010),(-0.05,yo+0.04,zt-0.015)]),0.0022),WIRE))
 
     # ---- OBJ export (the exact dirty airframe) ----
     objp=os.path.join(HERE,"plots","x8_model.obj"); vi=1
