@@ -21,16 +21,93 @@ ALPHA_STALL = 0.26
 MOTOR_C = 1.6e-6          # thrust = MOTOR_C * omega^2  (N, omega rad/s)
 MAX_OMEGA = 3600.0
 REF_MASS = 3.36
-REF_I = (0.34, 0.30, 0.60)   # Ixx,Iyy,Izz at REF_MASS (flying-wing-ish)
+# Inertia = the MEASURED bifilar-pendulum tensor J^b from Reinhardt, Gryte,
+# Johansen, "Modeling of the Skywalker X8 ... Flight Tests and System ID"
+# (ICUAS 2022), eq (15):  J = [[0.335,0,-0.029],[0,0.14,0],[-0.029,0,0.40]]
+# (source of truth). Earlier guesses (Iyy 0.30, Izz 0.60) are retired. Attitude
+# dynamics only -- steady cruise power = drag*V is inertia-independent, so the
+# crossing energy/range results are unchanged.
+REF_I   = (0.335, 0.14, 0.40)   # Ixx,Iyy,Izz at REF_MASS
+REF_IXZ = -0.029                 # product of inertia (eq 15)
+
+# "Dirty airframe": the externally-mounted GPS/FC/antenna/wiring crap in the
+# reference photo adds parasite drag the CLEAN wind-tunnel CD0 ignores. The
+# component drag-area buildup (excrescence_drag.py) puts the extra at
+# dCD0 ~= +0.0049 (+21%), and also models each item as geometry below so the
+# Gazebo airframe is no longer a bare wing. The wind-tunnel Oswald e is NOT
+# touched -- excrescence is additive zero-lift drag, not a change to the polar.
+DCD0_DIRTY = 0.0049
+
+# Externally-mounted hardware, positioned to match the photo (on top of the
+# centre pod, aft of the nose). VISUAL ONLY -- their mass is already inside the
+# lumped DRY/inertia; their DRAG is accounted via the CD0 bump above (the aero
+# is the AdvancedLiftDrag plugin, not these meshes). Single source of truth for
+# both the SDF visuals and render_model.py so the picture == what the sim loads.
+#   kind 'box': size=(sx,sy,sz);  kind 'cyl': radius,length,axis in {'x','y','z'}
+HARDWARE = [
+    dict(name="avionics_bay", kind="box", pose=(0.05, 0.0,  0.042),
+         size=(0.14,0.075,0.035), color=(0.10,0.10,0.12), label="FC / avionics (shrink-wrapped)"),
+    dict(name="gps_puck", kind="cyl", pose=(-0.02,0.0, 0.067),
+         radius=0.028, length=0.018, axis="z", color=(0.04,0.04,0.04), label="GPS puck"),
+    dict(name="button", kind="cyl", pose=(0.14,0.0, 0.050),
+         radius=0.009, length=0.012, axis="z", color=(0.02,0.02,0.02), label="power button"),
+    dict(name="antenna_l", kind="cyl", pose=(0.0, 0.035, 0.112),
+         radius=0.0015, length=0.13, axis="z", color=(0.9,0.9,0.9), label="antenna whip"),
+    dict(name="antenna_r", kind="cyl", pose=(0.0,-0.035, 0.112),
+         radius=0.0015, length=0.13, axis="z", color=(0.9,0.9,0.9), label="antenna whip"),
+    dict(name="cable_1", kind="cyl", pose=(0.0, 0.012, 0.047),
+         radius=0.0025, length=0.26, axis="x", color=(0.15,0.15,0.15), label="wiring loom"),
+    dict(name="cable_2", kind="cyl", pose=(0.02,-0.016,0.046),
+         radius=0.002, length=0.20, axis="x", color=(0.15,0.15,0.15), label="wiring loom"),
+]
+
+def model_parts(dirty=True):
+    """All VISIBLE primitives (airframe + optional hardware), mirroring the SDF
+    exactly, for faithful rendering by render_model.py."""
+    air = [
+        dict(name="wing", kind="box", pose=(0.0,0.0,0.0), size=(0.45,2.1,0.05),
+             color=(0.93,0.45,0.13), label="wing (aero body)"),
+        dict(name="nose", kind="box", pose=(0.35,0.0,0.0), size=(0.35,0.18,0.10),
+             color=(0.82,0.33,0.10), label="nose pod"),
+        dict(name="rotor", kind="cyl", pose=(0.4,0.0,0.0), radius=0.14, length=0.01,
+             axis="x", color=(0.10,0.10,0.10), label="prop disc"),
+    ]
+    return air + (list(HARDWARE) if dirty else [])
+
+def _cyl_rpy(axis):
+    return {"z":(0,0,0), "x":(0,1.5708,0), "y":(1.5708,0,0)}[axis]
+
+def hardware_sdf():
+    """Emit the HARDWARE list as SDF <visual> blocks (visual-only, no collision)."""
+    out=[]
+    for p in HARDWARE:
+        r,g,b = p["color"]; x,y,z = p["pose"]
+        if p["kind"]=="box":
+            sx,sy,sz = p["size"]
+            geo=f"<box><size>{sx} {sy} {sz}</size></box>"
+            pose=f"{x} {y} {z} 0 0 0"
+        else:
+            rr,pp,yy = _cyl_rpy(p["axis"])
+            geo=f"<cylinder><radius>{p['radius']}</radius><length>{p['length']}</length></cylinder>"
+            pose=f"{x} {y} {z} {rr} {pp} {yy}"
+        out.append(f"""    <visual name="{p['name']}"><pose>{pose}</pose><geometry>{geo}</geometry>
+      <material><ambient>{r} {g} {b} 1</ambient><diffuse>{r} {g} {b} 1</diffuse></material></visual>""")
+    return "\n".join(out)
 
 def inertia(mass):
     s = mass/REF_MASS
-    return REF_I[0]*s, REF_I[1]*s, REF_I[2]*s
+    return REF_I[0]*s, REF_I[1]*s, REF_I[2]*s, REF_IXZ*s
 
 def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
               start_pitch_deg=0.0, start_yaw_deg=0.0, rtf=1000.0,
-              step=0.0025, world_name="x8_straits"):
-    ixx,iyy,izz = inertia(mass)
+              step=0.0025, world_name="x8_straits", dirty=False, extra_cd0=None,
+              rho=1.225):
+    ixx,iyy,izz,ixz = inertia(mass)
+    # Effective zero-lift drag: clean CD0, plus excrescence if the externally
+    # mounted hardware is fitted (dirty airframe). extra_cd0 overrides the default.
+    d_cd0 = (extra_cd0 if extra_cd0 is not None else (DCD0_DIRTY if dirty else 0.0))
+    eff_cd0 = CD0 + d_cd0
+    hw_block = ("\n"+hardware_sdf()) if dirty else ""
     wx,wy,wz = wind
     use_wind = (abs(wx)+abs(wy)+abs(wz)) > 1e-6
     pitch = math.radians(start_pitch_deg); yaw = math.radians(start_yaw_deg)
@@ -76,12 +153,12 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
     {enable_wind}
     <inertial><mass>{mass}</mass><inertia>
       <ixx>{ixx:.4f}</ixx><iyy>{iyy:.4f}</iyy><izz>{izz:.4f}</izz>
-      <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+      <ixy>0</ixy><ixz>{ixz:.4f}</ixz><iyz>0</iyz></inertia></inertial>
     <collision name="c"><geometry><box><size>0.6 2.1 0.08</size></box></geometry></collision>
     <visual name="wing"><geometry><box><size>0.45 2.1 0.05</size></box></geometry>
-      <material><ambient>0.15 0.15 0.18 1</ambient><diffuse>0.2 0.2 0.25 1</diffuse></material></visual>
+      <material><ambient>0.93 0.45 0.13 1</ambient><diffuse>0.95 0.5 0.16 1</diffuse></material></visual>
     <visual name="nose"><pose>0.35 0 0 0 0 0</pose><geometry><box><size>0.35 0.18 0.1</size></box></geometry>
-      <material><ambient>0.4 0.1 0.1 1</ambient><diffuse>0.5 0.12 0.12 1</diffuse></material></visual>
+      <material><ambient>0.82 0.33 0.1 1</ambient><diffuse>0.88 0.38 0.12 1</diffuse></material></visual>{hw_block}
     <sensor name="imu" type="imu"><always_on>1</always_on><update_rate>200</update_rate>
       <topic>/x8/imu</topic></sensor>
    </link>
@@ -108,7 +185,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
 
    <plugin filename="gz-sim-advanced-lift-drag-system" name="gz::sim::systems::AdvancedLiftDrag">
      <a0>0.0</a0>
-     <CL0>{CL0}</CL0><AR>{AR:.4f}</AR><eff>{EFF}</eff><CLa>{CLA}</CLa><CD0>{CD0}</CD0>
+     <CL0>{CL0}</CL0><AR>{AR:.4f}</AR><eff>{EFF}</eff><CLa>{CLA}</CLa><CD0>{eff_cd0:.4f}</CD0>
      <Cem0>0.0</Cem0><Cema>-0.40</Cema>
      <CYb>-0.20</CYb><Cellb>-0.04</Cellb><Cenb>0.08</Cenb>
      <CDp>0</CDp><CYp>0</CYp><CLp>0</CLp><Cellp>-0.45</Cellp><Cemp>0</Cemp><Cenp>-0.03</Cenp>
@@ -116,7 +193,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
      <CDr>0</CDr><CYr>0.2</CYr><CLr>0</CLr><Cellr>0.06</Cellr><Cemr>0</Cemr><Cenr>-0.07</Cenr>
      <alpha_stall>{ALPHA_STALL}</alpha_stall><CLa_stall>-3.85</CLa_stall>
      <CDa_stall>-0.92</CDa_stall><Cema_stall>0</Cema_stall>
-     <cp>-0.05 0 0</cp><area>{S}</area><mac>{MAC}</mac><air_density>1.225</air_density>
+     <cp>-0.05 0 0</cp><area>{S}</area><mac>{MAC}</mac><air_density>{rho}</air_density>
      <forward>1 0 0</forward><upward>0 0 1</upward><link_name>base_link</link_name>
      <num_ctrl_surfaces>0</num_ctrl_surfaces>
    </plugin>
@@ -143,11 +220,21 @@ if __name__ == "__main__":
     ap.add_argument("--pitch", type=float, default=0.0)
     ap.add_argument("--yaw", type=float, default=0.0)
     ap.add_argument("--rtf", type=float, default=1000.0)
+    ap.add_argument("--dirty", action="store_true",
+                    help="fit externally-mounted hardware (GPS/FC/antenna/wiring): adds the "
+                         "geometry AND +dCD0 excrescence drag (see excrescence_drag.py)")
+    ap.add_argument("--extra-cd0", type=float, default=None,
+                    help="override the excrescence dCD0 (default %.4f when --dirty)" % DCD0_DIRTY)
+    ap.add_argument("--rho", type=float, default=1.225,
+                    help="air density (kg/m^3); 1.225=ISA SL, ~1.20=warm winter Straits")
     ap.add_argument("--out", default="/dev/stdout")
     a = ap.parse_args()
     w = tuple(float(x) for x in a.wind.split(","))
     sdf = world_sdf(mass=a.mass, wind=w, start_alt=a.alt,
-                    start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf)
+                    start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf,
+                    dirty=a.dirty, extra_cd0=a.extra_cd0, rho=a.rho)
     with open(a.out, "w") as f:
         f.write(sdf)
-    sys.stderr.write(f"MOTOR_C={MOTOR_C} AR={AR:.3f} wrote {a.out}\n")
+    d_cd0 = (a.extra_cd0 if a.extra_cd0 is not None else (DCD0_DIRTY if a.dirty else 0.0))
+    sys.stderr.write(f"MOTOR_C={MOTOR_C} AR={AR:.3f} dirty={a.dirty} "
+                     f"CD0={CD0+d_cd0:.4f} rho={a.rho} wrote {a.out}\n")

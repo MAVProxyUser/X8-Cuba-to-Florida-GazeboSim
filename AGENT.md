@@ -1,0 +1,109 @@
+# AGENT.md — working in this repo
+
+Guide for AI coding agents (and humans) contributing to the **X8 Straits-of-Florida
+crossing study**. Read this before editing. `CLAUDE.md` and `SKILL.md` point here.
+
+## What this repo is
+
+A two-model feasibility study of whether a **Skywalker X8** flying wing can cross the
+Straits of Florida (Key West ↔ Cuba, ~150 km). It answers: usable all-up weight, max
+payload, which battery chemistry, and crossing time — each validated **two independent
+ways** so a disagreement is a finding, not a bug:
+
+1. **Physics oracle** — `cross_sim.py`: point-mass energy budget + exact wind triangle.
+2. **Gazebo sim** — `x8_build.py` (SDF generator) + `x8_pilot.py` (autopilot), using
+   `gz-sim` `AdvancedLiftDrag`. Fed the **same** airframe coefficients as the oracle.
+
+## Reality hierarchy (the spine of the whole study)
+
+Every number is anchored to the most real source available, in this order. **Do not
+invert this order, and do not "tune to make the headline nicer."**
+
+1. **Real logged flight** (diydrones Icarus X8, 113 km, 2014) → sets installed
+   efficiency **η = 0.48** (electrical→thrust, incl. motor/ESC/prop). This flight had
+   its own GPS/antennas/wiring, so the study's energy-per-km is already a *dirty-airframe*
+   figure.
+2. **NTNU/Gryte/Reinhardt wind tunnel + flight ID** → sets the **drag polar**:
+   CD0 = 0.0236, Oswald **e = 0.61** (wind-tunnel-fit; see `aero_model_check.py`).
+3. **Oracle parabola** (`cross_sim.py`) — the fast model; authoritative for the frontier.
+4. **Gazebo sim** — independent cross-check; runs ~12% leaner, i.e. **sim-optimistic**,
+   *not* spare margin.
+
+## Source of truth
+
+`Modeling of the Skywalker X8 ... Flight Tests and System Identification`, Reinhardt,
+Gryte, Johansen, **ICUAS 2022**. Confirmed values now used verbatim:
+- **Table I** aero coefficients: CD0 = 0.023617, CL0 = 0.058192, CLα = 3.996278,
+  CDα = 0.012051, CDα2 = 1.725632 (in `aero_model_check.py`).
+- **Eq (15)** measured inertia J^b = diag(0.335, 0.14, 0.40), Ixz = −0.029 (in
+  `x8_build.py`; attitude dynamics only — does **not** change range).
+- **Eq (14)** propulsion: Sprop 0.108, ηprop 0.248, km 37.42.
+Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8`.
+
+## Fixed parameters (change only with a re-anchor + regen + note)
+
+| quantity | value | source |
+|---|---|---|
+| wing area S | 0.75 m² | paper/Gryte |
+| span b | 2.10 m (airframe 2.12 m) | published |
+| AR | 5.88 | b²/S |
+| MAC c | 0.357 m | paper |
+| CD0 (clean) | 0.0236 | Reinhardt Table I |
+| CD0 (dirty) | 0.0285 | clean + excrescence (`excrescence_drag.py`) |
+| Oswald e | 0.61 | wind-tunnel fit |
+| installed η | 0.48 | real 113 km flight |
+| DRY mass | 1.46 kg | airframe+propulsion+avionics budget |
+| MTOW | 3.5 kg stock / 6.0 kg reinforced | X8 / X8 Pro |
+| battery pack Wh/kg | LiPo 150, Li-ion 225, LiFePO4 105, Si-anode 400 | pack-level |
+| reserve | 20% (usable = 80%) | — |
+| air density ρ | 1.225 (ISA); knob `--rho` | density-independent for range |
+
+## Scripts
+
+| script | purpose | writes |
+|---|---|---|
+| `cross_sim.py` | oracle: frontier of AUW/speed/chem/wind × leg | `logs/oracle.csv`, `logs/battery.csv` |
+| `x8_build.py` | generate Gazebo world SDF (`--dirty`, `--extra-cd0`, `--rho`) | SDF to stdout/`--out` |
+| `x8_pilot.py` | autopilot that flies a cruise leg in Gazebo | per-run `logs/*.csv` |
+| `run_x8.sh` | headless accelerated Gazebo leg (LABEL MASS VTAS WIND ... ) | `logs/<label>*.csv` |
+| `aero_model_check.py` | validate oracle parabola vs NTNU polynomial (e-fit) | prints |
+| `excrescence_drag.py` | **dirty-airframe** parasite-drag buildup + clean/dirty re-run | `logs/excrescence.csv` |
+| `density_altitude.py` | density-altitude sensitivity (range is ~ρ-independent) | `logs/density.csv` |
+| `render_model.py` | render the real X8 planform + fitted hardware; export OBJ | `plots/x8_model_dirty.png`, `plots/x8_model.obj` |
+| `payload_plan.py` | right-size battery → max payload at each AUW | `logs/payload_plan.csv` |
+| `chemistry.py`, `seasonal.py`, `verdict.py` | chemistry/season/verdict tables | `logs/*.csv` |
+| `analysis_plots.py` | static README figures | `plots/*.png` |
+| `make_crossing_video.py` | crossing MP4/GIF (`--oracle-energy`, `--direction`) | `plots/pl_*.{mp4,gif}` |
+
+`x8_planform.json` is the X8 wing outline measured from a real top-view photo, scaled to
+the 2120 mm span and the paper's S=0.75; `render_model.py` lofts it.
+
+## Invariants / gotchas
+
+- **Regenerate after any parameter change.** A change to CD0/e/η/ρ must be followed by
+  re-running the affected scripts and the figures, or the CSVs/plots/README drift.
+- The oracle default stays **clean** CD0 (η already carries real-world drag). The dirty
+  CD0 (+ΔCD0) is a **sensitivity / upper bound**, not the new baseline — see
+  `excrescence_drag.py` header for why double-counting would otherwise occur.
+- `--oracle-energy` in `make_crossing_video.py` reports the **real-world** energy on the
+  flown Gazebo path; the sim's own integration is ~12% leaner (optimistic).
+- Range at the optimum L/D is **density-independent** (Breguet-electric); `--rho` moves
+  TAS/time/stall, not crossing energy.
+- Gazebo's sea is **visual-only** (a real collision plane overflows ODE AABB bounds);
+  ditching/altitude is tracked numerically in the pilot.
+- Requires `gz-sim` 8 (Harmonic) for the sim; Python needs `numpy`, `matplotlib`;
+  GIF/MP4 needs `ffmpeg`.
+
+## Regenerate everything
+
+```bash
+python3 cross_sim.py            # oracle + battery frontier
+python3 aero_model_check.py     # polar validation
+python3 excrescence_drag.py     # dirty-airframe drag + re-run
+python3 density_altitude.py     # density-altitude sensitivity
+python3 payload_plan.py         # right-sized max payload
+python3 chemistry.py; python3 seasonal.py; python3 verdict.py
+python3 analysis_plots.py       # README figures
+python3 render_model.py         # X8 model render + OBJ
+# crossing GIFs: see the render helper in make_crossing_video.py (--oracle-energy)
+```

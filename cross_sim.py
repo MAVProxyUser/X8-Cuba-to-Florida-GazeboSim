@@ -302,14 +302,19 @@ def battery_analysis(args):
     print(f"\nwrote {bp}  ({len(rows)} rows)")
 
 def main():
+    global RHO
     ap = argparse.ArgumentParser()
     ap.add_argument('--struct', type=float, default=1.6)
     ap.add_argument('--eta', type=float, default=0.48)   # real-world calibrated (was 0.55)
     ap.add_argument('--cd0', type=float, default=CD0_DEF)
     ap.add_argument('--e', type=float, default=E_DEF)
+    ap.add_argument('--rho', type=float, default=RHO,
+                    help='air density kg/m^3 (1.225=ISA SL; ~1.19 warm winter Straits). '
+                         'Range at the optimum L/D is ~density-independent; see density_altitude.py')
     ap.add_argument('--wind-from', type=float, default=110.0)
     ap.add_argument('--csv', default=os.path.join(os.path.dirname(__file__),'logs','oracle.csv'))
     args = ap.parse_args()
+    RHO = args.rho                                        # thread density through vstall/polar/power
 
     packs = [5, 6.2, 8, 10, 12, 16, 20, 22, 26, 30, 34]  # >22 Ah = parallel packs
     winds = [('calm',0.0), ('typical',7.0), ('strong',11.0)]

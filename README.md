@@ -128,6 +128,81 @@ crossings (§8); they sit **~12 % leaner** than the wind-tunnel polar — the si
 the surfaces, so it is the optimistic bound, and we report the (higher) wind-tunnel-anchored
 energy. **L/D max ≈ 10.9** at e = 0.61.
 
+> **Source of truth.** The aero coefficients are used *verbatim* from Reinhardt, Gryte &
+> Johansen, ICUAS 2022, **Table I** (CD0 = 0.023617, CL0 = 0.058192, CLα = 3.996278,
+> CDα = 0.012051, CDα2 = 1.725632). The sim's mass properties use the paper's **measured
+> bifilar-pendulum inertia**, eq (15): J = diag(0.335, 0.14, 0.40), Ixz = −0.029. See
+> [`aero_model_check.py`](aero_model_check.py) and [`x8_build.py`](x8_build.py).
+
+### 4a. "But it assumes a clean airframe!" — the external-hardware drag
+
+A fair objection: a real crossing X8 carries an externally mounted GPS puck, a
+shrink-wrapped FC/avionics hump, antenna whips and a wiring loom — none of which a clean
+wind-tunnel CD0 sees. So we **model that hardware as geometry *and* as drag**. The airframe
+below is the **real X8 planform** (lofted from a measured top-view silhouette,
+[`x8_planform.json`](x8_planform.json), scaled to the 2120 mm span and the paper's
+S = 0.75 m²) with the hardware fitted:
+
+![The X8 with externally mounted GPS/antenna/wiring/FC fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
+
+[`excrescence_drag.py`](excrescence_drag.py) does a flat-plate-equivalent (Hoerner)
+drag-area buildup of each item:
+
+| item | drag area f (cm²) |
+|---|---|
+| GPS puck / dome | 4.6 |
+| FC / avionics hump (shrink-wrapped) | 11.7 |
+| push button + boss | 2.8 |
+| antenna whips ×2 | 5.3 |
+| exposed wiring loom | 6.0 |
+| shrink-wrap seams / covering roughness | 6.0 |
+| **Σ** → **ΔCD0 = +0.0049 (+21 %)** | **36.4** |
+
+So **CD0 goes 0.0236 → 0.0285** and **L/Dmax 10.9 → 10.0**. On the actual flown
+trajectories that is **≈ +9 % cruise energy** (an *upper bound* — see below):
+
+| loading | clean Wh | dirty Wh | remaining vs 20 % reserve |
+|---|---|---|---|
+| BASE (0 kg) | 286 | 314 | **+82 Wh clear** |
+| HALF (0.75 kg) | 344 | 378 | **+18 Wh** (thin) |
+| FULL (1.5 kg) | 403 | 442 | **−46 Wh — into the reserve** |
+
+**The wind-tunnel logic is *not* re-fitted.** The NTNU polar describes the *clean* aero
+shape; excrescence drag is an **additive ΔCD0** (standard aircraft drag bookkeeping), so
+Oswald **e = 0.61 is unchanged** — we add drag, we don't re-derive the polar. And this is
+an **upper bound**: η = 0.48 is already anchored to a *real* 113 km flight that carried its
+own GPS/antennas/wiring (§5), so most of this drag is *already inside the headline energy*.
+Net effect: BASE and HALF still clear the reserve; **FULL digs deeper into it** — which only
+**sharpens** the existing verdict that the heavy-payload crossing is calm-air-only (§11).
+
+*Could CFD (OpenFOAM) pin ΔCD0 more exactly?* Yes, and reproducing the NTNU polar in
+OpenFOAM would be a nice completeness check — but it is a substantial separate effort with
+its own validation burden, and it would not move a conclusion that is already bounded by the
+real-flight anchor. The component buildup is the right-sized tool here; CFD is an optional
+follow-up, not a prerequisite.
+
+### 4b. "But it ignores air temperature/density!" — density-altitude
+
+Also fair — and also already bounded. At a **fixed true airspeed**, cruise power does shift
+with density. But the figure of merit for a crossing is **energy to cover a fixed distance**,
+and for an electric aircraft flown at its best-glide CL the range is
+`R = (η·E / m g)·(L/D)` — in which **air density does not appear**. Lower density raises TAS
+and power but shortens the flight time in exact proportion. [`density_altitude.py`](density_altitude.py)
+shows it across the realistic Straits band (ρ computed from `P/RT`):
+
+| scenario | T (°C) | ρ (kg/m³) | density alt | energy to cross | flight time |
+|---|---|---|---|---|---|
+| cold front | 10 | 1.252 | −230 m | 347 Wh | 3.09 h |
+| ISA ref | 15 | 1.225 | 0 | 347 Wh | 3.09 h |
+| warm winter | 24 | 1.190 | +300 m | 347 Wh | 3.09 h |
+| hot day | 30 | 1.163 | +540 m | 347 Wh | 2.98 h |
+
+**Crossing energy is flat to 0 % across the whole band**; only the flight *time* (−4 %) and
+stall speed move. The study reports ISA ρ = 1.225; the realistic warm-winter ρ ≈ 1.19 changes
+crossing energy by **< 1 %**. The real weather risk over the Straits is the **wind** (already
+modelled in full, §9–§11), not density-altitude. A `--rho` knob is wired through
+[`cross_sim.py`](cross_sim.py) and [`x8_build.py`](x8_build.py) for anyone who wants to vary it.
+
 ## 5. Calibrated to a real flight: the logged 113 km X8 crossing
 
 A [diydrones X8 distance/endurance thread](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
@@ -407,6 +482,11 @@ directions split.**
   own ±few-% uncertainty from the single logged flight. The reinforced **MTOW/payload spec is
   genuinely uncertain** (§3). All are shown, not hidden.
 - **Thermals net ~0 but add variance** (§9); a full gust/sea-state Monte-Carlo is not run.
+- **External-hardware drag and density-altitude are modelled, not ignored** (§4a / §4b):
+  the dirty-airframe ΔCD0 (+21 % CD0, upper bound) and the realistic Straits density band
+  are bounded sensitivities that *sharpen* the verdict (FULL into reserve) rather than
+  overturn it. A full CFD (OpenFOAM) match of the wind-tunnel polar is an open,
+  optional completeness item, not a prerequisite.
 - The study answers **airframe/energy feasibility**, not regulatory, legal, or
   airspace questions (crossing international water into Cuba is obviously those too).
 
@@ -417,11 +497,17 @@ python3 cross_sim.py          # oracle: frontier + battery tables -> logs/
 python3 payload_plan.py       # right-size battery to the mission -> max payload
 python3 chemistry.py          # LiPo/Li-ion/LiFePO4/Si-anode options -> logs/chemistry.csv
 python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~2% wind-tunnel fit)
+python3 excrescence_drag.py   # dirty-airframe parasite drag (§4a) -> logs/excrescence.csv
+python3 density_altitude.py   # density-altitude sensitivity (§4b) -> logs/density.csv
+python3 render_model.py       # X8 model + fitted hardware -> plots/x8_model_dirty.png, .obj
 python3 weather_model.py      # winter winds + Gulf Stream convection
 python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
 python3 verdict.py            # min-pack by condition, BOTH directions -> logs/verdict.csv
 python3 analysis_plots.py     # regenerate the figures in plots/
 ```
+
+Agents: see [`AGENT.md`](AGENT.md) / [`CLAUDE.md`](CLAUDE.md) / [`SKILL.md`](SKILL.md) for
+the full working guide, the reality hierarchy, and the fixed-parameter table.
 
 The crossing visualizations render the flown CSV with the real-world (wind-tunnel e = 0.61)
 energy via `--oracle-energy`; northbound is the same calm CSV with the map flipped:
@@ -476,13 +562,18 @@ aero_model_check.py    parabolic polar vs the NTNU polynomial model
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep
 verdict.py             min-pack by condition x direction (both ways)
-x8_build.py            parametric Gazebo world+model (SDF) generator
+excrescence_drag.py    dirty-airframe parasite-drag buildup + clean/dirty re-run (§4a)
+density_altitude.py    density-altitude sensitivity: range is ~ρ-independent (§4b)
+render_model.py        loft the real X8 planform + fitted hardware; export OBJ
+x8_planform.json       X8 wing outline measured from a photo, scaled to 2120 mm / S=0.75
+x8_build.py            parametric Gazebo world+model (SDF) generator (--dirty, --rho)
 x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
 run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, seasonal.csv, verdict.csv, pl_{base,half,full}.csv
-plots/                 figures, GIFs (south + _north), MP4s, arrival stills
+AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, verdict.csv, pl_{base,half,full}.csv
+plots/                 figures, x8_model_dirty.png, x8_model.obj, GIFs (south + _north), MP4s, arrival stills
 ```
 
 ---
