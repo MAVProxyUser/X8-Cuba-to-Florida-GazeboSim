@@ -24,7 +24,7 @@ from gz.msgs10.entity_wrench_pb2 import EntityWrench
 from gz.msgs10.entity_pb2 import Entity
 
 MOTOR_C = 1.6e-6
-ETA = 0.55            # prop*motor*esc, matches oracle
+ETA = 0.48            # prop*motor*esc -- MUST match the oracle eta (cross_sim.py, CLAUDE.md)
 G = 9.81
 REF_MASS = 3.36
 REF_I = (0.335, 0.14, 0.40)  # Ixx,Iyy,Izz at REF_MASS -- MUST match x8_build.py (Reinhardt eq 15)
