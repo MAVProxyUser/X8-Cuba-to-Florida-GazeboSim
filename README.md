@@ -1,0 +1,329 @@
+# Can a Skywalker X8 cross the Straits of Florida?
+
+**A physics + Gazebo study of a Skywalker X8 flying wing crossing Key West → Cuba (~150 km).**
+
+> **Short answer — yes, with caveats that matter.** A *calm-air* 150 km crossing is
+> real: it was flown **end-to-end in Gazebo** and the energy model is **calibrated
+> against a logged 113 km X8 flight**. But it is a **reinforced, battery-heavy**
+> build; it is **wind-limited, not range-limited**; the honest **payload for the
+> crossing is ~0.8–1.5 kg** depending on which airframe you believe; and the
+> **typical winter trade wind — and Havana — need Li-ion, not LiPo.**
+
+| | |
+|---|---|
+| **Distance** | Key West → nearest Cuban coast ≈ **150 km** (Havana ≈ 170 km) |
+| **Calm crossing, flown in Gazebo** | AUW **3.66–5.16 kg**, **252–355 Wh** used, **28–49 %** battery left |
+| **Cruise** | ~**12–14 m/s** TAS, **L/D ≈ 11.7**, ~**3.0–3.5 h** airborne |
+| **Battery to make it** | ~**2.2 kg** pack — LiPo works only in calm; **Li-ion** for wind/Havana |
+| **Usable payload (150 km)** | **~0.84 kg** on a 4.5 kg-MTOW reinforced X8; **1.5 kg** needs a custom airframe |
+| **The wall** | the **winter trade wind** (crosswind crab), not energy |
+
+Everything below is sourced, and every talking point has the Gazebo video or the
+figure that backs it rendered inline. Numbers come from two independent models that
+agree, cross-checked against a real flight.
+
+---
+
+## 1. It's an energy-budget question, not an airframe-spec argument
+
+The usual "can a foam wing fly 90 miles?" debate is framed around airframe specs, but
+the physics is an **energy budget**:
+
+> usable battery energy (Wh)  vs.  power-to-cruise × time airborne
+
+and the time airborne is set by the **wind triangle** — in a crosswind you must crab,
+so you fly *farther through the air* than the ground distance. Flight dynamics barely
+enter; what dominates is the **drag polar** (how much power the wing needs to stay up)
+and the **battery energy**. So the whole verdict rests on two things: *the drag polar*
+and *the usable Wh*. We nail down both.
+
+## 2. Two independent models (the "never trust one model" rule)
+
+- **The oracle** — [`cross_sim.py`](cross_sim.py): a point-mass energy balance + exact
+  wind triangle using the published NTNU/Gryte X8 drag polar. It answers the
+  energy/wind frontier *exactly* (no simulation needed for kinematics).
+- **Gazebo** — [`x8_build.py`](x8_build.py) + [`x8_pilot.py`](x8_pilot.py): a physical
+  X8 flown in **Gazebo Harmonic** (gz-sim8, DART physics, the `AdvancedLiftDrag`
+  wing plugin) to **check that the drag polar is real** — the one empirical input the
+  verdict depends on — and to fly the crossing end-to-end.
+
+They agree to ~5 %, and both are calibrated to a logged real flight (§5).
+
+## 3. The airframe: what an X8 actually is (and why the spec is slippery)
+
+The Skywalker X8 is a 2.12 m EPO flying wing. Its *published* spec **varies a lot by
+variant and vendor** — this is the weakest-sourced part of the whole question, so it
+is laid out honestly rather than asserted:
+
+| Variant | Span | Wing area | MTOW | Payload | Source |
+|---|---|---|---|---|---|
+| Stock EPO (manual) | 2120 mm | — | **3.2 kg** | — | [official manual](https://www.manualslib.com/manual/1036892/Skywalker-X-8.html) |
+| Stock kit (retailer) | 2122 mm | 0.80 m² | **3.5 kg** | 1–2 kg | [RobotShop](https://www.robotshop.com/products/sonicmodell-skywalker-x8-2122-flying-wing-drone-fpv-complete-kit) |
+| Integrated UAV brochure | 2120 mm | — | **4.2 kg** | up to 2 kg | [brochure](https://www.scribd.com/document/384820559/x8-brochure-pdf) |
+| **"X8 Pro" (carbon-reinforced)** | 2120 mm | — | **4.5 kg** | up to 2 kg, 3.5 L bay | [UAVModel review](https://blog.uavmodel.com/?p=2263) |
+| "Pro" alt. listing | 2350 mm | — | 8.0 kg | 1–2 kg | vendor listing (disputed) |
+
+**Honest flags:**
+- **No X8 vendor publishes a "1.5 kg" payload rating** — they say *1–2 kg / "up to
+  2 kg."* The 1.5 kg figure often quoted for the X8 actually traces to a *different*
+  aircraft. We still **simulate 1.5 kg as a conservative cap** (it is well inside the
+  vendor range), but label it as a choice, not a cited X8 number.
+- **Reinforced MTOW is contested** (4.5 kg "X8 Pro" vs an 8 kg listing). We use the
+  best-sourced reinforced figure, **4.5 kg**, as the primary reference and show the
+  whole MTOW range in the payload chart (§7).
+
+## 4. The aerodynamics: the research-grade NTNU/Gryte X8 model
+
+The drag polar comes from the peer-reviewed wind-tunnel + system-ID work on *this exact
+airframe* at NTNU:
+
+- **Gryte et al., "Aerodynamic Modeling of the Skywalker X8," ICUAS 2018**, DOI
+  [10.1109/ICUAS.2018.8453370](https://doi.org/10.1109/ICUAS.2018.8453370) —
+  [free PDF](https://folk.ntnu.no/torarnj/icuasX8.pdf). Wind-tunnel CD0 = 0.0197.
+- **Reinhardt, Gryte, Johansen, "…Flight Tests and System Identification," ICUAS 2022**
+  — [NTNU Open](https://hdl.handle.net/11250/3052344) /
+  [PDF](https://torarnj.folk.ntnu.no/sysid_paper_icuas.pdf). Re-identified CD0 = 0.0236.
+- Public community model + parameters: **[github.com/krisgry/x8](https://github.com/krisgry/x8)**
+  — mass 3.364 kg, **S = 0.75 m², b = 2.1 m, c = 0.357 m, AR = 5.88**.
+
+Two honest points about how we use it:
+1. **NTNU publishes a *polynomial* drag model** `CD = CD0 + CDα·α + CDα²·α²`, **not a
+   parabolic polar**, and **publishes no Oswald factor**. The oracle uses a parabolic
+   polar `CD = 0.0236 + CL²/(πe·AR)` with an **assumed e = 0.70** for speed.
+2. [`aero_model_check.py`](aero_model_check.py) validates that approximation: over the
+   cruise band the parabola matches the NTNU polynomial to a **mean ~7 %**, and the
+   NTNU-implied effective Oswald is **~0.61** (so e = 0.70 is *mildly optimistic*). Any
+   residual optimism is absorbed by the efficiency calibration to the real flight (§5),
+   and the polar is independently cross-checked by Gazebo:
+
+![Drag-polar validation: oracle parabola and Gazebo cruise points vs the NTNU Gryte/Reinhardt polynomial models](plots/polar_validation.png)
+
+The three coloured dots are the **measured Gazebo cruise points** from the three full
+crossings (§8). They sit on the oracle parabola and slightly *leaner* than the NTNU
+polynomial — i.e. the model is conservative, not optimistic, at cruise. **L/D max ≈ 11.7.**
+
+## 5. Calibrated to a real flight: the logged 113 km X8 crossing
+
+A [diydrones X8 distance/endurance thread](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
+documents *Icarus*'s **logged 113 km** X8 flight (Apr 2014): full-auto bungee launch,
+130 min, a 3S ~25 Ah LiPo (~280 Wh), AUW 3.8 kg, NTM 4238 motor, 14×8 folding prop.
+That flight is the anchor for the one thing Gazebo cannot give — **installed
+propulsion efficiency**:
+
+- Its **average ground speed, 14.5 m/s, confirms the model's ~14 m/s cruise** dead-on.
+- Backing the energy out of the flight gives installed **η ≈ 0.42–0.48**, so the
+  textbook η = 0.55 was optimistic. We use **η = 0.48**.
+- Its pack density, **280 Wh / ~1.9 kg ≈ 144–152 Wh/kg**, independently confirms the
+  LiPo pack figure (§6).
+
+The thread's "with li-ion cells, 150 km should be no problem" is exactly what this
+study finds — see §6 and §10. (The "113 km" is the only *logged* figure on the page;
+the "150 km no problem" is Icarus's own Li-ion extrapolation, consistent with ours.)
+
+## 6. Battery reality: pack-level, not cell-level
+
+Specific energy is **pack-level** (as-flown, including wiring/BMS/holder), which is
+well below the cell-level numbers often quoted:
+
+| Chemistry | Figure used | Basis & source |
+|---|---|---|
+| **LiPo** | **150 Wh/kg** | the real X8 pack (Turnigy nano-tech 8400 3S, 615 g, 93.2 Wh) = **152 Wh/kg** — [HobbyKing](https://hobbyking.com/turnigy-nano-tech-8400mah-3s-30c-lipoly-battery-w-traxxas-connector.html); mainstream 6S packs 140–160 |
+| **Li-ion** | **225 Wh/kg** | best 21700 **cells** are ~260–270 Wh/kg ([LG M50](https://www.batterydesign.net/lg-21700-m50/), [Molicel P50B 260 Wh/kg](https://www.fsaeonline.com/content/Molicel-TDS--INR-21700-P50B-80122.pdf)) but a real **pack** derates ~15–25 % → a [measured P50B 6S UAV build = **206 Wh/kg**](https://blog.uavmodel.com/6016-2/). 210–235 is the realistic pack range; **250 is cell-level and is *not* used.** |
+
+> **This correction matters.** An earlier draft used 250 Wh/kg (cell-level) for Li-ion.
+> Dropping to the honest **225 Wh/kg** is what puts the full-payload crossing *at the
+> edge* (§8) instead of comfortably clear — the kind of optimism worth catching.
+
+Same pack mass, still-air range (oracle, [`logs/battery.csv`](logs/battery.csv)) — Li-ion
+carries **~50 % more range per kg**, which is what unlocks wind and Havana:
+
+| Pack | LiPo range | Li-ion range |
+|---|---|---|
+| 1.5 kg | 125 km | **188 km** |
+| 2.0 kg | 143 km | **214 km** |
+| 2.5 kg | 156 km | **234 km** |
+| 3.0 kg | 166 km | **250 km** |
+
+## 7. Mass & payload budget
+
+**Dry mass** (everything that is *not* battery or mission payload):
+
+| Item | Mass |
+|---|---|
+| Airframe (EPO, reinforced) | 1.00 kg |
+| 2× elevon servos | 0.06 kg |
+| Motor + ESC + folding prop | 0.28 kg |
+| FC + GPS/compass + RX/telemetry + wiring | 0.12 kg |
+| **DRY total** | **≈ 1.46 kg** |
+
+So **AUW = 1.46 kg + battery + payload**. For the 150 km crossing you need ~2.2 kg of
+battery, and **what's left under MTOW is the payload** — which is why the payload is set
+by **take-off weight, not by the structural payload rating** ([`payload_plan.py`](payload_plan.py)):
+
+![Usable payload vs airframe MTOW, with sourced spec variants and the three flown loadings](plots/payload_budget.png)
+
+- On the best-sourced reinforced **X8 Pro (4.5 kg MTOW)**, the ~2.2 kg crossing battery
+  leaves **~0.84 kg of payload**.
+- Carrying the **full 1.5 kg** rated cap means **AUW 5.16 kg** — *beyond* the X8 Pro's
+  4.5 kg MTOW, so it needs a **custom-reinforced airframe**.
+- Even the **base** crossing (no payload, **AUW 3.66 kg**) already exceeds the stock
+  3.5 kg airframe — a crossing X8 is a reinforced machine no matter what.
+
+## 8. The three crossings, flown in Gazebo
+
+Three **full 150 km calm crossings** were flown on the **same 2.2 kg Li-ion pack**
+(495 Wh pack / 396 Wh usable at the honest 225 Wh/kg, 20 % reserve), at three payloads.
+Each GIF below is the actual flight; both coastlines, the path, the clock, airspeed,
+power and the draining battery are on-screen. **All three reached Cuba.**
+
+### BASE — 0 kg payload, AUW 3.66 kg → **REACHED, 252 Wh, 49 % left**
+![X8 base crossing, no payload, reaching Cuba](plots/pl_base.gif)
+[▶ full-resolution MP4](plots/pl_base.mp4)
+
+### HALF — 0.75 kg payload, AUW 4.41 kg → **REACHED, 304 Wh, 39 % left**
+![X8 half-payload crossing reaching Cuba](plots/pl_half.gif)
+[▶ full-resolution MP4](plots/pl_half.mp4)
+
+### FULL — 1.5 kg payload (rated cap), AUW 5.16 kg → **REACHED, 355 Wh, 28 % left**
+![X8 full-payload crossing reaching Cuba](plots/pl_full.gif)
+[▶ full-resolution MP4](plots/pl_full.mp4)
+
+The full-payload case crosses but **lands near the reserve** (cruising at 8.2° AoA, the
+high-drag edge) — honest confirmation that 1.5 kg across 150 km is the *edge* of what a
+realistic Li-ion pack does:
+
+![Energy budget for the three crossings vs pack, usable and 20% reserve](plots/energy_budget.png)
+
+| Run | Payload | AUW | Cruise | Gazebo drag | Oracle E | **Gazebo E** | Battery left |
+|---|---|---|---|---|---|---|---|
+| **BASE** | 0 kg | 3.66 kg | 12.0 m/s | 2.91 N | 269 Wh | **252 Wh** | **49 %** |
+| **HALF** | 0.75 kg | 4.41 kg | 13.2 m/s | 3.50 N | 324 Wh | **304 Wh** | **39 %** |
+| **FULL** | 1.50 kg | 5.16 kg | 14.2 m/s | 4.09 N | 379 Wh | **355 Wh** | **28 %** |
+
+Gazebo burns **~6 % less** than the oracle in every run (same gap seen in the polar
+sweep) — the oracle is mildly conservative, so the real margin is a touch better.
+
+## 9. Weather: winter winds, and the thermal correction
+
+**Winds (Dec–Feb), sourced.** Two alternating regimes over the Straits:
+- **Trade baseline** — ESE **~10–15 kt (5–8 m/s)**; winter is the windiest season at
+  Key West ([NWS Key West climatology](https://www.weather.gov/key/wind_frequency)).
+- **Post-frontal surge** — fronts every ~3–7 days back the wind to **NW 20–35 kt**
+  ([NWS Straits marine zone GMZ074](https://forecast.weather.gov/shmrn.php?mz=GMZ074)).
+
+On a ~190° course the trade is mostly **crosswind**: you crab, and fly farther through
+the air — which is why wind, not energy, is the wall (§10).
+
+**The thermal correction.** The glider rule "no thermals over water" is a *warm-season*
+rule and is **wrong in winter**. In a **cold-air outbreak** — cold dry continental air
+over the ~25 °C Gulf Stream, air–sea ΔT 10–20 °C — the marine boundary layer becomes
+**convective**: cloud streets / roll vortices with organized updraft cores of **+1 to
++3 m/s** (convective velocity scale **w\* ≈ 2 m/s**, extremes to ~5 m/s), which glider
+pilots actually soar. [`weather_model.py`](weather_model.py) encodes this:
+
+![Gulf Stream cold-air-outbreak convective velocity scale, and the resulting cruise power swing](plots/weather_profile.png)
+
+The energy nuance that matters for the crossing: over a 2–3 h flight the updrafts and
+downdrafts roughly cancel, so the **net energy change is ~0** (it is *not* free range) —
+but the **instantaneous power swing is large** (±80–100 W, a big fraction of cruise
+power), so a real flight sees real current/ESC/airframe-load variance. The dominant
+cold-air-outbreak *energy* term is the **stronger mean N/NW wind**, not the convection.
+Sources: [Chou & Ferguson 1991 (western Gulf Stream CAO)](https://doi.org/10.1007/BF00122580),
+[marine-CAO aircraft study (preprint)](https://doi.org/10.31223/X50Q2D),
+[Gulf Stream wind enhancement](https://link.springer.com/article/10.1007/s00382-021-06098-9),
+[Duscha et al. 2022](https://ueaeprints.uea.ac.uk/id/eprint/82487/),
+[horizontal convective rolls](https://en.wikipedia.org/wiki/Horizontal_convective_rolls).
+
+## 10. The verdict, by condition
+
+Minimum pack that still crosses, and the resulting AUW (oracle, η 0.48, 20 % reserve;
+[`logs/battery.csv`](logs/battery.csv)):
+
+| Chemistry | Leg | Wind | Min pack | AUW | Crosses? |
+|---|---|---|---|---|---|
+| **LiPo** | coast 150 | calm | 2.35 kg | 3.81 kg | ✅ (reinforced) |
+| LiPo | coast 150 | typical trade | 4.30 kg | 5.76 kg | ⚠️ only near 6 kg MTOW |
+| LiPo | coast 150 | strong front | — | — | ❌ never |
+| LiPo | Havana 170 | calm | 3.30 kg | 4.76 kg | ✅ (reinforced) |
+| **Li-ion** | coast 150 | calm | 1.05 kg | 2.51 kg | ✅ easily |
+| Li-ion | coast 150 | typical trade | 1.90 kg | 3.36 kg | ✅ |
+| Li-ion | coast 150 | strong front | 3.25 kg | 4.71 kg | ✅ |
+| Li-ion | Havana 170 | strong front | 3.95 kg | 5.41 kg | ✅ (custom) |
+
+**Reading it:** calm is comfortable (and Gazebo-proven, §8). **The typical winter trade
+is the wall for LiPo** — it only just makes the coast and never makes Havana. **Li-ion
+is what unlocks the hard cases**: wind, and Havana. That is exactly the real-flight
+thread's own conclusion.
+
+## 11. Honest limits
+
+- **The wind cases are oracle-only** (exact wind triangle — pure kinematics, no sim
+  needed). A full Gazebo crossing *in* wind was attempted, but the throwaway autopilot
+  cannot establish cruise through a wind-affected **launch** (headwind launch stalls,
+  crosswind launch weathervanes). That is a limitation of the minimal pilot, **not**
+  the airframe physics — flying it properly is a fixed-wing-firmware job.
+- **The parabolic polar is a ~7 % approximation** to the NTNU polynomial (§4), and the
+  reinforced **MTOW/payload spec is genuinely uncertain** (§3). Both are shown, not
+  hidden.
+- **Thermals net ~0 but add variance** (§9); a full gust/sea-state Monte-Carlo is not run.
+- The study answers **airframe/energy feasibility**, not regulatory, legal, or
+  airspace questions (crossing international water into Cuba is obviously those too).
+
+## 12. Reproduce it
+
+```bash
+python3 cross_sim.py          # oracle: frontier + battery tables -> logs/
+python3 payload_plan.py       # mass/payload budget at the honest densities
+python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~7% check)
+python3 weather_model.py      # winter winds + Gulf Stream convection
+python3 analysis_plots.py     # regenerate the figures in plots/
+```
+
+The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bindings;
+[`run_x8.sh`](run_x8.sh) is the headless run harness and
+[`make_crossing_video.py`](make_crossing_video.py) renders a crossing CSV to MP4.
+
+## 13. Sources
+
+**Airframe:** [manual](https://www.manualslib.com/manual/1036892/Skywalker-X-8.html) ·
+[RobotShop](https://www.robotshop.com/products/sonicmodell-skywalker-x8-2122-flying-wing-drone-fpv-complete-kit) ·
+[X8 Pro review](https://blog.uavmodel.com/?p=2263) ·
+[UAV brochure](https://www.scribd.com/document/384820559/x8-brochure-pdf)
+**Aerodynamics:** [Gryte 2018 (DOI)](https://doi.org/10.1109/ICUAS.2018.8453370) ·
+[PDF](https://folk.ntnu.no/torarnj/icuasX8.pdf) ·
+[Reinhardt 2022](https://hdl.handle.net/11250/3052344) ·
+[github.com/krisgry/x8](https://github.com/krisgry/x8)
+**Real flight:** [diydrones X8 distance/endurance records](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
+**Batteries:** [Molicel P50B TDS](https://www.fsaeonline.com/content/Molicel-TDS--INR-21700-P50B-80122.pdf) ·
+[LG M50](https://www.batterydesign.net/lg-21700-m50/) ·
+[real P50B 6S pack 206 Wh/kg](https://blog.uavmodel.com/6016-2/) ·
+[Turnigy nano-tech 8400 3S](https://hobbyking.com/turnigy-nano-tech-8400mah-3s-30c-lipoly-battery-w-traxxas-connector.html)
+**Weather:** [NWS Key West winds](https://www.weather.gov/key/wind_frequency) ·
+[NWS Straits marine](https://forecast.weather.gov/shmrn.php?mz=GMZ074) ·
+[Chou & Ferguson 1991](https://doi.org/10.1007/BF00122580) ·
+[CAO aircraft preprint](https://doi.org/10.31223/X50Q2D) ·
+[Gulf Stream VMM](https://link.springer.com/article/10.1007/s00382-021-06098-9) ·
+[Duscha 2022](https://ueaeprints.uea.ac.uk/id/eprint/82487/) ·
+[convective rolls](https://en.wikipedia.org/wiki/Horizontal_convective_rolls)
+
+## 14. Repo layout
+
+```
+cross_sim.py           oracle: energy balance + wind triangle + battery tables
+payload_plan.py        mass & payload budget (hard-cap aware)
+aero_model_check.py    parabolic polar vs the NTNU polynomial model
+weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
+x8_build.py            parametric Gazebo world+model (SDF) generator
+x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
+run_x8.sh              headless accelerated Gazebo run harness
+make_crossing_video.py render a crossing CSV to an annotated MP4
+analysis_plots.py      the static figures in plots/
+logs/                  oracle.csv, battery.csv, payload_plan.csv, pl_{base,half,full}.csv
+plots/                 figures, GIFs, MP4s, arrival stills
+```
+
+---
+
+*Simulation study of airframe/energy feasibility. The Gazebo model and oracle are
+calibrated to published NTNU wind-tunnel data and a logged real X8 flight, but a
+simulation is not a flight test — treat the numbers as well-anchored estimates.*

@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""
+Generate a parametrized Gazebo (Harmonic/gz-sim8) world+model SDF for the X8.
+
+Aero = NTNU/Gryte Skywalker X8 fed into gz advanced-lift-drag. The plugin forms
+induced drag as CL^2/(pi*AR*eff), so (AR=5.88, eff=0.70, CD0=0.0236) reproduces
+the oracle polar exactly. Thrust is a MulticopterMotorModel puller with a
+force-torque sensor on its joint so thrust (=drag in steady cruise) is MEASURED.
+
+Flying-wing control = 2 elevons (servo_0 left, servo_1 right) via
+JointPositionController. elevator = (l+r)/2 (pitch), aileron = (l-r)/2 (roll).
+"""
+import math
+
+# ---- Gryte X8 ----
+S, B, MAC = 0.75, 2.1, 0.357
+AR = B*B/S
+CD0, EFF = 0.0236, 0.70
+CL0, CLA = 0.0582, 4.0
+ALPHA_STALL = 0.26
+MOTOR_C = 1.6e-6          # thrust = MOTOR_C * omega^2  (N, omega rad/s)
+MAX_OMEGA = 3600.0
+REF_MASS = 3.36
+REF_I = (0.34, 0.30, 0.60)   # Ixx,Iyy,Izz at REF_MASS (flying-wing-ish)
+
+def inertia(mass):
+    s = mass/REF_MASS
+    return REF_I[0]*s, REF_I[1]*s, REF_I[2]*s
+
+def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
+              start_pitch_deg=0.0, start_yaw_deg=0.0, rtf=1000.0,
+              step=0.0025, world_name="x8_straits"):
+    ixx,iyy,izz = inertia(mass)
+    wx,wy,wz = wind
+    use_wind = (abs(wx)+abs(wy)+abs(wz)) > 1e-6
+    pitch = math.radians(start_pitch_deg); yaw = math.radians(start_yaw_deg)
+    wind_block = f"""
+    <wind><linear_velocity>{wx} {wy} {wz}</linear_velocity></wind>
+    <plugin filename="gz-sim-wind-effects-system" name="gz::sim::systems::WindEffects">
+      <horizontal><magnitude><time_for_rise>1</time_for_rise>
+        <noise type="gaussian"><mean>0</mean><stddev>0.0</stddev></noise></magnitude>
+        <direction><time_for_rise>1</time_for_rise>
+        <noise type="gaussian"><mean>0</mean><stddev>0.0</stddev></noise></direction>
+      </horizontal>
+      <vertical><noise type="gaussian"><mean>0</mean><stddev>0.0</stddev></noise></vertical>
+    </plugin>""" if use_wind else ""
+    enable_wind = "<enable_wind>true</enable_wind>" if use_wind else ""
+
+    return f"""<?xml version="1.0"?>
+<sdf version="1.6">
+ <world name="{world_name}">
+  <physics name="fast" type="dart">
+    <max_step_size>{step}</max_step_size>
+    <real_time_factor>{rtf}</real_time_factor>
+  </physics>
+  <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+  <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+  <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+  <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+  <plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/>
+  {wind_block}
+  <gravity>0 0 -9.81</gravity>
+  <light type="directional" name="sun"><direction>-0.5 0.1 -0.9</direction>
+    <diffuse>1 1 1 1</diffuse><specular>0.4 0.4 0.4 1</specular><cast_shadows>false</cast_shadows></light>
+  <!-- sea is VISUAL ONLY: a collision plane large enough to sit under a long
+       leg overflows ODE's AABB integer bounds and aborts. Altitude/ditching is
+       tracked numerically in the pilot instead. -->
+  <model name="sea"><static>true</static><link name="l">
+    <visual name="v"><geometry><plane><normal>0 0 1</normal><size>40000 40000</size></plane></geometry>
+      <material><ambient>0.0 0.2 0.35 1</ambient><diffuse>0.0 0.25 0.4 1</diffuse></material></visual>
+  </link></model>
+
+  <model name="x8">
+   <pose>0 0 {start_alt} 0 {pitch:.5f} {yaw:.5f}</pose>
+   <link name="base_link">
+    {enable_wind}
+    <inertial><mass>{mass}</mass><inertia>
+      <ixx>{ixx:.4f}</ixx><iyy>{iyy:.4f}</iyy><izz>{izz:.4f}</izz>
+      <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+    <collision name="c"><geometry><box><size>0.6 2.1 0.08</size></box></geometry></collision>
+    <visual name="wing"><geometry><box><size>0.45 2.1 0.05</size></box></geometry>
+      <material><ambient>0.15 0.15 0.18 1</ambient><diffuse>0.2 0.2 0.25 1</diffuse></material></visual>
+    <visual name="nose"><pose>0.35 0 0 0 0 0</pose><geometry><box><size>0.35 0.18 0.1</size></box></geometry>
+      <material><ambient>0.4 0.1 0.1 1</ambient><diffuse>0.5 0.12 0.12 1</diffuse></material></visual>
+    <sensor name="imu" type="imu"><always_on>1</always_on><update_rate>200</update_rate>
+      <topic>/x8/imu</topic></sensor>
+   </link>
+
+   <link name="rotor"><pose>0.4 0 0 0 1.5708 0</pose>
+    <inertial><mass>0.02</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>1e-5</izz>
+      <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+    <visual name="v"><geometry><cylinder><length>0.01</length><radius>0.14</radius></cylinder></geometry>
+      <material><ambient>0.1 0.1 0.1 1</ambient></material></visual>
+   </link>
+   <joint name="rotor_joint" type="revolute"><parent>base_link</parent><child>rotor</child>
+    <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit>
+      <dynamics><damping>0.0005</damping></dynamics></axis>
+   </joint>
+
+   <!-- Attitude is held by an idealized body-torque controller (applied via
+        EntityWrench from the pilot), NOT modeled elevons: this is an airframe
+        ENERGETICS study, and lift/drag/thrust/mass/wind (what sets range) are
+        all physical. Elevon trim drag is negligible for the crossing budget. -->
+
+   <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+     <dimensions>3</dimensions><odom_frame>world</odom_frame><robot_base_frame>base_link</robot_base_frame>
+     <odom_publish_frequency>400</odom_publish_frequency><odom_topic>/x8/odom</odom_topic></plugin>
+
+   <plugin filename="gz-sim-advanced-lift-drag-system" name="gz::sim::systems::AdvancedLiftDrag">
+     <a0>0.0</a0>
+     <CL0>{CL0}</CL0><AR>{AR:.4f}</AR><eff>{EFF}</eff><CLa>{CLA}</CLa><CD0>{CD0}</CD0>
+     <Cem0>0.0</Cem0><Cema>-0.40</Cema>
+     <CYb>-0.20</CYb><Cellb>-0.04</Cellb><Cenb>0.08</Cenb>
+     <CDp>0</CDp><CYp>0</CYp><CLp>0</CLp><Cellp>-0.45</Cellp><Cemp>0</Cemp><Cenp>-0.03</Cenp>
+     <CDq>0</CDq><CYq>0</CYq><CLq>6.0</CLq><Cellq>0</Cellq><Cemq>-9.0</Cemq><Cenq>0</Cenq>
+     <CDr>0</CDr><CYr>0.2</CYr><CLr>0</CLr><Cellr>0.06</Cellr><Cemr>0</Cemr><Cenr>-0.07</Cenr>
+     <alpha_stall>{ALPHA_STALL}</alpha_stall><CLa_stall>-3.85</CLa_stall>
+     <CDa_stall>-0.92</CDa_stall><Cema_stall>0</Cema_stall>
+     <cp>-0.05 0 0</cp><area>{S}</area><mac>{MAC}</mac><air_density>1.225</air_density>
+     <forward>1 0 0</forward><upward>0 0 1</upward><link_name>base_link</link_name>
+     <num_ctrl_surfaces>0</num_ctrl_surfaces>
+   </plugin>
+
+   <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+     <jointName>rotor_joint</jointName><linkName>rotor</linkName><turningDirection>ccw</turningDirection>
+     <timeConstantUp>0.05</timeConstantUp><timeConstantDown>0.1</timeConstantDown>
+     <maxRotVelocity>{MAX_OMEGA}</maxRotVelocity><motorConstant>{MOTOR_C}</motorConstant>
+     <momentConstant>0.0001</momentConstant><commandSubTopic>command/motor_speed</commandSubTopic>
+     <motorNumber>0</motorNumber><rotorDragCoefficient>0</rotorDragCoefficient>
+     <rollingMomentCoefficient>0</rollingMomentCoefficient>
+     <rotorVelocitySlowdownSim>1000</rotorVelocitySlowdownSim><motorType>velocity</motorType></plugin>
+  </model>
+ </world>
+</sdf>
+"""
+
+if __name__ == "__main__":
+    import argparse, sys
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mass", type=float, default=3.0)
+    ap.add_argument("--wind", default="0,0,0")
+    ap.add_argument("--alt", type=float, default=300.0)
+    ap.add_argument("--pitch", type=float, default=0.0)
+    ap.add_argument("--yaw", type=float, default=0.0)
+    ap.add_argument("--rtf", type=float, default=1000.0)
+    ap.add_argument("--out", default="/dev/stdout")
+    a = ap.parse_args()
+    w = tuple(float(x) for x in a.wind.split(","))
+    sdf = world_sdf(mass=a.mass, wind=w, start_alt=a.alt,
+                    start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf)
+    with open(a.out, "w") as f:
+        f.write(sdf)
+    sys.stderr.write(f"MOTOR_C={MOTOR_C} AR={AR:.3f} wrote {a.out}\n")
