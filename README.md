@@ -139,9 +139,9 @@ energy. **L/D max ≈ 10.9** at e = 0.61.
 A fair objection: a real crossing X8 carries an externally mounted GPS puck, a
 shrink-wrapped FC/avionics hump, antenna whips and a wiring loom — none of which a clean
 wind-tunnel CD0 sees. So we **model that hardware as geometry *and* as drag**. The airframe
-below is the **real X8 planform** (lofted from a measured top-view silhouette,
-[`x8_planform.json`](x8_planform.json), scaled to the 2120 mm span and the paper's
-S = 0.75 m²) with the hardware fitted:
+below is a **3D scan of the real X8 EPO parts** ([`assets/x8_airframe.obj`](assets/x8_airframe.obj),
+reoriented and scaled to the published 2120 mm span by [`scan_to_model.py`](scan_to_model.py)) —
+the genuine airframe shape, not a hand-lofted approximation — with the hardware fitted:
 
 ![The X8 with externally mounted GPS/antenna/wiring/FC fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
 
@@ -200,8 +200,15 @@ shows it across the realistic Straits band (ρ computed from `P/RT`):
 **Crossing energy is flat to 0 % across the whole band**; only the flight *time* (−4 %) and
 stall speed move. The study reports ISA ρ = 1.225; the realistic warm-winter ρ ≈ 1.19 changes
 crossing energy by **< 1 %**. The real weather risk over the Straits is the **wind** (already
-modelled in full, §9–§11), not density-altitude. A `--rho` knob is wired through
-[`cross_sim.py`](cross_sim.py) and [`x8_build.py`](x8_build.py) for anyone who wants to vary it.
+modelled in full, §9–§11), not density-altitude.
+
+**This is a distinct effect from thermals.** *Density-altitude* is temperature and pressure
+setting the air's **density ρ** (`ρ = P/RT`) — the mechanism modelled here, which changes TAS,
+power and stall speed but not energy-to-cross. *Thermals* are **convective updrafts that add
+energy** to the airframe — a separate phenomenon, modelled separately in §9. The two are not
+the same thing and are treated independently; neither is folded into the other. A `--rho` knob
+is wired through [`cross_sim.py`](cross_sim.py) and [`x8_build.py`](x8_build.py) for anyone who
+wants to vary the density directly.
 
 ## 5. Calibrated to a real flight: the logged 113 km X8 crossing
 
@@ -499,7 +506,7 @@ python3 chemistry.py          # LiPo/Li-ion/LiFePO4/Si-anode options -> logs/che
 python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~2% wind-tunnel fit)
 python3 excrescence_drag.py   # dirty-airframe parasite drag (§4a) -> logs/excrescence.csv
 python3 density_altitude.py   # density-altitude sensitivity (§4b) -> logs/density.csv
-python3 render_model.py       # X8 model + fitted hardware -> plots/x8_model_dirty.png, .obj
+python3 render_model.py       # render the real X8 scan + hardware -> plots/x8_model_dirty.png, .obj (needs openscad)
 python3 weather_model.py      # winter winds + Gulf Stream convection
 python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
 python3 verdict.py            # min-pack by condition, BOTH directions -> logs/verdict.csv
@@ -564,8 +571,10 @@ seasonal.py            season x direction (both legs) feasibility sweep
 verdict.py             min-pack by condition x direction (both ways)
 excrescence_drag.py    dirty-airframe parasite-drag buildup + clean/dirty re-run (§4a)
 density_altitude.py    density-altitude sensitivity: range is ~ρ-independent (§4b)
-render_model.py        loft the real X8 planform + fitted hardware; export OBJ
-x8_planform.json       X8 wing outline measured from a photo, scaled to 2120 mm / S=0.75
+render_model.py        render the real X8 scan + fitted hardware (OpenSCAD); export OBJ
+scan_to_model.py       one-time: orient + scale a community X8 EPO scan -> assets/x8_airframe.obj
+assets/x8_airframe.obj real X8 airframe (3D scan of the EPO parts), scaled to 2120 mm span
+x8_planform.json       (superseded by the scan) X8 outline measured from a photo; kept for reference
 x8_build.py            parametric Gazebo world+model (SDF) generator (--dirty, --rho)
 x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
 run_x8.sh              headless accelerated Gazebo run harness

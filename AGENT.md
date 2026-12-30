@@ -69,14 +69,19 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `aero_model_check.py` | validate oracle parabola vs NTNU polynomial (e-fit) | prints |
 | `excrescence_drag.py` | **dirty-airframe** parasite-drag buildup + clean/dirty re-run | `logs/excrescence.csv` |
 | `density_altitude.py` | density-altitude sensitivity (range is ~ρ-independent) | `logs/density.csv` |
-| `render_model.py` | render the real X8 planform + fitted hardware; export OBJ | `plots/x8_model_dirty.png`, `plots/x8_model.obj` |
+| `render_model.py` | render the real X8 **scan** + fitted hardware (OpenSCAD); export OBJ | `plots/x8_model_dirty.png`, `plots/x8_model.obj` |
+| `scan_to_model.py` | one-time: orient + scale a community X8 EPO scan to 2120 mm span | `assets/x8_airframe.obj` |
 | `payload_plan.py` | right-size battery → max payload at each AUW | `logs/payload_plan.csv` |
 | `chemistry.py`, `seasonal.py`, `verdict.py` | chemistry/season/verdict tables | `logs/*.csv` |
 | `analysis_plots.py` | static README figures | `plots/*.png` |
 | `make_crossing_video.py` | crossing MP4/GIF (`--oracle-energy`, `--direction`) | `plots/pl_*.{mp4,gif}` |
 
-`x8_planform.json` is the X8 wing outline measured from a real top-view photo, scaled to
-the 2120 mm span and the paper's S=0.75; `render_model.py` lofts it.
+The airframe geometry is a **community 3D scan of the real X8 EPO parts**
+(`assets/x8_airframe.obj`), reoriented to +X=nose/+Y=span/+Z=up and scaled to the 2120 mm
+span by `scan_to_model.py` (run once with the downloaded scan). `render_model.py` renders it
+solid with OpenSCAD and fits the external hardware. The scan is **shape only** — the aero
+numbers are the NTNU/Reinhardt wind-tunnel values (S=0.75, CD0, e), unaffected by the mesh.
+`x8_planform.json` (the older photo-measured outline) is superseded but kept for reference.
 
 ## Invariants / gotchas
 
