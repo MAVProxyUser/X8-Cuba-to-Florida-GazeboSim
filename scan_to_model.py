@@ -16,8 +16,15 @@ Run once with the downloaded scan:
 Thereafter render_model.py consumes assets/x8_airframe.obj (no raw scan needed).
 
 Provenance: derived from a community 3D scan of the X8 EPO parts; cleaned, scaled
-to the published geometry, and decimated here.  Shape only — the aero numbers are
-the NTNU/Reinhardt wind-tunnel values (see AGENT.md), unaffected by this mesh.
+to the published geometry, kept full-resolution (~356k faces, ~14 MB).  Shape only —
+the aero numbers are the NTNU/Reinhardt wind-tunnel values (see AGENT.md), unaffected
+by this mesh.
+
+Scan vs parametric CAD: a parametric CAD package (STEP + SolidWorks parts) also exists
+for the X8, but it is an *idealized* clean body and needs a CAD kernel (FreeCAD) to
+tessellate.  The scan is the real EPO geometry as it actually flies — bulbous nose pod,
+true winglet sweep, foam surface — so it is the more honest basis for a "what the real
+aircraft looks like" render.  We use the scan; the CAD is the clean-room counterpart.
 """
 import os, sys
 import numpy as np
