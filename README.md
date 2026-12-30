@@ -1,6 +1,6 @@
 # Can a Skywalker X8 cross the Straits of Florida?
 
-**A physics + Gazebo study of a Skywalker X8 flying wing crossing Key West → Cuba (~150 km).**
+**A physics + Gazebo study of a Skywalker X8 flying wing crossing Key West → Cuba (150 km nearest coast → 170 km Havana).**
 
 <a href="https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues"><img src="plots/submit_an_issue.png" alt="Submit a git issue" width="140" align="right"></a>
 
@@ -23,7 +23,7 @@ Corrections are welcome and make it better.
 
 | | |
 |---|---|
-| **Distance** | Key West → nearest Cuban coast ≈ **150 km** (Havana ≈ 170 km) |
+| **Distance** | **150 km** (nearest Cuban coast, ~"90 *statute* mi") → **170 km** (Havana, ~"90 *nautical* mi" = 167 km) — both modelled; see [§1a](#1a-how-far-is-it--the-90-miles-question) |
 | **Calm crossing (real-world energy)** | AUW **3.66–5.16 kg**, **286–403 Wh** used, **19–42 %** battery left — flown in Gazebo |
 | **Cruise** | ~**12–14 m/s** TAS, **L/D ≈ 10.9**, ~**2.9–3.5 h** airborne |
 | **Battery to make it** | **Li-ion** crosses calm on **~1.2 kg**; **LiPo needs ~2.8 kg even in calm** and fails in any trade |
@@ -52,6 +52,41 @@ so you fly *farther through the air* than the ground distance. Flight dynamics b
 enter; what dominates is the **drag polar** (how much power the wing needs to stay up)
 and the **battery energy**. So the whole verdict rests on two things: *the drag polar*
 and *the usable Wh*. We nail down both.
+
+## 1a. How far is it? — the "90 miles" question
+
+"90 miles to Cuba" is famously ambiguous, and the ambiguity is a real part of the
+energy budget — so the study pins the distance down with actual coordinates
+([`distances.py`](distances.py), haversine great-circle):
+
+| measurement | km | n.mi | st.mi |
+|---|---|---|---|
+| "90 miles" Key West landmark (statute) | 144.8 | 78 | 90 |
+| nearest Cuban coast — study `LEG_COAST` | 150 | 81 | 93 |
+| **90 nautical miles** | **166.7** | **90** | 104 |
+| Key West → Havana (great-circle) | 169.5 | 92 | 105 |
+| Havana — study `LEG_HAVANA` | 170 | 92 | 106 |
+
+The famous "90 miles" is **90 *statute* miles = 145 km** to the nearest point of Cuba
+(≈ the study's 150 km coast leg); sailors' **"90 *nautical* miles" = 167 km** is
+essentially the **Key West → Havana** crossing (haversine 169.5 km ≈ the 170 km Havana
+leg). A "measure distance" on Google Maps over water is this same great-circle line (not
+a driving route). **The study already models both ends** — 150 km and 170 km — so the
+90 nm figure sits inside the bracket.
+
+It is not free distance, though. Minimum energy to cross on the HALF loading (4.41 kg,
+calm, 2.2 kg Li-ion = 396 Wh usable):
+
+| distance | Wh to cross | vs 396 usable |
+|---|---|---|
+| 90 statute mi (145 km) | 335 | clear |
+| 150 km (nearest coast) | 347 | clear |
+| **90 nautical mi (167 km)** | **385** | **only ~11 Wh spare** |
+| 170 km (Havana) | 393 | on the reserve line |
+
+So at the **90-nm / Havana** distance the mid-payload X8 is right at the edge of a
+right-sized 2.2 kg Li-ion pack — which is exactly why the verdict (§11) calls for Li-ion,
+not LiPo, for anything past the nearest-coast crossing.
 
 ## 2. Two independent models (the "never trust one model" rule)
 
@@ -506,6 +541,7 @@ python3 chemistry.py          # LiPo/Li-ion/LiFePO4/Si-anode options -> logs/che
 python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~2% wind-tunnel fit)
 python3 excrescence_drag.py   # dirty-airframe parasite drag (§4a) -> logs/excrescence.csv
 python3 density_altitude.py   # density-altitude sensitivity (§4b) -> logs/density.csv
+python3 distances.py          # crossing-distance provenance: haversine, nm/sm (§1a) -> logs/distances.csv
 python3 render_model.py       # render the real X8 scan + hardware -> plots/x8_model_dirty.png, .obj (needs openscad)
 python3 weather_model.py      # winter winds + Gulf Stream convection
 python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
@@ -571,6 +607,7 @@ seasonal.py            season x direction (both legs) feasibility sweep
 verdict.py             min-pack by condition x direction (both ways)
 excrescence_drag.py    dirty-airframe parasite-drag buildup + clean/dirty re-run (§4a)
 density_altitude.py    density-altitude sensitivity: range is ~ρ-independent (§4b)
+distances.py           crossing-distance provenance: haversine + nm/sm conversions (§1a)
 render_model.py        render the real X8 scan + fitted hardware (OpenSCAD); export OBJ
 scan_to_model.py       one-time: orient + scale a community X8 EPO scan -> assets/x8_airframe.obj
 assets/x8_airframe.obj real X8 airframe (3D scan of the EPO parts), scaled to 2120 mm span

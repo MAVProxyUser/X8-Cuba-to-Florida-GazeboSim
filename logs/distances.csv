@@ -1,0 +1,6 @@
+measurement,km,nmi,smi,note
+"""90 miles"" Key West landmark (statute)",144.8,78.2,90.0,statute-mile reading of the famous sign
+nearest Cuban coast (study LEG_COAST),150.0,81.0,93.2,nearest Cuban landfall; study baseline
+90 nautical miles,166.7,90.0,103.6,nautical-mile reading; ~the Havana run
+Key West -> Havana (great-circle),169.5,91.5,105.3,haversine of the two coordinates below
+Key West -> Havana (study LEG_HAVANA),170.0,91.8,105.6,study Havana leg
