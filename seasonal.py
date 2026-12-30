@@ -50,10 +50,10 @@ def components(course, wind_from, wspd):
     return w[0]*u[0]+w[1]*u[1], w[0]*p[0]+w[1]*p[1]     # along (+tail), cross
 
 def mtow_tag(auw):
-    if auw<=cs.AUW_STOCK: return "stock 3.5 OK"
-    if auw<=4.5:          return "needs X8 Pro 4.5"
-    if auw<=cs.AUW_REINF: return "needs custom <6"
-    return "OVER 6 kg"
+    if auw<=cs.AUW_STOCK: return "stock OK (<=3.5)"
+    if auw<=4.5:          return "X8 Pro normal (<=4.5)"
+    if auw<=8.0:          return "X8 Pro max (6-8)"
+    return "OVER 8 kg"
 
 def run():
     import csv,os

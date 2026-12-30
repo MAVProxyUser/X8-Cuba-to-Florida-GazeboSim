@@ -93,8 +93,9 @@ def payload():
     ax.plot(mt,pay_fixed,"-",color="#f0e6c8",lw=2.4,label="as-flown fixed 2.20 kg pack")
     ax.axhline(1.5,color="#fbbf24",ls="--",lw=1.6,label="conservative payload cap 1.5 kg")
     ax.axhline(2.0,color="#f87171",ls=":",lw=1.6,label="vendor max payload 2.0 kg")
-    for x,lbl,c in [(3.5,"stock EPO 3.5",("#9aa5b1")),(4.2,"brochure 4.2","#9aa5b1"),
-                    (4.5,"X8 Pro 4.5 (carbon)","#34d399"),(8.0,"'Pro' listing 8.0","#9aa5b1")]:
+    ax.axvspan(6.0,8.0,color="#34d399",alpha=.08)
+    for x,lbl,c in [(3.5,"stock EPO 3.5","#9aa5b1"),(4.2,"brochure 4.2","#9aa5b1"),
+                    (4.5,"X8 Pro normal 4.5","#34d399"),(6.0,"X8 Pro max 6-8","#34d399")]:
         ax.axvline(x,color=c,ls="-",lw=1,alpha=.5)
         ax.text(x,2.35,lbl,rotation=90,fontsize=7.5,va="top",ha="right",color=c)
     for name,auw,pay,_ in RUNS:
@@ -104,7 +105,7 @@ def payload():
     ax.set_xlabel("airframe max take-off weight MTOW  (kg)")
     ax.set_ylabel("usable payload across 150 km  (kg)")
     ax.set_title("Usable payload is set by MTOW (which must also carry the ~2.2 kg battery),\n"
-                 "not by the structural payload rating — and X8 MTOW specs vary by variant")
+                 "not the payload rating — all 3 loadings fit the X8 Pro (3.5-4.5 normal / 6-8 max)")
     ax.set_ylim(0,2.5); ax.set_xlim(3.2,8.2); ax.grid(alpha=.3)
     ax.legend(fontsize=8.5,loc="upper left",framealpha=.2)
     fig.tight_layout(); fig.savefig(P("payload_budget.png"),dpi=130,bbox_inches="tight")

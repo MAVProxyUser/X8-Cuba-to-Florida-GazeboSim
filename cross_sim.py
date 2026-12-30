@@ -127,7 +127,8 @@ DRY_MASS = sum(m for _, m in DRY_BUDGET)   # ~1.46 kg; the oracle's 1.6 adds mar
 
 # Airframe structural ceilings (max all-up weight), from the X8 sources:
 AUW_STOCK = 3.5     # manufacturer manual: reinforce wings above ~3.2-3.5 kg
-AUW_REINF = 6.0     # retailer/composite claim with a reinforced spar
+AUW_REINF = 6.0     # X8 Pro (carbon): 3.5-4.5 kg NORMAL takeoff, 6-8 kg MAX
+#                     (UAVModel X8 Pro guide); 6.0 = lower bound of its structural max
 
 # Battery chemistries: PACK-level specific energy (Wh/kg, incl. wiring/BMS/holder)
 # and 6S nominal voltage. LiPo ~150-180 (good pack 170); Li-ion high-energy 21700

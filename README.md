@@ -15,7 +15,7 @@
 | **Calm crossing, flown in Gazebo** | AUW **3.66–5.16 kg**, **252–355 Wh** used, **28–49 %** battery left |
 | **Cruise** | ~**12–14 m/s** TAS, **L/D ≈ 11.7**, ~**3.0–3.5 h** airborne |
 | **Battery to make it** | ~**2.2 kg** pack — LiPo works only in calm; **Li-ion** for wind/Havana |
-| **Usable payload (150 km)** | **~0.84 kg** on a 4.5 kg-MTOW reinforced X8; **1.5 kg** needs a custom airframe |
+| **Usable payload (150 km)** | **~0.84 kg** at the X8 Pro's 4.5 kg normal weight; **1.5 kg** (AUW 5.16) within its 6–8 kg max |
 | **The wall** | the **crosswind trade** — worst Oct–May, calmest in summer — not energy |
 | **Direction** | ~symmetric; **Cuba→KW easier in the trade**, **KW→Cuba easier behind a cold front** |
 
@@ -61,17 +61,19 @@ is laid out honestly rather than asserted:
 | Stock EPO (manual) | 2120 mm | — | **3.2 kg** | — | [official manual](https://www.manualslib.com/manual/1036892/Skywalker-X-8.html) |
 | Stock kit (retailer) | 2122 mm | 0.80 m² | **3.5 kg** | 1–2 kg | [RobotShop](https://www.robotshop.com/products/sonicmodell-skywalker-x8-2122-flying-wing-drone-fpv-complete-kit) |
 | Integrated UAV brochure | 2120 mm | — | **4.2 kg** | up to 2 kg | [brochure](https://www.scribd.com/document/384820559/x8-brochure-pdf) |
-| **"X8 Pro" (carbon-reinforced)** | 2120 mm | — | **4.5 kg** | up to 2 kg, 3.5 L bay | [UAVModel review](https://blog.uavmodel.com/?p=2263) |
-| "Pro" alt. listing | 2350 mm | — | 8.0 kg | 1–2 kg | vendor listing (disputed) |
+| **"X8 Pro" (carbon-reinforced)** | 2120 mm | 0.80 / 1.09 m² | **3.5–4.5 kg normal, 6–8 kg max** | **1.0–2.0 kg** | [UAVModel X8 Pro guide](https://web.archive.org/web/20260409135146/https://www.uavmodel.com/blogs/news/the-ultimate-guide-to-skywalker-x8-pro-upgraded-version-the-best-fixed-wing-uav-for-long-range-missions) |
 
 **Honest flags:**
-- **No X8 vendor publishes a "1.5 kg" payload rating** — they say *1–2 kg / "up to
-  2 kg."* The 1.5 kg figure often quoted for the X8 actually traces to a *different*
-  aircraft. We still **simulate 1.5 kg as a conservative cap** (it is well inside the
-  vendor range), but label it as a choice, not a cited X8 number.
-- **Reinforced MTOW is contested** (4.5 kg "X8 Pro" vs an 8 kg listing). We use the
-  best-sourced reinforced figure, **4.5 kg**, as the primary reference and show the
-  whole MTOW range in the payload chart (§7).
+- **Payload** is rated **1.0–2.0 kg** by the X8 Pro guide; no vendor publishes a precise
+  "1.5 kg" number, so we **simulate 1.5 kg as a mid-range, conservative value** (clear of
+  the 2.0 kg ceiling) and label it as a choice.
+- **The X8 Pro's own weight envelope spans a wide range** — **3.5–4.5 kg normal** takeoff
+  weight, **6–8 kg structural max** ([UAVModel X8 Pro guide](https://web.archive.org/web/20260409135146/https://www.uavmodel.com/blogs/news/the-ultimate-guide-to-skywalker-x8-pro-upgraded-version-the-best-fixed-wing-uav-for-long-range-missions)).
+  That reconciles the earlier "4.5 vs 8 kg" confusion (they're the *normal* vs *max* of one
+  airframe), and it means **all three flown loadings (AUW 3.66 / 4.41 / 5.16 kg) fall inside
+  the X8 Pro's own envelope** — base and half within normal, full within max. The guide's
+  recommended power system (4255 KV500‑600, 6S 16–22 Ah Li‑Po/Li‑Ion, 15×10/16×8 folder)
+  also matches the propulsion this study assumes.
 
 ## 4. The aerodynamics: the research-grade NTNU/Gryte X8 model
 
@@ -163,12 +165,13 @@ by **take-off weight, not by the structural payload rating** ([`payload_plan.py`
 
 ![Usable payload vs airframe MTOW, with sourced spec variants and the three flown loadings](plots/payload_budget.png)
 
-- On the best-sourced reinforced **X8 Pro (4.5 kg MTOW)**, the ~2.2 kg crossing battery
-  leaves **~0.84 kg of payload**.
-- Carrying the **full 1.5 kg** rated cap means **AUW 5.16 kg** — *beyond* the X8 Pro's
-  4.5 kg MTOW, so it needs a **custom-reinforced airframe**.
-- Even the **base** crossing (no payload, **AUW 3.66 kg**) already exceeds the stock
-  3.5 kg airframe — a crossing X8 is a reinforced machine no matter what.
+- At the X8 Pro's **normal** take-off weight (4.5 kg), the ~2.2 kg crossing battery leaves
+  **~0.84 kg of payload** — a camera-and-sensor load that crosses comfortably.
+- Carrying the **full 1.5 kg** payload means **AUW 5.16 kg** — above *normal* weight but
+  **well inside the X8 Pro's 6–8 kg structural max**, so it needs no custom airframe, just
+  the Pro flown toward the top of its envelope.
+- Even the **base** crossing (no payload, **AUW 3.66 kg**) exceeds the *stock* 3.5 kg
+  airframe — a crossing X8 is a reinforced (Pro-class) machine no matter what.
 
 ## 8. The three crossings, flown in Gazebo
 
@@ -321,7 +324,8 @@ The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bi
 
 **Airframe:** [manual](https://www.manualslib.com/manual/1036892/Skywalker-X-8.html) ·
 [RobotShop](https://www.robotshop.com/products/sonicmodell-skywalker-x8-2122-flying-wing-drone-fpv-complete-kit) ·
-[X8 Pro review](https://blog.uavmodel.com/?p=2263) ·
+[UAVModel X8 Pro guide (archived)](https://web.archive.org/web/20260409135146/https://www.uavmodel.com/blogs/news/the-ultimate-guide-to-skywalker-x8-pro-upgraded-version-the-best-fixed-wing-uav-for-long-range-missions) ·
+[UAVModel X8 Pro review](https://blog.uavmodel.com/?p=2263) ·
 [UAV brochure](https://www.scribd.com/document/384820559/x8-brochure-pdf)
 **Aerodynamics:** [Gryte 2018 (DOI)](https://doi.org/10.1109/ICUAS.2018.8453370) ·
 [PDF](https://folk.ntnu.no/torarnj/icuasX8.pdf) ·
