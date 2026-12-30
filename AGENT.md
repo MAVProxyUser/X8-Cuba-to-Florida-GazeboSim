@@ -88,6 +88,16 @@ numbers are the NTNU/Reinhardt wind-tunnel values (S=0.75, CD0, e), unaffected b
 
 - **Regenerate after any parameter change.** A change to CD0/e/η/ρ must be followed by
   re-running the affected scripts and the figures, or the CSVs/plots/README drift.
+- **`x8_pilot.py` must track `x8_build.py` and the oracle.** The pilot closes its attitude
+  loop with `torque = I·α`, so `REF_I` **must** equal `x8_build.py`'s inertia (eq-15
+  J^b = 0.335/0.14/0.40) or the model over-/under-torques and tumbles; and the pilot's
+  `ETA` default **must** equal the oracle η (0.48) or a default re-fly reads lean on power.
+  Both were silently stale after the eq-15 inertia change and were re-synced — keep them
+  equal to their source constants, not re-derived.
+- **Re-flying needs the gz Python bindings.** `run_x8.sh` honours `X8_PY=<python>`; point it
+  at an interpreter that imports `gz.transport13` + `gz.msgs10` + `numpy` (gz's `_pb2`
+  modules also need `protobuf`). Keep `--rtf ≤ 10`: higher real-time factors outrun the
+  one-shot-wrench loop and the model tumbles even with correct inertia.
 - The oracle default stays **clean** CD0 (η already carries real-world drag). The dirty
   CD0 (+ΔCD0) is a **sensitivity / upper bound**, not the new baseline — see
   `excrescence_drag.py` header for why double-counting would otherwise occur.
@@ -107,6 +117,7 @@ python3 cross_sim.py            # oracle + battery frontier
 python3 aero_model_check.py     # polar validation
 python3 excrescence_drag.py     # dirty-airframe drag + re-run
 python3 density_altitude.py     # density-altitude sensitivity
+python3 distances.py            # crossing-distance provenance (haversine; nm/sm)
 python3 payload_plan.py         # right-sized max payload
 python3 chemistry.py; python3 seasonal.py; python3 verdict.py
 python3 analysis_plots.py       # README figures
