@@ -162,5 +162,47 @@ def weather():
     fig.tight_layout(); fig.savefig(P("weather_profile.png"),dpi=130,bbox_inches="tight")
     print("wrote weather_profile.png")
 
+# ---------- 5. SEASON x DIRECTION ----------
+def seasonal():
+    import numpy as np, csv
+    MONTHS="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    MPH=[13.6,13.3,13.3,12.7,11.4,10.1,9.5,9.5,10.6,13.0,14.4,13.9]   # WeatherSpark KW
+    # read Li-ion min-pack per season/direction from logs/seasonal.csv
+    seas=[]; south={}; north={}
+    path=os.path.join(HERE,"logs","seasonal.csv")
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            if r["chem"]!="Li-ion" or not r["min_pack_kg"]: continue
+            s=r["season"].split(" (")[0]
+            (south if r["dir"].startswith("South") else north)[s]=float(r["min_pack_kg"])
+            if s not in seas: seas.append(s)
+    fig,(ax1,ax2)=plt.subplots(1,2,figsize=(13,5))
+    # panel A: monthly wind, colored by season
+    seas_col={0:"#60a5fa",1:"#60a5fa",2:"#34d399",3:"#34d399",4:"#34d399",5:"#fbbf24",
+              6:"#fbbf24",7:"#fbbf24",8:"#fb923c",9:"#fb923c",10:"#fb923c",11:"#60a5fa"}
+    ax1.bar(range(12),MPH,color=[seas_col[i] for i in range(12)],edgecolor="white",lw=.6)
+    ax1.set_xticks(range(12)); ax1.set_xticklabels(MONTHS,fontsize=9)
+    ax1.set_ylabel("mean wind speed, Key West  (mph)")
+    ax1.axhline(9.5,color=GRID,ls=":",lw=1)
+    ax1.annotate("calmest Jul-Aug ~9.5",(6.5,9.5),xytext=(4.2,6.2),fontsize=8,color="#fbbf24",
+                 arrowprops=dict(arrowstyle="->",color="#fbbf24"))
+    ax1.annotate("windiest Nov 14.4",(10,14.4),xytext=(6.5,15.0),fontsize=8,color="#fb923c",
+                 arrowprops=dict(arrowstyle="->",color="#fb923c"))
+    ax1.set_title("Straits trade wind by month (WeatherSpark 1980-2016)\nwindiest Oct-May, calmest summer")
+    ax1.grid(axis="y",alpha=.3); ax1.set_ylim(0,16)
+    # panel B: Li-ion min-pack south vs north per season
+    x=np.arange(len(seas)); w=.36
+    ax2.bar(x-w/2,[south[s] for s in seas],w,color="#f87171",edgecolor="white",label="South  KW->Cuba (headwind)")
+    ax2.bar(x+w/2,[north[s] for s in seas],w,color="#4ade80",edgecolor="white",label="North  Cuba->KW (tailwind)")
+    for i,s in enumerate(seas):
+        ax2.text(i-w/2,south[s]+.02,f"{south[s]:.2f}",ha="center",fontsize=8,color=FG)
+        ax2.text(i+w/2,north[s]+.02,f"{north[s]:.2f}",ha="center",fontsize=8,color=FG)
+    ax2.set_xticks(x); ax2.set_xticklabels(seas,fontsize=9)
+    ax2.set_ylabel("min Li-ion pack to cross 150 km  (kg)")
+    ax2.set_title("Direction in the prevailing E/ESE trade\n(north is easier; winter NW fronts flip it)")
+    ax2.grid(axis="y",alpha=.3); ax2.legend(fontsize=8.5,framealpha=.2,loc="upper left")
+    fig.tight_layout(); fig.savefig(P("seasonal_direction.png"),dpi=130,bbox_inches="tight")
+    print("wrote seasonal_direction.png")
+
 if __name__=="__main__":
-    polar(); payload(); energy(); weather()
+    polar(); payload(); energy(); weather(); seasonal()

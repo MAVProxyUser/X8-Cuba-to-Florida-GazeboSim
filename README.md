@@ -16,7 +16,8 @@
 | **Cruise** | ~**12–14 m/s** TAS, **L/D ≈ 11.7**, ~**3.0–3.5 h** airborne |
 | **Battery to make it** | ~**2.2 kg** pack — LiPo works only in calm; **Li-ion** for wind/Havana |
 | **Usable payload (150 km)** | **~0.84 kg** on a 4.5 kg-MTOW reinforced X8; **1.5 kg** needs a custom airframe |
-| **The wall** | the **winter trade wind** (crosswind crab), not energy |
+| **The wall** | the **crosswind trade** — worst Oct–May, calmest in summer — not energy |
+| **Direction** | ~symmetric; **Cuba→KW easier in the trade**, **KW→Cuba easier behind a cold front** |
 
 Everything below is sourced, and every talking point has the Gazebo video or the
 figure that backs it rendered inline. Numbers come from two independent models that
@@ -234,7 +235,39 @@ Sources: [Chou & Ferguson 1991 (western Gulf Stream CAO)](https://doi.org/10.100
 [Duscha et al. 2022](https://ueaeprints.uea.ac.uk/id/eprint/82487/),
 [horizontal convective rolls](https://en.wikipedia.org/wiki/Horizontal_convective_rolls).
 
-## 10. The verdict, by condition
+## 10. Season and direction: does either change the answer?
+
+**Season — yes, through wind speed.** The crossing is wind-limited, and the Straits
+trade varies ~50 % over the year: windiest **Oct–May** (peak **November ≈ 14 mph**),
+calmest **Jul–Aug (≈ 9.5 mph)** — [WeatherSpark 1980–2016](https://weatherspark.com/y/17561/Average-Weather-in-Key-West-Florida-United-States-Year-Round),
+shape confirmed by [NOAA 1991–2020 normals](https://www.climate-zone.com/climate/us/key-west).
+Over open water that is ~**5.8 m/s (summer)** up to ~**7.6 m/s (winter)**. So **summer is
+the easy window** — lightest crosswind, closest to the calm case — and the "typical
+trade" used above is really the Oct–May value. The catch: summer is **hurricane season
+(Jun–Nov)** with daily afternoon convection, so the calmest *average* hides the worst
+*tail risk* — a light mean is not a safe day.
+
+**Direction — yes, but the wind regime decides it, not geography.** The route is ~N–S
+and the trades ~E–W, so the trade is almost pure **crosswind (~5.7 m/s even in summer)**
+— a crab penalty **identical whichever way you fly**. The only asymmetry is the small
+*along-track* component, and it **flips with direction**:
+
+- In the **prevailing E/ESE trade**, **northbound Cuba → Key West** gets a slight
+  **tailwind** and **southbound Key West → Cuba** a slight **headwind** — so north is
+  consistently the easier leg (Li-ion needs ~0.5 kg less battery every season; LiPo,
+  already on its structural cliff, swings a whole airframe class).
+- In a **winter NW cold-front surge** it **reverses hard**: southbound KW → Cuba gets a
+  ~9 m/s **tailwind and crosses on a 0.9 kg pack**, while northbound Cuba → KW meets that
+  as a headwind and **cannot cross at all**.
+
+![Seasonal trade wind by month, and Li-ion minimum pack south vs north by season](plots/seasonal_direction.png)
+
+[`seasonal.py`](seasonal.py) → [`logs/seasonal.csv`](logs/seasonal.csv). **Bottom line:**
+fly in **summer** for the lightest wind (mind the storms); go **Cuba → Key West** on a
+trade-wind day or **Key West → Cuba** behind a front. The energy answer is the same order
+of magnitude both ways — **wind regime moves it far more than compass heading.**
+
+## 11. The verdict, by condition
 
 Minimum pack that still crosses, and the resulting AUW (oracle, η 0.48, 20 % reserve;
 [`logs/battery.csv`](logs/battery.csv)):
@@ -255,7 +288,7 @@ is the wall for LiPo** — it only just makes the coast and never makes Havana. 
 is what unlocks the hard cases**: wind, and Havana. That is exactly the real-flight
 thread's own conclusion.
 
-## 11. Honest limits
+## 12. Honest limits
 
 - **The wind cases are oracle-only** (exact wind triangle — pure kinematics, no sim
   needed). A full Gazebo crossing *in* wind was attempted, but the throwaway autopilot
@@ -269,13 +302,14 @@ thread's own conclusion.
 - The study answers **airframe/energy feasibility**, not regulatory, legal, or
   airspace questions (crossing international water into Cuba is obviously those too).
 
-## 12. Reproduce it
+## 13. Reproduce it
 
 ```bash
 python3 cross_sim.py          # oracle: frontier + battery tables -> logs/
 python3 payload_plan.py       # mass/payload budget at the honest densities
 python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~7% check)
 python3 weather_model.py      # winter winds + Gulf Stream convection
+python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
 python3 analysis_plots.py     # regenerate the figures in plots/
 ```
 
@@ -283,7 +317,7 @@ The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bi
 [`run_x8.sh`](run_x8.sh) is the headless run harness and
 [`make_crossing_video.py`](make_crossing_video.py) renders a crossing CSV to MP4.
 
-## 13. Sources
+## 14. Sources
 
 **Airframe:** [manual](https://www.manualslib.com/manual/1036892/Skywalker-X-8.html) ·
 [RobotShop](https://www.robotshop.com/products/sonicmodell-skywalker-x8-2122-flying-wing-drone-fpv-complete-kit) ·
@@ -299,6 +333,8 @@ The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bi
 [real P50B 6S pack 206 Wh/kg](https://blog.uavmodel.com/6016-2/) ·
 [Turnigy nano-tech 8400 3S](https://hobbyking.com/turnigy-nano-tech-8400mah-3s-30c-lipoly-battery-w-traxxas-connector.html)
 **Weather:** [NWS Key West winds](https://www.weather.gov/key/wind_frequency) ·
+[WeatherSpark Key West (monthly)](https://weatherspark.com/y/17561/Average-Weather-in-Key-West-Florida-United-States-Year-Round) ·
+[NOAA normals (climate-zone)](https://www.climate-zone.com/climate/us/key-west) ·
 [NWS Straits marine](https://forecast.weather.gov/shmrn.php?mz=GMZ074) ·
 [Chou & Ferguson 1991](https://doi.org/10.1007/BF00122580) ·
 [CAO aircraft preprint](https://doi.org/10.31223/X50Q2D) ·
@@ -306,19 +342,20 @@ The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bi
 [Duscha 2022](https://ueaeprints.uea.ac.uk/id/eprint/82487/) ·
 [convective rolls](https://en.wikipedia.org/wiki/Horizontal_convective_rolls)
 
-## 14. Repo layout
+## 15. Repo layout
 
 ```
 cross_sim.py           oracle: energy balance + wind triangle + battery tables
 payload_plan.py        mass & payload budget (hard-cap aware)
 aero_model_check.py    parabolic polar vs the NTNU polynomial model
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
+seasonal.py            season x direction (both legs) feasibility sweep
 x8_build.py            parametric Gazebo world+model (SDF) generator
 x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
 run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4
 analysis_plots.py      the static figures in plots/
-logs/                  oracle.csv, battery.csv, payload_plan.csv, pl_{base,half,full}.csv
+logs/                  oracle.csv, battery.csv, payload_plan.csv, seasonal.csv, pl_{base,half,full}.csv
 plots/                 figures, GIFs, MP4s, arrival stills
 ```
 
