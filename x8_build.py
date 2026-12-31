@@ -75,8 +75,13 @@ def model_parts(dirty=True):
              color=(0.93,0.45,0.13), label="wing (aero body)"),
         dict(name="nose", kind="box", pose=(0.35,0.0,0.0), size=(0.35,0.18,0.10),
              color=(0.82,0.33,0.10), label="nose pod"),
-        dict(name="rotor", kind="cyl", pose=(0.4,0.0,0.0), radius=0.14, length=0.01,
-             axis="x", color=(0.10,0.10,0.10), label="prop disc"),
+        # PUSHER: the X8 motor/prop is at the AFT end, just behind the trailing
+        # edge (real scan TE is x=-0.452), NOT a tractor on the nose. Thrust is
+        # still +X (forward) -- that is set by the rotor_joint axis, not this
+        # location -- so moving it aft is purely cosmetic (force stays on the
+        # X-axis through z=0 => no new pitch moment).
+        dict(name="rotor", kind="cyl", pose=(-0.47,0.0,0.0), radius=0.14, length=0.01,
+             axis="x", color=(0.10,0.10,0.10), label="pusher prop disc"),
     ]
     return air + (list(HARDWARE) if dirty else [])
 
@@ -183,7 +188,10 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
       <topic>/x8/imu</topic></sensor>
    </link>
 
-   <link name="rotor"><pose>0.4 0 0 0 1.5708 0</pose>
+   <!-- PUSHER prop: aft of the trailing edge (real scan TE x=-0.452). Thrust
+        direction is +X (forward), set by the rotor_joint axis below, so this
+        aft position is cosmetic -- dynamically identical to the old nose pose. -->
+   <link name="rotor"><pose>-0.47 0 0 0 1.5708 0</pose>
     <inertial><mass>0.02</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>1e-5</izz>
       <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
     <visual name="v"><geometry><cylinder><length>0.01</length><radius>0.14</radius></cylinder></geometry>
