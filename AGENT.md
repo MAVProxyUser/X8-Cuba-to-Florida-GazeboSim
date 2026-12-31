@@ -74,6 +74,8 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `scan_to_model.py` | one-time: orient + scale a community X8 EPO scan to 2120 mm span | `assets/x8_airframe.obj` |
 | `payload_plan.py` | right-size battery → max payload at each AUW | `logs/payload_plan.csv` |
 | `chemistry.py`, `seasonal.py`, `verdict.py` | chemistry/season/verdict tables | `logs/*.csv` |
+| `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2) | `logs/powertrain_vs_speed.csv` |
+| `powertrain_plot.py` | powertrain figure (thrust/eff/range vs velocity) | `plots/powertrain.png` |
 | `analysis_plots.py` | static README figures | `plots/*.png` |
 | `make_crossing_video.py` | crossing MP4/GIF (`--oracle-energy`, `--direction`) | `plots/pl_*.{mp4,gif}` |
 
@@ -121,6 +123,8 @@ python3 cfd_crosscheck.py       # first-principles drag buildup (§4c)
 python3 dlr_crosscheck.py       # independent DLR/NTNU 2025 flight-ID cross-check (§4e)
 python3 icing_margin.py         # leading-edge-icing rebuttal (§4d)
 python3 power_validation.py     # cruise-power-vs-mass validation (§5a)
+python3 powertrain.py           # motor+prop+velocity thrust; glow vs electric (§5b, issue #2)
+python3 powertrain_plot.py      # powertrain figure
 python3 distances.py            # crossing-distance provenance (haversine; nm/sm)
 python3 reachability.py         # which named towns are in range (§1b)
 python3 payload_plan.py         # right-sized max payload
