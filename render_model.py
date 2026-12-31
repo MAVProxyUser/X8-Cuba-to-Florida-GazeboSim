@@ -36,8 +36,11 @@ ORANGE="[0.90,0.38,0.12]"
 # hardware primitives placed on the real pod top deck (metres; +X nose, +Y span, +Z up)
 HARDWARE_SCAD = """
 // ---- external hardware, inventoried from the reference photo (drag-accounted) ----
-// frame: +X nose, +Y starboard, +Z up;  the port (-Y) side faces the hero camera.
-zt=0.020;                                    // deck reference height
+// frame: +X nose, +Y starboard, +Z up (scan_to_model orientation).  Placed on the
+// MEASURED pod deck: crest z~+0.030 near x=+0.20, body half-width ~0.13 to x~+0.06,
+// nose tip ~+0.45.  The cluster sits on the forward deck hump just aft of the nose
+// dome; the port (-Y) side faces the hero camera.
+zt=0.030;                                    // measured deck-top height over the cluster
 
 module cable(pts, rr=0.0028){                // smooth black coax tube through points
   for(i=[0:len(pts)-2]) hull(){
@@ -45,42 +48,42 @@ module cable(pts, rr=0.0028){                // smooth black coax tube through p
     translate(pts[i+1]) sphere(r=rr,$fn=12); }
 }
 
-// GNSS / datalink radome: white glossy teardrop on the spine, nose forward
+// GNSS / datalink radome: white glossy teardrop on the deck hump, fat end forward
 color([0.93,0.93,0.95]) hull(){
-  translate([0.095,0,zt+0.004]) scale([1,1,0.80]) sphere(r=0.031,$fn=36);
-  translate([0.165,0,zt+0.002]) scale([1,1,0.60]) sphere(r=0.016,$fn=28);
+  translate([0.195,0,zt+0.004]) scale([1,1,0.80]) sphere(r=0.027,$fn=36);
+  translate([0.110,0,zt+0.002]) scale([1,1,0.62]) sphere(r=0.016,$fn=28);
 }
 // clear GNSS dome atop the radome, forward
-color([0.60,0.66,0.72]) translate([0.150,0,zt+0.030]) sphere(r=0.012,$fn=24);
+color([0.60,0.66,0.72]) translate([0.205,0,zt+0.026]) sphere(r=0.012,$fn=24);
 
-// black moulded cradle: curved saddle forward of the radome + a feed-through aft
+// black moulded cradle: curved saddle alongside the radome + a feed-through aft
 color([0.07,0.07,0.08]){
   for(i=[0:5]) hull(){
-    translate([0.175+0.011*i,     0.014*sin(i*36),     zt+0.014-0.0022*i])     sphere(r=0.006,$fn=12);
-    translate([0.175+0.011*(i+1), 0.014*sin((i+1)*36), zt+0.014-0.0022*(i+1)]) sphere(r=0.006,$fn=12);
+    translate([0.225-0.022*i,     -0.028-0.004*sin(i*36), zt+0.012-0.001*i])     sphere(r=0.006,$fn=12);
+    translate([0.225-0.022*(i+1), -0.028-0.004*sin((i+1)*36), zt+0.012-0.001*(i+1)]) sphere(r=0.006,$fn=12);
   }
-  translate([0.055,0,zt-0.002]) scale([1.25,1.0,0.65]) sphere(r=0.024,$fn=28);
+  translate([0.055,0,zt-0.004]) scale([1.3,1.0,0.6]) sphere(r=0.022,$fn=28);  // aft feed-through
 }
 
-// two GNSS puck antennas on the deck, flanking + aft of the radome (dual heading/RTK)
-color([0.05,0.05,0.06]) for(p=[[0.055,-0.055],[0.040,0.058]]){
-  translate([p[0],p[1],zt-0.004]) cylinder(h=0.010,r=0.028,$fn=40);
-  translate([p[0],p[1],zt+0.006]) cylinder(h=0.004,r=0.006,$fn=16);   // centre nub
+// two GNSS puck antennas on the deck, flanking the radome (dual = GNSS heading/RTK)
+color([0.05,0.05,0.06]) for(p=[[0.115,-0.070],[0.080,0.062]]){
+  translate([p[0],p[1],zt-0.008]) cylinder(h=0.010,r=0.027,$fn=40);
+  translate([p[0],p[1],zt+0.002]) cylinder(h=0.004,r=0.006,$fn=16);   // centre nub
 }
 
-// side service / arming port: round knurled cap on the PORT (-Y) side of the pod
-translate([0.225,-0.100,0.004]) rotate([90,0,0]){
+// side service / arming port: round knurled cap on the PORT (-Y) pod side, forward
+translate([0.265,-0.106,-0.004]) rotate([90,0,0]){
   color([0.09,0.09,0.10]) cylinder(h=0.012,r=0.026,$fn=44);
   color([0.55,0.07,0.07]) translate([0,0,0.012]) cylinder(h=0.0015,r=0.016,$fn=36);  // red face
 }
 
 // draped coax cabling -- the "missing cables": over the port shoulder + down the sides
 color([0.04,0.04,0.05]){
-  cable([[0.15,-0.01,zt+0.006],[0.20,-0.05,zt-0.006],[0.26,-0.085,-0.012],[0.31,-0.090,-0.035]]); // fwd -> nose
-  cable([[0.06,0.00,zt+0.004],[0.00,-0.03,zt-0.006],[-0.07,-0.07,-0.02],[-0.14,-0.10,-0.05],[-0.17,-0.11,-0.09]]); // aft -> TE
-  cable([[0.085,-0.01,zt],[0.055,-0.055,zt-0.002]]);   // jumper to port puck
-  cable([[0.075, 0.01,zt],[0.040, 0.058,zt-0.002]]);   // jumper to stbd puck
-  cable([[0.15,-0.03,zt-0.004],[0.19,-0.07,-0.004],[0.223,-0.090,0.004]]); // down-lead to side port
+  cable([[0.20,-0.02,zt],[0.28,-0.06,zt-0.014],[0.35,-0.08,-0.03],[0.40,-0.07,-0.05]]);      // fwd -> over nose
+  cable([[0.07,0.00,zt-0.002],[0.00,-0.04,zt-0.02],[-0.08,-0.09,-0.05],[-0.14,-0.11,-0.08]]); // aft -> wing-root TE
+  cable([[0.12,-0.02,zt],[0.115,-0.070,zt-0.006]]);   // jumper to port puck
+  cable([[0.09, 0.01,zt],[0.080, 0.062,zt-0.006]]);   // jumper to stbd puck
+  cable([[0.19,-0.04,zt-0.004],[0.23,-0.08,-0.004],[0.262,-0.100,-0.004]]); // down-lead to side port
 }
 """
 
@@ -113,7 +116,7 @@ def main():
                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
         P={}
-        _render(dirty_scad, P.setdefault("hero",os.path.join(tmp,"hero.png")), "0,0,0,76,0,20,500",(1300,900))
+        _render(dirty_scad, P.setdefault("hero",os.path.join(tmp,"hero.png")), "0,0,0,76,0,200,500",(1300,900))
         _render(clean_scad, P.setdefault("top", os.path.join(tmp,"top.png")),  "0,0,0,0,0,0,500",  (900,760))
         _render(clean_scad, P.setdefault("side",os.path.join(tmp,"side.png")), "0,0,0,90,0,0,500", (1000,460))
         _render(clean_scad, P.setdefault("front",os.path.join(tmp,"front.png")),"0,0,0,90,0,90,500",(1000,420))

@@ -46,10 +46,15 @@ def main(src):
     s = SPAN_M / (V[:,1].max() - V[:,1].min()); V *= s
     # centre on the planform / mid-thickness
     V -= (V.max(0) + V.min(0)) / 2.0
-    # ---- nose to +X: the pod (fat body) end has the larger thickness spread ----
-    fwd = V[V[:,0] > V[:,0].max()*0.4]; aft = V[V[:,0] < V[:,0].min()*0.4]
-    if np.ptp(fwd[:,2]) < np.ptp(aft[:,2]):
-        V[:,0] = -V[:,0]
+    # ---- nose to +X -------------------------------------------------------
+    # The X8 is back-swept: its wing-tips (and winglets) sit AFT, on the tail
+    # side.  So the nose is the body end OPPOSITE the span-tip X-centroid.
+    # If the tips currently sweep toward +X, rotate 180 deg about Z (negate X
+    # AND Y together -- a proper rotation that keeps the sweep/handedness; a
+    # bare -X would MIRROR the wing into a forward sweep).
+    tipx = V[np.abs(V[:,1]) > 0.9*np.abs(V[:,1]).max(), 0].mean()
+    if tipx > 0:
+        V[:,0] = -V[:,0]; V[:,1] = -V[:,1]
     # ---- up to +Z: the winglets rise, so span-tip mean Z should be > centre ----
     tip = V[np.abs(V[:,1]) > 0.9*np.abs(V[:,1]).max()]
     ctr = V[np.abs(V[:,1]) < 0.2*np.abs(V[:,1]).max()]
@@ -71,5 +76,7 @@ def main(src):
     print(deci); print("wrote", OUT, f"({os.path.getsize(OUT)} bytes)")
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else
-         "/private/tmp/claude-501/s/334042448623/scratchpad/x8_scan/X8-2018-ALL.obj")
+    if len(sys.argv) < 2:
+        sys.exit("usage: scan_to_model.py <raw_x8_scan.obj>   "
+                 "(a community 3D scan of the X8 EPO parts; writes assets/x8_airframe.obj)")
+    main(sys.argv[1])
