@@ -1,0 +1,36 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  X8 external-aero background mesh (half model, symmetry at y=0).
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; object blockMeshDict; }
+
+scale   1;
+
+// domain: nose ~ x=-0.45, tail ~ x=+0.45, half-span to y=-1.06, thickness z=+-0.15
+xMin -4;  xMax 8;
+yMin -5;  yMax 0;     // yMax = 0 is the symmetry plane
+zMin -4;  zMax 4;
+
+// ~0.2 m background cells
+nx 60; ny 25; nz 40;
+
+vertices
+(
+    ($xMin $yMin $zMin) ($xMax $yMin $zMin) ($xMax $yMax $zMin) ($xMin $yMax $zMin)
+    ($xMin $yMin $zMax) ($xMax $yMin $zMax) ($xMax $yMax $zMax) ($xMin $yMax $zMax)
+);
+
+blocks ( hex (0 1 2 3 4 5 6 7) ($nx $ny $nz) simpleGrading (1 1 1) );
+
+edges ();
+
+boundary
+(
+    inlet    { type patch;         faces ((0 4 7 3)); }
+    outlet   { type patch;         faces ((1 2 6 5)); }
+    farfield { type patch;         faces ((0 1 5 4)); }   // y = yMin
+    symmetry { type symmetryPlane; faces ((3 7 6 2)); }   // y = 0
+    bottom   { type patch;         faces ((0 3 2 1)); }   // z = zMin
+    top      { type patch;         faces ((4 5 6 7)); }   // z = zMax
+);
+
+mergePatchPairs ();

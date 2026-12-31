@@ -1,0 +1,15 @@
+# Generated / heavy CFD artifacts -- regenerate with make_stl.py + Allrun.
+# The STL is derived from ../assets/x8_airframe.obj; don't commit the 39 MB copy.
+constant/triSurface/x8.stl
+constant/triSurface/*.eMesh
+constant/extendedFeatureEdgeMesh/
+constant/polyMesh/
+processor*/
+postProcessing/
+log.*
+run_polar.log
+coeff_a*.dat
+polar.dat
+MESH_DONE
+POLAR_DONE
+*.foam

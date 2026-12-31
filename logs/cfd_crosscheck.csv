@@ -1,0 +1,4 @@
+quantity,ideal_buildup,measured_wt,relationship,pass_
+CD0 (zero-lift),0.0173,0.0236,measured > floor,True
+L/D max,16.0874,10.9255,measured < ceiling,True
+Oswald e,0.9668,0.61,measured < span-eff,True

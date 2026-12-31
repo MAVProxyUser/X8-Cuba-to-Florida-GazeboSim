@@ -1,0 +1,31 @@
+#!/bin/bash
+# X8 OpenFOAM external-aero cross-check: blockMesh -> features -> snappyHexMesh
+# -> AoA polar sweep. Run from a SPACE-FREE copy of this directory (OpenFOAM
+# rejects paths containing spaces). Needs the OpenFOAM environment on PATH:
+#     source /path/to/OpenFOAM-vXXXX/etc/bashrc   (or run via the openfoam wrapper)
+cd "$(dirname "$0")" || exit 1
+[ -n "$WM_PROJECT_DIR" ] && [ -f "$WM_PROJECT_DIR/etc/bashrc" ] && \
+    source "$WM_PROJECT_DIR/etc/bashrc" >/dev/null 2>&1
+
+case "$PWD" in
+  *" "*) echo "ERROR: OpenFOAM cannot run from a path with spaces:"; echo "  $PWD";
+         echo "Copy this cfd/ directory somewhere space-free and run Allrun there."; exit 1;;
+esac
+[ -f constant/triSurface/x8.stl ] || {
+  echo "Missing constant/triSurface/x8.stl."
+  echo "Generate it first from the repo:  python3 cfd/make_stl.py"; exit 1; }
+command -v blockMesh >/dev/null || { echo "OpenFOAM not on PATH; source its etc/bashrc."; exit 1; }
+
+# snappyHexMesh is run SERIALLY: in parallel the refinement-point locator
+# (locationInMesh) intermittently fails on this build. The mesh (~0.8 M cells)
+# meshes serially in a couple of minutes; only the AoA solves run in parallel.
+blockMesh              > log.blockMesh 2>&1
+surfaceFeatureExtract  > log.surfaceFeatureExtract 2>&1
+snappyHexMesh -overwrite > log.snappyHexMesh 2>&1
+checkMesh -constant    > log.checkMesh 2>&1
+echo "mesh: $(grep -m1 'cells:' log.checkMesh)"
+# SOURCE (not `bash`) run_polar.sh so the parallel solves run in this shell --
+# see the note in run_polar.sh about the macOS mpirun-in-nested-shell segfault.
+. ./run_polar.sh
+echo "Done. polar.dat written. Compare with:"
+echo "  python3 compare_to_polar.py $PWD/polar.dat"

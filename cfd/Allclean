@@ -1,0 +1,7 @@
+#!/bin/bash
+cd "$(dirname "$0")" || exit 1
+rm -rf processor* postProcessing [1-9]* 0 \
+       constant/polyMesh constant/extendedFeatureEdgeMesh \
+       constant/triSurface/*.eMesh \
+       log.* run_polar.log coeff_a*.dat polar.dat MESH_DONE POLAR_DONE *.foam
+echo "cleaned (kept dicts, 0.orig, and constant/triSurface/x8.stl)"

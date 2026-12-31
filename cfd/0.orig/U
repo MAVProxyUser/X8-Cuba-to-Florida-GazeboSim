@@ -1,0 +1,16 @@
+/*--------------------------------*- C++ -*----------------------------------*/
+FoamFile { version 2.0; format ascii; class volVectorField; object U; }
+
+dimensions      [0 1 -1 0 0 0 0];
+internalField   uniform (13.5 0 0);   // rewritten per AoA by run_polar.sh
+
+boundaryField
+{
+    "(inlet|outlet|farfield|top|bottom)"
+    {
+        type        freestreamVelocity;
+        freestreamValue uniform (13.5 0 0);
+    }
+    symmetry    { type symmetryPlane; }
+    x8          { type noSlip; }
+}

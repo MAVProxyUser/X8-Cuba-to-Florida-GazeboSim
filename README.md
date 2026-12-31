@@ -209,7 +209,8 @@ Two honest points about how we use it:
    At e = 0.61 the parabola tracks the NTNU polynomial to a **mean ~2 %** — so the drag
    model is the wind tunnel, not a guess. (An earlier draft *assumed* e = 0.70; it was
    retired because it under-counted induced drag by ~6 %, i.e. it was optimistic.) The
-   polar is then independently cross-checked by Gazebo:
+   polar is then independently cross-checked by Gazebo (below), by an OpenFOAM RANS, and
+   by a first-principles drag buildup (both in §4c):
 
 ![Drag-polar validation: oracle parabola and Gazebo cruise points vs the NTNU Gryte/Reinhardt polynomial models](plots/polar_validation.png)
 
@@ -301,6 +302,41 @@ energy** to the airframe — a separate phenomenon, modelled separately in §9. 
 the same thing and are treated independently; neither is folded into the other. A `--rho` knob
 is wired through [`cross_sim.py`](cross_sim.py) and [`x8_build.py`](x8_build.py) for anyone who
 wants to vary the density directly.
+
+### 4c. "Does CFD back it up?" — an OpenFOAM RANS cross-check
+
+The oracle and Gazebo are the first two models; here is a **third, fully independent**
+one. [`cfd/`](cfd/) is a runnable OpenFOAM (v2612) case: a steady incompressible RANS
+(k-ω SST `simpleFoam`) around the **real 3-D scan** of the airframe
+([`assets/x8_airframe.obj`](assets/x8_airframe.obj)), half-model with a symmetry plane,
+~0.8 M cells, swept over angle of attack at the cruise Reynolds number (≈ 3.3×10⁵).
+
+![OpenFOAM RANS: CD0 matches the wind tunnel to <1%; lift curve physical; induced drag under-resolved](plots/cfd_openfoam.png)
+
+- **The zero-lift drag lands on the nose: `CD0 = 0.0235` vs the wind tunnel's `0.0236`
+  (−0.3 %).** An independent 3-D RANS reproducing the single most important drag number
+  to under a percent is a real corroboration, not a coincidence.
+- The **lift-curve slope** comes out `CLα ≈ 3.9 /rad` — below the thin-wing `~4.7 /rad`,
+  exactly as a thick, blunt foam section should.
+- **Honesty about what it *doesn't* nail:** a *steady* RANS at this mesh density on
+  *scanned foam* geometry does not resolve the trailing/tip-vortex system, so leading-edge
+  suction dominates and `CD` falls (even goes slightly negative) with `CL` — a classic
+  coarse-mesh induced-drag artifact. So **no Oswald `e` is fit from CFD**; `e = 0.61` stays
+  anchored to the wind tunnel, where it belongs.
+
+The induced-drag factor instead gets a **first-principles bound** from
+[`cfd_crosscheck.py`](cfd_crosscheck.py) (a dependency-free drag buildup: turbulent skin
+friction + form factor + induced drag):
+
+![First-principles drag buildup: the measured polar sits on the draggier side of every idealized bound](plots/cfd_crosscheck.png)
+
+The attached-flow buildup is an **idealized bound**, and the wind-tunnel polar sits on the
+*draggier* side of every piece of it — above the `CD0` floor (`0.0173`, +37 % is real
+pressure/separation/trim), below the `L/Dmax` ceiling (`16.1` → `10.9`), below the
+near-elliptical inviscid span efficiency (`0.97` → `0.61`, the gap being viscous
+drag-due-to-lift). All three in the physically expected direction: the polar is a *real*
+airplane, not an optimistic one. Reproduce with `python3 cfd_crosscheck.py` (analytical,
+instant) and the `cfd/` case (see [`cfd/README.md`](cfd/README.md)).
 
 ## 5. Calibrated to a real flight: the logged 113 km X8 crossing
 
@@ -584,8 +620,12 @@ directions split.**
 - **External-hardware drag and density-altitude are modelled, not ignored** (§4a / §4b):
   the dirty-airframe ΔCD0 (+24 % CD0, upper bound) and the realistic Straits density band
   are bounded sensitivities that *sharpen* the verdict (FULL into reserve) rather than
-  overturn it. A full CFD (OpenFOAM) match of the wind-tunnel polar is an open,
-  optional completeness item, not a prerequisite.
+  overturn it.
+- **CFD cross-check (§4c):** an OpenFOAM RANS on the real scan reproduces `CD0` to −0.3 %
+  (0.0235 vs 0.0236) and a physical lift curve; a steady coarse-mesh RANS on foam-scan
+  geometry does **not** resolve induced drag, so `e` stays wind-tunnel-anchored (its
+  physical bound is the `cfd_crosscheck.py` buildup). A mesh-converged CFD `e` match is the
+  one remaining optional completeness item, not a prerequisite.
 - The study answers **airframe/energy feasibility**, not regulatory, legal, or
   airspace questions (crossing international water into Cuba is obviously those too).
 
@@ -596,6 +636,7 @@ python3 cross_sim.py          # oracle: frontier + battery tables -> logs/
 python3 payload_plan.py       # right-size battery to the mission -> max payload
 python3 chemistry.py          # LiPo/Li-ion/LiFePO4/Si-anode options -> logs/chemistry.csv
 python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~2% wind-tunnel fit)
+python3 cfd_crosscheck.py     # first-principles drag buildup vs the polar (§4c) -> plots/cfd_crosscheck.png
 python3 excrescence_drag.py   # dirty-airframe parasite drag (§4a) -> logs/excrescence.csv
 python3 density_altitude.py   # density-altitude sensitivity (§4b) -> logs/density.csv
 python3 distances.py          # crossing-distance provenance: haversine, nm/sm (§1a) -> logs/distances.csv
@@ -619,6 +660,11 @@ and drop `--direction north` for the southbound pair).
 The Gazebo crossings need Gazebo Harmonic (gz-sim8) + the Python gz-transport bindings;
 [`run_x8.sh`](run_x8.sh) is the headless run harness and
 [`make_crossing_video.py`](make_crossing_video.py) renders a crossing CSV to MP4.
+
+The OpenFOAM CFD cross-check (§4c) lives in [`cfd/`](cfd/): `python3 cfd/make_stl.py` to
+build the mesh surface, then `./Allrun` from a space-free copy in a shell that has sourced
+`$WM_PROJECT_DIR/etc/bashrc`, then `python3 cfd/compare_to_polar.py <rundir>/polar.dat`.
+Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/README.md).
 
 ## 14. Sources
 
@@ -660,6 +706,8 @@ cross_sim.py           oracle: energy balance + wind triangle + battery tables
 payload_plan.py        right-size battery to the mission -> max payload
 chemistry.py           battery-chemistry options (LiPo/Li-ion/LiFePO4/Si-anode)
 aero_model_check.py    parabolic polar vs the NTNU polynomial model
+cfd_crosscheck.py      first-principles drag buildup vs the wind-tunnel polar (§4c)
+cfd/                   runnable OpenFOAM RANS case: 3-D drag cross-check on the scan (§4c)
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep
 verdict.py             min-pack by condition x direction (both ways)

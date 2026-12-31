@@ -1,0 +1,104 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  snappyHexMesh around the X8 scan (half model). Castellate + snap + 3 layers.
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; object snappyHexMeshDict; }
+
+castellatedMesh true;
+snap            true;
+addLayers       true;
+
+geometry
+{
+    x8.stl { type triSurfaceMesh; name x8; }
+    nearBox                        // tight box hugging the airframe
+    {
+        type searchableBox;
+        min (-0.65 -1.20 -0.30);
+        max ( 0.75  0.05  0.30);
+    }
+    wakeBox                        // near wake
+    {
+        type searchableBox;
+        min (-0.8 -1.35 -0.45);
+        max ( 3.2  0.05  0.45);
+    }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells       2000000;
+    maxGlobalCells      6000000;
+    minRefinementCells  10;
+    nCellsBetweenLevels 3;
+    maxLoadUnbalance    0.10;
+    resolveFeatureAngle 30;
+    allowFreeStandingZoneFaces true;
+
+    features ( { file "x8.eMesh"; level 5; } );
+
+    refinementSurfaces
+    {
+        x8 { level (5 5); patchInfo { type wall; } }
+    }
+
+    refinementRegions
+    {
+        nearBox { mode inside; levels ((1e15 4)); }
+        wakeBox { mode inside; levels ((1e15 2)); }
+    }
+
+    locationInMesh (-3.37 -2.53 1.89);   // interior, off any cell face/processor split
+}
+
+snapControls
+{
+    nSmoothPatch    3;
+    tolerance       2.0;
+    nSolveIter      50;
+    nRelaxIter      5;
+    nFeatureSnapIter 10;
+    implicitFeatureSnap false;
+    explicitFeatureSnap true;
+    multiRegionFeatureSnap false;
+}
+
+addLayersControls
+{
+    relativeSizes       true;
+    layers { x8 { nSurfaceLayers 5; } }
+    expansionRatio      1.2;
+    finalLayerThickness 0.5;
+    minThickness        0.05;
+    nGrow               0;
+    featureAngle        70;
+    slipFeatureAngle    30;
+    nRelaxIter          5;
+    nSmoothSurfaceNormals 1;
+    nSmoothNormals      3;
+    nSmoothThickness    10;
+    maxFaceThicknessRatio 0.5;
+    maxThicknessToMedialRatio 0.3;
+    minMedialAxisAngle  90;
+    nBufferCellsNoExtrude 0;
+    nLayerIter          50;
+}
+
+meshQualityControls
+{
+    maxNonOrtho         65;
+    maxBoundarySkewness 20;
+    maxInternalSkewness 4;
+    maxConcave          80;
+    minVol              1e-13;
+    minTetQuality       -1e30;
+    minArea             -1;
+    minTwist            0.02;
+    minDeterminant      0.001;
+    minFaceWeight       0.02;
+    minVolRatio         0.01;
+    minTriangleTwist    -1;
+    nSmoothScale        4;
+    errorReduction      0.75;
+}
+
+mergeTolerance 1e-6;
