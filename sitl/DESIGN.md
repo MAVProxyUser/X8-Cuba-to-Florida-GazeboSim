@@ -107,13 +107,37 @@ quad). Percent -> +-127 via `ceil/floor(pct*127/100)`; vector order is
   cruise): `HorizontalVelMin=10`, `HorizontalVelMax=20` (airspeed envelope),
   `VerticalVelMax=10`, `RollLimit=[-45,0,45]`, `PitchLimit=[-10,5,20]`,
   `AirspeedToPowerCrossFeed=[Kp 0.2, Max 1]`. Tune cruise to the study's vtas.
-- **`FixedWingPathFollower` requires `AirspeedState`** (`airspeedstate.h`) — so
-  the bridge MUST inject airspeed from Gazebo relative wind (the `Airspeed`
-  module is built; feed it or set `AirspeedState` directly).
+- **`FixedWingPathFollower` requires `AirspeedState`** (`airspeedstate.h`).
+  **RESOLVED without any new bridge plumbing (better than first planned):** set
+  `AirspeedSettings.AirspeedSensorType=GroundSpeedBasedWindEstimation` and the
+  built-in `Airspeed` module derives airspeed (and a wind estimate) from the GPS
+  velocity the bridge ALREADY injects. `fixedwingflycontroller` even states it
+  assumes measured airspeed ≈ groundspeed-projection + bias when a direction
+  sensor is missing, which is exactly this case. No `AirspeedSensor` topic, no
+  Gazebo-relative-wind math in the bridge. In `airspeed_settings_fixedwing()`.
 
 Note: a standalone FC-only mixer bench test is gated by arming (needs OK
 alarms = attitude estimator + GPS), so the first *runnable* validation is M3
 (bridge in the loop feeding sensors), not a pure-FC test.
+
+### M3 — bridge fixed-wing mode: **DONE (plumbing, M4-pending flight)**
+
+Implemented and verified (not yet flown closed-loop — that is M4):
+- **`x8_build.py --sitl`** adds the navsat/magnetometer/air_pressure sensors the
+  bridge injects, plus the world geodetic origin (Key West 24.5551,-81.78) and the
+  Straits magnetic field. Gated: the default (study) SDF is byte-identical. All
+  four sensor topics verified publishing live.
+- **`gazebo_bridge.py NINJAPILOT_VEHICLE=fixedwing`** binds the X8 (model/world/ns/
+  motor-topic/home), maps `ActuatorCommand.Channel[0,1]`→`servo_0/servo_1` (Double,
+  PWM→±0.53 rad about 1500 us) and `Channel[2]`→throttle motor (sqrt, PWM→thrust
+  linear). Default quad path byte-identical (verified). Firmware untouched.
+- **`actuator_settings_fixedwing()`** encodes THE sign fix. Chain, start to finish:
+  FC mixer → `Ch1 = Roll−Pitch`, `Ch2 = Roll+Pitch` (pitch on the differential, roll
+  on the common). Gazebo model (M2.5, measured) → symmetric servo = pitch, differential
+  = roll — the MIRROR. A straight Ch→servo map therefore SWAPS pitch and roll. Reversing
+  servo_1 only (`ChannelMax<ChannelMin`) realigns both: a pure-pitch command then moves
+  both servos together (→pitch) and a pure-roll command moves them oppositely (→roll).
+  This is the whole reason M2.5 had to run before M3's mapping was trusted.
 
 ## Progress
 

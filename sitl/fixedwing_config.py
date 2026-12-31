@@ -77,9 +77,41 @@ def fw_pathfollower_settings():
     }
 
 
+def actuator_settings_fixedwing():
+    # THE M3->M4 sign fix. The FixedWingElevon mixer puts PITCH on the DIFFERENTIAL of
+    # the two channels and ROLL on their COMMON part (Mixer1 = Roll - Pitch, Mixer2 =
+    # Roll + Pitch). But M2.5 proved the Gazebo model is the MIRROR of that: a SYMMETRIC
+    # servo step is pitch, a DIFFERENTIAL step is roll. Map Ch1->servo_0, Ch2->servo_1
+    # straight and pitch/roll SWAP. Reversing exactly one servo (servo_1, ChannelMax <
+    # ChannelMin) realigns them: a pure-pitch command then drives both servos the SAME
+    # way (-> Gazebo pitch) and a pure-roll command drives them OPPOSITE (-> Gazebo roll).
+    # Full derivation in DESIGN.md "M4". Whole-object write, so every channel is set.
+    n = 12
+    cmin = [1000] * n; cneu = [1000] * n; cmax = [1000] * n
+    cmin[0], cneu[0], cmax[0] = 1000, 1500, 2000   # servo_0 (elevon 1): normal
+    cmin[1], cneu[1], cmax[1] = 2000, 1500, 1000   # servo_1 (elevon 2): REVERSED
+    cmin[2], cneu[2], cmax[2] = 1000, 1000, 2000   # throttle motor: idle at min
+    return {
+        "ChannelMin": cmin, "ChannelNeutral": cneu, "ChannelMax": cmax,
+        "ChannelType": ["PWM"] * n,
+        "ChannelAddr": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        "BankMode": ["PWM"] * 6, "BankUpdateFreq": [50] * 6,
+        "MotorsSpinWhileArmed": "TRUE",
+    }
+
+
+def airspeed_settings_fixedwing():
+    # No airspeed sensor in the sim. GroundSpeedBasedWindEstimation lets the Airspeed
+    # module derive airspeed from the GPS velocity the bridge already injects, so the
+    # fixedwingflycontroller gets a live AirspeedState with no new bridge plumbing.
+    return {"AirspeedSensorType": "GroundSpeedBasedWindEstimation"}
+
+
 CONFIG = [
     ("SystemSettings", system_settings_fixedwing),
     ("MixerSettings", mixer_settings_elevon),
+    ("ActuatorSettings", actuator_settings_fixedwing),
+    ("AirspeedSettings", airspeed_settings_fixedwing),
     ("FixedWingPathFollowerSettings", fw_pathfollower_settings),
 ]
 
