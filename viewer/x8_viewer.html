@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>X8 component placement editor</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;font:13px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #c{position:fixed;inset:0}
+  .lbl{color:#fff;background:rgba(0,0,0,.6);padding:1px 5px;border-radius:3px;font-size:11px;white-space:nowrap;pointer-events:none;border:1px solid rgba(255,255,255,.25)}
+  .panel{position:fixed;background:rgba(13,17,23,.9);border:1px solid #30363d;border-radius:8px;padding:10px 12px;z-index:10}
+  #hud{top:10px;left:10px;max-width:300px}
+  #hud h1{font-size:14px;margin:0 0 6px}
+  #hud .row{margin:3px 0}
+  code{color:#7ee787}
+  .btn{display:inline-block;margin:2px 3px 2px 0;padding:4px 8px;background:#21262d;border:1px solid #30363d;border-radius:6px;color:#e6edf3;cursor:pointer;font-size:12px}
+  .btn:hover{background:#30363d}.btn.on{background:#1f6feb;border-color:#1f6feb}
+  .btn.save{background:#238636;border-color:#2ea043}.btn.save:hover{background:#2ea043}
+  #sel{top:10px;right:10px;width:230px;display:none}
+  #sel h2{font-size:13px;margin:0 0 6px}
+  #sel label{display:block;font-size:11px;opacity:.75;margin:5px 0 1px}
+  #sel input,#sel select{width:100%;box-sizing:border-box;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:5px;padding:3px 5px;font-size:12px}
+  #sel .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+  #legend{bottom:10px;left:10px;max-width:340px;max-height:38vh;overflow:auto}
+  #legend .item{display:flex;align-items:center;margin:2px 0;cursor:pointer;padding:1px 3px;border-radius:4px}
+  #legend .item:hover{background:#21262d}.item.sel{background:#1f6feb33;outline:1px solid #1f6feb}
+  #legend .sw{width:11px;height:11px;border-radius:2px;margin-right:6px;border:1px solid rgba(255,255,255,.3);flex:0 0 auto}
+  #status{bottom:10px;right:10px;font-size:12px}
+  .ax{font-weight:700}.hint{opacity:.7;font-size:11px}
+</style>
+</head>
+<body>
+<div id="c"></div>
+
+<div id="hud" class="panel">
+  <h1>X8 component editor</h1>
+  <div class="row">Real scan + hardware from <code>x8_build.py</code>. Click a part, drag the arrows to place it.</div>
+  <div class="row">Frame: <span class="ax" style="color:#ff6b6b">+X</span>=nose(front) &nbsp; <span class="ax" style="color:#51cf66">+Y</span>=left &nbsp; <span class="ax" style="color:#4dabf7">+Z</span>=up</div>
+  <div class="row hint">Prop is a pusher → it belongs at the <b>−X tail</b> end. Keys: <b>T</b> move · <b>R</b> rotate · <b>S</b> snap 5 mm · <b>Esc</b> deselect · <b>Del</b> delete</div>
+  <div class="row" style="margin-top:7px">
+    <span class="btn" onclick="view('iso')">Iso</span><span class="btn" onclick="view('top')">Top</span>
+    <span class="btn" onclick="view('side')">Side</span><span class="btn" onclick="view('front')">Front</span>
+    <span class="btn" onclick="view('rear')">Rear</span>
+  </div>
+  <div class="row">
+    <span class="btn" onclick="toggleAir()">Airframe opacity</span>
+    <span class="btn" onclick="toggleLabels()">Labels</span>
+    <span class="btn" id="snapBtn" onclick="toggleSnap()">Snap</span>
+  </div>
+  <div class="row" style="margin-top:7px">
+    <span class="btn" onclick="addPart('box')">+ box</span>
+    <span class="btn" onclick="addPart('cyl')">+ cylinder</span>
+    <span class="btn" onclick="addParachute()">+ parachute</span>
+    <span class="btn" onclick="addAnchor()">+ anchor</span>
+  </div>
+  <div class="row" style="margin-top:7px">
+    <span class="btn save" onclick="save()">💾 Save to disk</span>
+    <span class="btn" onclick="exportDownload()">Download JSON</span>
+  </div>
+</div>
+
+<div id="sel" class="panel">
+  <h2>Selected part</h2>
+  <label>name (id)</label><input id="f_name">
+  <label>label (shown)</label><input id="f_label">
+  <label>position  x / y / z  (m)</label>
+  <div class="three"><input id="f_x" type="number" step="0.005"><input id="f_y" type="number" step="0.005"><input id="f_z" type="number" step="0.005"></div>
+  <label>rotation  rx / ry / rz  (deg)</label>
+  <div class="three"><input id="f_rx" type="number" step="5"><input id="f_ry" type="number" step="5"><input id="f_rz" type="number" step="5"></div>
+  <div id="boxDims"><label>size  sx / sy / sz (m)</label>
+    <div class="three"><input id="f_sx" type="number" step="0.005"><input id="f_sy" type="number" step="0.005"><input id="f_sz" type="number" step="0.005"></div></div>
+  <div id="cylDims"><label>radius / length (m) · axis</label>
+    <div class="three"><input id="f_r" type="number" step="0.002"><input id="f_len" type="number" step="0.005">
+    <select id="f_axis"><option>x</option><option>y</option><option>z</option></select></div></div>
+  <div style="margin-top:8px"><span class="btn" onclick="deselect()">Deselect</span><span class="btn" onclick="delSel()">Delete</span></div>
+</div>
+
+<div id="legend" class="panel"></div>
+<div id="status" class="panel">loading…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+const S=document.getElementById('status');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0d1117);
+const cam=new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.01, 100); cam.up.set(0,0,1);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth,innerHeight); document.getElementById('c').appendChild(renderer.domElement);
+const lr=new THREE.CSS2DRenderer(); lr.setSize(innerWidth,innerHeight);
+lr.domElement.style.cssText='position:fixed;top:0;left:0;pointer-events:none'; document.body.appendChild(lr.domElement);
+const orbit=new THREE.OrbitControls(cam, renderer.domElement); orbit.enableDamping=true; orbit.target.set(-0.05,0,0.03);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.8));
+const d1=new THREE.DirectionalLight(0xffffff,0.7); d1.position.set(1,1,2); scene.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,0.4); d2.position.set(-1,-1,1); scene.add(d2);
+scene.add(new THREE.AxesHelper(0.6));
+function axLabel(t,p,c){const e=document.createElement('div');e.className='lbl';e.textContent=t;e.style.color=c;const o=new THREE.CSS2DObject(e);o.position.set(...p);scene.add(o);}
+axLabel('+X nose',[0.63,0,0],'#ff6b6b'); axLabel('−X tail (prop)',[-0.63,0,0],'#ffa198'); axLabel('+Y',[0,0.62,0],'#51cf66'); axLabel('+Z up',[0,0,0.62],'#4dabf7');
+const grid=new THREE.GridHelper(3,30,0x30363d,0x21262d); grid.rotation.x=Math.PI/2; scene.add(grid);
+
+// transform gizmo
+const tc=new THREE.TransformControls(cam, renderer.domElement); tc.setSize(0.8); scene.add(tc);
+tc.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+tc.addEventListener('objectChange',()=>{ if(sel){ syncFields(); } });
+
+let airMats=[], airOpaque=false, labelsOn=true, snap=false;
+let comps=[], sel=null;
+
+// ---- airframe ----
+new THREE.OBJLoader().load('/assets/x8_airframe.obj', obj=>{
+  obj.traverse(ch=>{ if(ch.isMesh){ ch.geometry.computeVertexNormals();
+    ch.material=new THREE.MeshStandardMaterial({color:0xb9c2cc,metalness:0,roughness:0.85,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false});
+    ch.raycast=()=>{}; airMats.push(ch.material); }});
+  scene.add(obj); S.textContent='airframe loaded';
+}, x=>{ if(x.total) S.textContent='airframe '+Math.round(x.loaded/x.total*100)+'%'; },
+   e=>{ S.textContent='OBJ load FAILED'; console.error(e); });
+
+// ---- components ----
+function rgb(c){return new THREE.Color(c[0],c[1],c[2]);}
+function makeMesh(p){
+  let g;
+  if(p.kind==='box'){ g=new THREE.BoxGeometry(...p.size); }
+  else { g=new THREE.CylinderGeometry(p.radius,p.radius,p.length,24); if(p.axis==='z')g.rotateX(Math.PI/2); else if(p.axis==='x')g.rotateZ(Math.PI/2); }
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:rgb(p.color),metalness:0.1,roughness:0.6}));
+  m.position.set(...p.pose);
+  if(p.rpy) m.rotation.set(p.rpy[0]||0, p.rpy[1]||0, p.rpy[2]||0);   // extra orientation (e.g. parachute yaw)
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.4})));
+  const topZ=(p.kind==='box'? p.size[2]/2 : (p.axis==='z'? p.length/2 : p.radius))+0.015;
+  const el=document.createElement('div'); el.className='lbl'; el.textContent=p.label||p.name;
+  const lab=new THREE.CSS2DObject(el); lab.position.set(0,0,topZ); m.add(lab);
+  m.userData={name:p.name,label:p.label||p.name,kind:p.kind,color:p.color.slice(),
+    size:p.size?p.size.slice():null,radius:p.radius,length:p.length,axis:p.axis||'z',labelEl:el,labObj:lab};
+  scene.add(m); comps.push(m); return m;
+}
+function rebuildLegend(){
+  const L=document.getElementById('legend'); L.innerHTML='';
+  comps.forEach((m,i)=>{ const u=m.userData; const it=document.createElement('div'); it.className='item'+(m===sel?' sel':'');
+    it.innerHTML=`<span class="sw" style="background:#${rgb(u.color).getHexString()}"></span><b>${u.label}</b>&nbsp;<span class="hint">(${m.position.x.toFixed(3)}, ${m.position.y.toFixed(3)}, ${m.position.z.toFixed(3)})</span>`;
+    it.onclick=()=>select(m); L.appendChild(it); });
+}
+// ---- shroud lines: live ropes from each anchor_* to the parachute ----
+let ropes=[];
+function rebuildRopes(){
+  ropes.forEach(r=>{scene.remove(r.line); r.line.geometry.dispose(); r.line.material.dispose();}); ropes=[];
+  const para=comps.find(m=>/parachute/i.test(m.userData.name)||/parachute/i.test(m.userData.label));
+  if(!para) return;
+  comps.filter(m=>/^anchor/i.test(m.userData.name)).forEach(a=>{
+    const g=new THREE.BufferGeometry().setFromPoints([a.position.clone(),para.position.clone()]);
+    const line=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffe066,transparent:true,opacity:0.6}));
+    scene.add(line); ropes.push({line,anchor:a,para}); });
+}
+function updateRopes(){ ropes.forEach(r=>{ const pos=r.line.geometry.attributes.position;
+  pos.setXYZ(0,r.anchor.position.x,r.anchor.position.y,r.anchor.position.z);
+  pos.setXYZ(1,r.para.position.x,r.para.position.y,r.para.position.z); pos.needsUpdate=true; }); }
+
+// Prefer the hand-edited layout if it exists; fall back to the generated default.
+fetch('/viewer/components_edited.json').then(r=>{if(!r.ok)throw 0;return r.json();})
+  .catch(()=>fetch('/viewer/components.json').then(r=>r.json()))
+  .then(parts=>{ parts.forEach(makeMesh); rebuildLegend(); rebuildRopes();
+    S.textContent='ready — click a part, drag arrows to place'; })
+  .catch(e=>{S.textContent='components load FAILED';console.error(e);});
+
+// ---- selection ----
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(); let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY}; });
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null;
+  if(moved>5 || tc.dragging || tc.axis) return;         // was an orbit drag or a gizmo grab
+  ndc.x=(e.clientX/innerWidth)*2-1; ndc.y=-(e.clientY/innerHeight)*2+1; ray.setFromCamera(ndc,cam);
+  const hit=ray.intersectObjects(comps,false);
+  if(hit.length) select(hit[0].object); else deselect();
+});
+function select(m){ sel=m; tc.attach(m); document.getElementById('sel').style.display='block'; syncFields(); rebuildLegend(); }
+function deselect(){ sel=null; tc.detach(); document.getElementById('sel').style.display='none'; rebuildLegend(); }
+function delSel(){ if(!sel)return; tc.detach(); scene.remove(sel); comps=comps.filter(c=>c!==sel); sel=null; document.getElementById('sel').style.display='none'; rebuildLegend(); rebuildRopes(); }
+
+// ---- panel binding ----
+const $=id=>document.getElementById(id);
+function syncFields(){ if(!sel)return; const u=sel.userData;
+  $('f_name').value=u.name; $('f_label').value=u.label;
+  $('f_x').value=sel.position.x.toFixed(4); $('f_y').value=sel.position.y.toFixed(4); $('f_z').value=sel.position.z.toFixed(4);
+  const DEG=180/Math.PI;
+  $('f_rx').value=+(sel.rotation.x*DEG).toFixed(1); $('f_ry').value=+(sel.rotation.y*DEG).toFixed(1); $('f_rz').value=+(sel.rotation.z*DEG).toFixed(1);
+  $('boxDims').style.display=u.kind==='box'?'':'none'; $('cylDims').style.display=u.kind==='cyl'?'':'none';
+  if(u.kind==='box'){ $('f_sx').value=u.size[0]; $('f_sy').value=u.size[1]; $('f_sz').value=u.size[2]; }
+  else { $('f_r').value=u.radius; $('f_len').value=u.length; $('f_axis').value=u.axis; }
+  rebuildLegend();
+}
+['f_x','f_y','f_z'].forEach(id=>$(id).addEventListener('input',()=>{ if(!sel)return;
+  sel.position.set(parseFloat($('f_x').value)||0,parseFloat($('f_y').value)||0,parseFloat($('f_z').value)||0); rebuildLegend(); }));
+['f_rx','f_ry','f_rz'].forEach(id=>$(id).addEventListener('input',()=>{ if(!sel)return; const r=Math.PI/180;
+  sel.rotation.set((parseFloat($('f_rx').value)||0)*r,(parseFloat($('f_ry').value)||0)*r,(parseFloat($('f_rz').value)||0)*r); }));
+$('f_name').addEventListener('input',()=>{ if(sel){sel.userData.name=$('f_name').value; rebuildRopes();} });
+$('f_label').addEventListener('input',()=>{ if(sel){sel.userData.label=$('f_label').value; sel.userData.labelEl.textContent=$('f_label').value; rebuildLegend();} });
+function rebuildGeom(){ if(!sel)return; const u=sel.userData; let g;
+  if(u.kind==='box'){ u.size=[+$('f_sx').value,+$('f_sy').value,+$('f_sz').value]; g=new THREE.BoxGeometry(...u.size); }
+  else { u.radius=+$('f_r').value; u.length=+$('f_len').value; u.axis=$('f_axis').value;
+    g=new THREE.CylinderGeometry(u.radius,u.radius,u.length,24); if(u.axis==='z')g.rotateX(Math.PI/2); else if(u.axis==='x')g.rotateZ(Math.PI/2); }
+  sel.geometry.dispose(); sel.geometry=g;
+  const old=sel.children.find(c=>c.isLineSegments); if(old){sel.remove(old);}
+  sel.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.4})));
+}
+['f_sx','f_sy','f_sz','f_r','f_len','f_axis'].forEach(id=>$(id).addEventListener('input',rebuildGeom));
+
+// ---- add / export / save ----
+let addN=0;
+function addPart(kind){ const p=kind==='box'
+    ? {name:'part_'+(++addN),kind:'box',pose:[0,0,0.1],size:[0.06,0.06,0.04],color:[0.8,0.6,0.2],label:'new box'}
+    : {name:'part_'+(++addN),kind:'cyl',pose:[0,0,0.1],radius:0.02,length:0.06,axis:'z',color:[0.8,0.6,0.2],label:'new cyl'};
+  select(makeMesh(p)); rebuildRopes(); }
+function addParachute(){ select(makeMesh({name:'parachute',kind:'box',pose:[-0.116,0.0,0.007],
+    size:[0.14,0.075,0.035],rpy:[0,0,Math.PI/2],color:[0.95,0.95,0.97],label:'BRS parachute'})); rebuildRopes(); }
+function addAnchor(){ select(makeMesh({name:'anchor_'+(++addN),kind:'cyl',pose:[-0.05,0.0,0.03],
+    radius:0.006,length:0.012,axis:'z',color:[0.85,0.65,0.10],label:'anchor'})); rebuildRopes(); }
+function toJSON(){ return comps.map(m=>{ const u=m.userData; const o={name:u.name,kind:u.kind,
+    pose:[+m.position.x.toFixed(4),+m.position.y.toFixed(4),+m.position.z.toFixed(4)],color:u.color,label:u.label};
+  const rpy=[+m.rotation.x.toFixed(4),+m.rotation.y.toFixed(4),+m.rotation.z.toFixed(4)];
+  if(rpy.some(v=>Math.abs(v)>1e-6)) o.rpy=rpy;                       // only emit when actually rotated
+  if(u.kind==='box') o.size=u.size.map(v=>+(+v).toFixed(4)); else {o.radius=+(+u.radius).toFixed(4); o.length=+(+u.length).toFixed(4); o.axis=u.axis;} return o; }); }
+function exportDownload(){ const b=new Blob([JSON.stringify(toJSON(),null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='components_edited.json'; a.click(); }
+function save(){ fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(toJSON())})
+  .then(r=>r.ok?r.json():Promise.reject(r.status)).then(()=>{S.textContent='✅ saved viewer/components_edited.json '+new Date().toLocaleTimeString();})
+  .catch(e=>{S.textContent='save failed ('+e+') — use Download JSON instead';}); }
+
+// ---- view / toggles ----
+const R=1.9, views={iso:[R*0.8,R*0.7,R*0.6],top:[0,0.001,R],side:[0,R,0.02],front:[R,0,0.1],rear:[-R,0,0.1]};
+function view(k){const v=views[k];cam.position.set(...v);orbit.target.set(-0.05,0,0.03);orbit.update();}
+function toggleAir(){airOpaque=!airOpaque;airMats.forEach(m=>{m.opacity=airOpaque?0.92:0.3;m.depthWrite=airOpaque;});}
+function toggleLabels(){labelsOn=!labelsOn;comps.forEach(m=>m.userData.labObj.visible=labelsOn);}
+function toggleSnap(){snap=!snap;tc.setTranslationSnap(snap?0.005:null);tc.setRotationSnap(snap?THREE.MathUtils.degToRad(5):null);document.getElementById('snapBtn').classList.toggle('on',snap);}
+addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.key==='t'||e.key==='T')tc.setMode('translate'); else if(e.key==='r'||e.key==='R')tc.setMode('rotate');
+  else if(e.key==='s'||e.key==='S')toggleSnap(); else if(e.key==='Escape')deselect(); else if(e.key==='Delete'||e.key==='Backspace')delSel(); });
+view('iso');
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);lr.setSize(innerWidth,innerHeight);});
+(function loop(){requestAnimationFrame(loop);orbit.update();updateRopes();renderer.render(scene,cam);lr.render(scene,cam);})();
+</script>
+</body>
+</html>
