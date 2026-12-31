@@ -5,7 +5,7 @@ application     simpleFoam;
 startFrom       latestTime;
 startTime       0;
 stopAt          endTime;
-endTime         2000;          // SIMPLE iterations
+endTime         4000;          // SIMPLE iterations (fine mesh needs more to converge)
 deltaT          1;
 writeControl    timeStep;
 writeInterval   1000;
