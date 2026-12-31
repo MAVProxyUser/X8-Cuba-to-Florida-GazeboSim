@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# SITL reproducibility re-fly scratch (never commit — the pl_*.csv are the deliverable)
+logs/verify_*
+logs/_rerun_*.out
