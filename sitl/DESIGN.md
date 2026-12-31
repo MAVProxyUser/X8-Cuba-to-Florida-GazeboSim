@@ -85,6 +85,36 @@ The genuinely new work is vehicle-type-specific:
 - Study-facing: the X8 fixed-wing model, the crossing mission, and the energy
   analysis of the FC flight go in THIS repo and feed §8.
 
+## FC fixed-wing config spec (ready to implement)
+
+All UAVObject writes over pyuavtalk (same path `flight_config.py` uses for the
+quad). Percent -> +-127 via `ceil/floor(pct*127/100)`; vector order is
+`[ThrottleCurve1, ThrottleCurve2, Roll, Pitch, Yaw]`.
+
+- **`SystemSettings.AirframeType = FixedWingElevon`.**
+- **`MixerSettings`** (canonical `setupElevon()`, vehicleconfigurationhelper.cpp:2029):
+  - `Mixer1Type=Servo`, `Mixer1Vector=[0,0,127,-127,0]`  (elevon 1, Chan 1)
+  - `Mixer2Type=Servo`, `Mixer2Vector=[0,0,127,127,0]`   (elevon 2, Chan 2)
+  - `Mixer3Type=Motor`, `Mixer3Vector=[127,0,0,0,0]`     (throttle, Chan 3)
+  - `Mixer4..10=Disabled`; `ThrottleCurve1=[0,.25,.5,.75,1]`.
+  - Roll is COMMON, pitch DIFFERENTIAL in these vectors; correct roll/pitch
+    falls out only with **one elevon servo reversed** via `ActuatorSettings`
+    (Chan2 Max<Min). Verify the sign empirically against the Gazebo aero.
+- **`ActuatorSettings`**: Chan1/2 = Servo endpoints (Min 1000 / Neutral 1500 /
+  Max 2000, Chan2 reversed), Chan3 = Motor (Min=Neutral 1000 / Max 2000),
+  `ChannelType` PWM, update rates as the quad uses.
+- **`FixedWingPathFollowerSettings`** (defaults bracket the X8's ~12-14 m/s
+  cruise): `HorizontalVelMin=10`, `HorizontalVelMax=20` (airspeed envelope),
+  `VerticalVelMax=10`, `RollLimit=[-45,0,45]`, `PitchLimit=[-10,5,20]`,
+  `AirspeedToPowerCrossFeed=[Kp 0.2, Max 1]`. Tune cruise to the study's vtas.
+- **`FixedWingPathFollower` requires `AirspeedState`** (`airspeedstate.h`) — so
+  the bridge MUST inject airspeed from Gazebo relative wind (the `Airspeed`
+  module is built; feed it or set `AirspeedState` directly).
+
+Note: a standalone FC-only mixer bench test is gated by arming (needs OK
+alarms = attitude estimator + GPS), so the first *runnable* validation is M3
+(bridge in the loop feeding sensors), not a pure-FC test.
+
 ## The one rule carried over from NinjaPilot's CLAUDE.md
 
 Every run is judged on THREE logs — the FC DebugLog (what it believed), the
