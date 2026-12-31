@@ -1,148 +1,171 @@
 [
  {
-  "name": "avionics_bay",
+  "name": "parachute",
   "kind": "box",
   "pose": [
-   -0.06,
-   0.0,
-   0.042
+   -0.116,
+   -0.0023,
+   0.0069
   ],
   "size": [
    0.14,
    0.075,
    0.035
   ],
-  "color": [
-   0.1,
-   0.1,
-   0.12
+  "rpy": [
+   0.0,
+   0.0,
+   1.5708
   ],
-  "label": "FC / avionics (shrink-wrapped)"
+  "color": [
+   0.95,
+   0.95,
+   0.97
+  ],
+  "label": "BRS parachute"
  },
  {
   "name": "gps_puck",
   "kind": "cyl",
   "pose": [
-   -0.12,
-   -0.04,
-   0.062
+   0.1551,
+   0.1177,
+   -0.0019
   ],
-  "radius": 0.028,
-  "length": 0.018,
-  "axis": "z",
   "color": [
    0.04,
    0.04,
    0.04
   ],
-  "label": "GPS puck"
+  "label": "GPS puck",
+  "radius": 0.028,
+  "length": 0.018,
+  "axis": "z"
  },
  {
   "name": "button",
   "kind": "cyl",
   "pose": [
    0.03,
-   -0.05,
-   0.048
+   0.1038,
+   -0.0099
   ],
-  "radius": 0.009,
-  "length": 0.012,
-  "axis": "z",
   "color": [
    0.4,
    0.05,
    0.05
   ],
-  "label": "side service port"
- },
- {
-  "name": "antenna_l",
-  "kind": "cyl",
-  "pose": [
-   -0.09,
-   0.03,
-   0.108
-  ],
-  "radius": 0.0015,
-  "length": 0.13,
-  "axis": "z",
-  "color": [
-   0.9,
-   0.9,
-   0.9
-  ],
-  "label": "antenna whip"
+  "label": "side service port",
+  "radius": 0.009,
+  "length": 0.012,
+  "axis": "z"
  },
  {
   "name": "antenna_r",
   "kind": "cyl",
   "pose": [
-   -0.09,
-   -0.03,
-   0.108
+   0.0878,
+   -0.153,
+   0.0381
   ],
-  "radius": 0.0015,
-  "length": 0.13,
-  "axis": "z",
   "color": [
    0.9,
    0.9,
    0.9
   ],
-  "label": "antenna whip"
- },
- {
-  "name": "cable_1",
-  "kind": "cyl",
-  "pose": [
-   -0.12,
-   0.01,
-   0.045
-  ],
-  "radius": 0.0025,
-  "length": 0.26,
-  "axis": "x",
-  "color": [
-   0.15,
-   0.15,
-   0.15
-  ],
-  "label": "wiring loom"
- },
- {
-  "name": "cable_2",
-  "kind": "cyl",
-  "pose": [
-   -0.1,
-   -0.016,
-   0.044
-  ],
-  "radius": 0.002,
-  "length": 0.2,
-  "axis": "x",
-  "color": [
-   0.15,
-   0.15,
-   0.15
-  ],
-  "label": "wiring loom"
+  "label": "antenna whip",
+  "radius": 0.0015,
+  "length": 0.13,
+  "axis": "z"
  },
  {
   "name": "rotor",
   "kind": "cyl",
   "pose": [
-   -0.47,
-   0.0,
-   0.0
+   -0.3196,
+   0.0027,
+   -0.0623
   ],
-  "radius": 0.14,
-  "length": 0.01,
-  "axis": "x",
   "color": [
    0.1,
    0.1,
    0.1
   ],
-  "label": "pusher prop disc"
+  "label": "prop disc",
+  "radius": 0.14,
+  "length": 0.01,
+  "axis": "x"
+ },
+ {
+  "name": "anchor_fl",
+  "kind": "cyl",
+  "pose": [
+   -0.03,
+   0.09,
+   0.025
+  ],
+  "radius": 0.006,
+  "length": 0.012,
+  "axis": "z",
+  "color": [
+   0.85,
+   0.65,
+   0.1
+  ],
+  "label": "anchor FL"
+ },
+ {
+  "name": "anchor_fr",
+  "kind": "cyl",
+  "pose": [
+   -0.03,
+   -0.09,
+   0.025
+  ],
+  "radius": 0.006,
+  "length": 0.012,
+  "axis": "z",
+  "color": [
+   0.85,
+   0.65,
+   0.1
+  ],
+  "label": "anchor FR"
+ },
+ {
+  "name": "anchor_al",
+  "kind": "cyl",
+  "pose": [
+   -0.21,
+   0.09,
+   0.025
+  ],
+  "radius": 0.006,
+  "length": 0.012,
+  "axis": "z",
+  "color": [
+   0.85,
+   0.65,
+   0.1
+  ],
+  "label": "anchor AL"
+ },
+ {
+  "name": "anchor_ar",
+  "kind": "cyl",
+  "pose": [
+   -0.21,
+   -0.09,
+   0.025
+  ],
+  "radius": 0.006,
+  "length": 0.012,
+  "axis": "z",
+  "color": [
+   0.85,
+   0.65,
+   0.1
+  ],
+  "label": "anchor AR"
  }
 ]

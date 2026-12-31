@@ -264,37 +264,40 @@ energy. **L/D max ≈ 10.9** at e = 0.61.
 
 ### 4a. "But it assumes a clean airframe!" — the external-hardware drag
 
-A fair objection: a real crossing X8 carries an externally mounted GPS puck, a dorsal
-BRS parachute pod, a nav/comms suite, antenna whips and a wiring loom — none of which a
-clean wind-tunnel CD0 sees. So we **model that hardware as geometry *and* as drag**. The airframe
-below is a **3D scan of the real X8 EPO parts** ([`assets/x8_airframe.obj`](assets/x8_airframe.obj),
-reoriented and scaled to the published 2120 mm span by [`scan_to_model.py`](scan_to_model.py)) —
-the genuine airframe shape, not a hand-lofted approximation — with the hardware fitted:
+A fair objection: a real crossing X8 carries externally mounted hardware — a dorsal
+BRS recovery parachute pod, a GPS puck, a side service/arming port, an antenna whip and
+the parachute's shroud-line anchors — none of which a clean wind-tunnel CD0 sees. So we
+**model that hardware as geometry *and* as drag**, from a single hand-corrected layout
+([`viewer/components_edited.json`](viewer/components_edited.json)) that feeds the figure,
+the Gazebo SDF and the drag buildup alike (via [`component_model.py`](component_model.py),
+so the three can never drift apart). The airframe below is a **3D scan of the real X8 EPO
+parts** ([`assets/x8_airframe.obj`](assets/x8_airframe.obj), reoriented and scaled to the
+published 2120 mm span by [`scan_to_model.py`](scan_to_model.py)) — the genuine airframe
+shape, not a hand-lofted approximation — with that hardware fitted:
 
-![The X8 with its dorsal BRS parachute pod, nav/comms suite and side service port fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
+![The X8 with its dorsal BRS parachute pod, GPS puck, side service port, antenna and four shroud anchors fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
 
 [`excrescence_drag.py`](excrescence_drag.py) does a flat-plate-equivalent (Hoerner)
 drag-area buildup of each item:
 
-| item (inventoried from the reference photo) | drag area f (cm²) |
+| item (from the hand-corrected layout) | drag area f (cm²) |
 |---|---|
-| BRS parachute pod (white teardrop) | 11.7 |
-| GNSS puck antennas ×2 (dual = heading/RTK) | 9.2 |
-| GNSS dome (clear, on the spine) | 2.1 |
-| antenna mount / cradle (black saddle) | 4.1 |
-| side service / arming port (knurled cap) | 2.8 |
-| draped coax cabling (over the port shoulder) | 7.4 |
-| covering seams / antenna-mount roughness | 6.0 |
-| **Σ** → **ΔCD0 = +0.0058 (+24 %)** | **43.2** |
+| BRS parachute pod (white teardrop, mounted spanwise) | 22.1 |
+| GPS puck (faired disc) | 4.2 |
+| side service / arming port (knurled cap) | 1.2 |
+| antenna whip (thin, in crossflow) | 3.9 |
+| parachute shroud anchors ×4 (small studs) | 3.5 |
+| covering seams / mount-step roughness | 6.0 |
+| **Σ** → **ΔCD0 = +0.0054 (+23 %)** | **40.8** |
 
-So **CD0 goes 0.0236 → 0.0294** and **L/Dmax 10.9 → 9.8**. On the actual flown
-trajectories that is **≈ +12 % cruise energy** (an *upper bound* — see below):
+So **CD0 goes 0.0236 → 0.0290** and **L/Dmax 10.9 → 9.9**. On the actual flown
+trajectories that is **≈ +11 % cruise energy** (an *upper bound* — see below):
 
 | loading | clean Wh | dirty Wh | remaining vs 20 % reserve |
 |---|---|---|---|
-| BASE (0 kg) | 286 | 319 | **+77 Wh clear** |
-| HALF (0.75 kg) | 344 | 384 | **+12 Wh** (thin) |
-| FULL (1.5 kg) | 403 | 450 | **−53 Wh — into the reserve** |
+| BASE (0 kg) | 286 | 317 | **+79 Wh clear** |
+| HALF (0.75 kg) | 344 | 382 | **+14 Wh** (thin) |
+| FULL (1.5 kg) | 403 | 447 | **−51 Wh — into the reserve** |
 
 **The wind-tunnel logic is *not* re-fitted.** The NTNU polar describes the *clean* aero
 shape; excrescence drag is an **additive ΔCD0** (standard aircraft drag bookkeeping), so
@@ -304,11 +307,10 @@ own GPS/antennas/wiring (§5), so most of this drag is *already inside the headl
 Net effect: BASE and HALF still clear the reserve; **FULL digs deeper into it** — which only
 **sharpens** the existing verdict that the heavy-payload crossing is calm-air-only (§11).
 
-*Could CFD (OpenFOAM) pin ΔCD0 more exactly?* Yes, and reproducing the NTNU polar in
-OpenFOAM would be a nice completeness check — but it is a substantial separate effort with
-its own validation burden, and it would not move a conclusion that is already bounded by the
-real-flight anchor. The component buildup is the right-sized tool here; CFD is an optional
-follow-up, not a prerequisite.
+*Could CFD (OpenFOAM) back up the drag?* It does — see **§4c**, where an independent 3-D RANS
+on the real scan reproduces the wind-tunnel `CD0` to under 1 %. It confirms the zero-lift drag
+rather than the excrescence `ΔCD0`, which is exactly the part the component buildup already
+right-sizes against the real-flight anchor; the two are complementary.
 
 ### 4b. "But it ignores air temperature/density!" — density-altitude
 
@@ -345,20 +347,32 @@ The oracle and Gazebo are the first two models; here is a **third, fully indepen
 one. [`cfd/`](cfd/) is a runnable OpenFOAM (v2612) case: a steady incompressible RANS
 (k-ω SST `simpleFoam`) around the **real 3-D scan** of the airframe
 ([`assets/x8_airframe.obj`](assets/x8_airframe.obj)), half-model with a symmetry plane,
-~0.8 M cells, swept over angle of attack at the cruise Reynolds number (≈ 3.3×10⁵).
+at the cruise Reynolds number (≈ 3.3×10⁵). Two meshes were needed, and the reason is
+itself part of the story (below).
 
 ![OpenFOAM RANS: CD0 matches the wind tunnel to <1%; lift curve physical; induced drag under-resolved](plots/cfd_openfoam.png)
 
 - **The zero-lift drag lands on the nose: `CD0 = 0.0235` vs the wind tunnel's `0.0236`
   (−0.3 %).** An independent 3-D RANS reproducing the single most important drag number
-  to under a percent is a real corroboration, not a coincidence.
-- The **lift-curve slope** comes out `CLα ≈ 3.9 /rad` — below the thin-wing `~4.7 /rad`,
+  to under a percent is a real corroboration, not a coincidence. (`CD0` is read at `α=0`,
+  where there is no lift and so no leading-edge-suction artifact; it converges fast on the
+  0.8 M-cell mesh.)
+- The **lift-curve slope** comes out `CLα ≈ 3.82 /rad` — below the thin-wing `~4.7 /rad`,
   exactly as a thick, blunt foam section should.
-- **Honesty about what it *doesn't* nail:** a *steady* RANS at this mesh density on
-  *scanned foam* geometry does not resolve the trailing/tip-vortex system, so leading-edge
-  suction dominates and `CD` falls (even goes slightly negative) with `CL` — a classic
-  coarse-mesh induced-drag artifact. So **no Oswald `e` is fit from CFD**; `e = 0.61` stays
-  anchored to the wind tunnel, where it belongs.
+- **The induced-drag honesty — and why it took a second mesh.** The first 0.8 M-cell mesh
+  had leading-edge cells (~6.25 mm) *coarser than the scanned foam's LE radius* (~2–5 mm),
+  so it saw a sharp edge, over-predicted LE suction, and `CD` *fell with CL and even went
+  slightly negative at α=6°* — a pure mesh artifact. A rebuilt **13.7 M-cell mesh** (LE
+  resolved to 1.56 mm, with tip- and wake-refinement boxes to carry the trailing vortex)
+  fixes the sign: the converged `α=6°` solve gives a **physical `CD = 0.0325` at `CL = 0.42`**
+  (≈ 8.6 h wall-clock). That cruise-`CL` drag sits **~17 % *below* the study's own polar**
+  (`0.0393` at the same `CL`), so the wind-tunnel polar is, if anything, *conservative* at
+  cruise. But even at 13.7 M cells the drag-rise implies `e ≈ 1.06` — **above 1, i.e. below
+  the elliptical-wing minimum** — so the RANS still under-predicts the trailing-vortex drag
+  on this scanned geometry. **No Oswald `e` is fit from CFD; `e = 0.61` stays anchored to the
+  wind tunnel, where it belongs.** A fully converged multi-angle polar on the 13.7 M mesh
+  (≈ 8.6 h per angle) is tracked as [issue&nbsp;#3](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/3);
+  it would sharpen the curve but, for the reason just given, cannot be expected to pin `e`.
 
 The induced-drag factor instead gets a **first-principles bound** from
 [`cfd_crosscheck.py`](cfd_crosscheck.py) (a dependency-free drag buildup: turbulent skin
@@ -667,7 +681,7 @@ directions split.** Two things to read correctly:
   genuinely uncertain** (§3).
 - **Thermals net ~0 but add variance** (§9); a full gust/sea-state Monte-Carlo is not run.
 - **External-hardware drag and density-altitude are modelled, not ignored** (§4a / §4b):
-  the dirty-airframe ΔCD0 (+24 % CD0, upper bound) and the realistic Straits density band
+  the dirty-airframe ΔCD0 (+23 % CD0, upper bound) and the realistic Straits density band
   are bounded sensitivities that *sharpen* the verdict (FULL into reserve) rather than
   overturn it.
 - **CFD cross-check (§4c):** an OpenFOAM RANS on the real scan reproduces `CD0` to −0.3 %

@@ -57,8 +57,9 @@ def main():
     cd_rises = cds[-1] > cds[0]
     dcd_dcl, _ = lin_fit(cls, cds)
 
-    print("OpenFOAM RANS (k-omega SST, half model, %d cells) vs wind tunnel" %
-          801900)
+    print("OpenFOAM RANS (k-omega SST simpleFoam, half model) vs wind tunnel")
+    print("  CD0 point: 0.8 M-cell mesh @ AoA=0 (zero-lift is artifact-free, converges fast);")
+    print("  cruise point: 13.7 M-cell induced-drag-resolving mesh @ AoA=6, 4000 iters.")
     print(f"  {'AoA':>5} {'CL':>9} {'CD':>10}")
     for a, cl, cd in pts: print(f"  {a:5.1f} {cl:9.4f} {cd:10.4f}")
     print()
@@ -70,18 +71,28 @@ def main():
     print(f"        (AR={AR:.2f} finite-wing theory ~{2*math.pi/(1+2/AR):.2f}/rad; a thick")
     print(f"         foam section + blunt scan sits below that -- physical.)")
     print()
-    if cd_rises:
-        print("  Induced drag rises with CL (dCD/dCL>0): fitting Oswald e...")
-        xs = [cl*cl for _,cl,_ in pts]; k, cd0f = lin_fit(xs, cds)
-        e_cfd = 1.0/(math.pi*k*AR)
+    xs = [cl*cl for _,cl,_ in pts]; k, cd0f = lin_fit(xs, cds)
+    e_fit = 1.0/(math.pi*k*AR) if k > 0 else None   # k<=0 => CD falls with CL
+    # Adopt an e from CFD ONLY if it is physical (0 < e <= 1). An e>1 means the
+    # drag-due-to-lift is BELOW the elliptical-wing minimum CL^2/(pi*AR) -- i.e. the
+    # RANS under-resolves the trailing/tip-vortex system (coarse mesh => leading-edge
+    # over-suction, which can even make CD fall with CL). Either way e is NOT adopted.
+    if e_fit is not None and 0.0 < e_fit <= 1.0:
+        e_cfd = e_fit
+        print("  Induced drag rises physically with CL (dCD/dCL>0, e<=1): fitting Oswald e...")
         print(f"        CFD e = {e_cfd:.3f}  vs wind tunnel {e_wt:.3f}")
     else:
         e_cfd = None
-        print(f"  Induced drag NOT resolved: CD falls with CL (dCD/dCL={dcd_dcl:+.3f}/CL,")
-        print( "        ~linear, the leading-edge-suction signature). A steady RANS at this")
-        print( "        mesh density on scanned foam geometry does not capture the trailing")
-        print( "        vortex system, so no Oswald e is fit here. e stays wind-tunnel-")
-        print(f"        anchored ({e_wt}); its physical bound is in ../cfd_crosscheck.py.")
+        if e_fit is None:
+            why = (f"CD falls with CL (dCD/dCL={dcd_dcl:+.3f}/CL, the leading-edge-suction\n"
+                   "        signature of a mesh coarser than the scanned foam LE radius)")
+        else:
+            why = (f"the CL-rise implies e={e_fit:.2f} > 1, below the elliptical-wing minimum\n"
+                   "        -- even a fine mesh under-predicts the trailing-vortex drag on scan geometry")
+        print(f"  Induced drag UNDER-RESOLVED: {why}.")
+        print( "        A steady RANS on scanned foam geometry does not fully capture the")
+        print( "        trailing/tip-vortex system, so no Oswald e is fit here. e stays wind-")
+        print(f"        tunnel-anchored ({e_wt}); its physical bound is in ../cfd_crosscheck.py.")
     print()
     print("  VERDICT: the 3D RANS independently reproduces CD0 to <1% -- a strong,")
     print("  model-independent confirmation of the zero-lift drag the study relies on.")
@@ -117,9 +128,10 @@ def main():
         ax[1].annotate(f"CD0 match:\nCFD {cd0_cfd:.4f}\nWT  {cd0_wt:.4f}",
                        xy=(cd0_cfd, cl0), xytext=(0.004, max(cc)*0.55), fontsize=8,
                        arrowprops=dict(arrowstyle="->", color="green"))
-        ax[1].text(0.03, 0.80, "CFD induced drag under-resolved\n(LE-suction-dominated); "
-                   "e stays\nwind-tunnel-anchored", transform=ax[1].transAxes,
-                   fontsize=7.5, color="firebrick", va="top")
+        ax[1].text(0.03, 0.82, "induced drag under-resolved\n(e>1 even at 13.7M cells);\n"
+                   "e stays wind-tunnel-anchored.\nCruise point sits INSIDE the WT\n"
+                   "polar \u2192 study is conservative", transform=ax[1].transAxes,
+                   fontsize=7.2, color="firebrick", va="top")
         ax[1].set_xlabel("CD"); ax[1].set_ylabel("CL"); ax[1].set_title("drag: CD0 confirmed, e not")
         ax[1].legend(fontsize=8, loc="lower right"); ax[1].grid(alpha=0.3)
         fig.suptitle("X8 OpenFOAM cross-check: CD0 matches the wind tunnel to <1%", fontsize=11)

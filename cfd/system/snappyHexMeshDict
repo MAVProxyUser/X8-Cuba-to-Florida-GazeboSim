@@ -1,5 +1,17 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  snappyHexMesh around the X8 scan (half model). Castellate + snap + 3 layers.
+  snappyHexMesh around the X8 scan (half model).
+
+  Induced-drag-resolving mesh. The scanned foam leading edge has a radius of only
+  ~2-5 mm (see cfd/README.md); the earlier level-5 surface (6.25 mm cells) was
+  COARSER than the LE radius, so the mesh saw a sharp edge and produced inviscid
+  over-suction -> spurious thrust (CD fell with AoA, went negative at 6 deg).
+
+  Here the leading edge and the whole surface are resolved to ~1.56 mm (level 7)
+  in a thin shell via DISTANCE-mode refinement on the surface itself (this also
+  lifts the surface cells to level 7, since the wall is at distance 0), a tipBox
+  resolves the wing-tip vortex as it rolls up, and a long wakeBox carries the
+  trailing vortex system downstream so its downwash tilts the force vector into
+  real induced drag.  Castellate + snap + 6 layers.
 \*---------------------------------------------------------------------------*/
 FoamFile { version 2.0; format ascii; class dictionary; object snappyHexMeshDict; }
 
@@ -10,41 +22,44 @@ addLayers       true;
 geometry
 {
     x8.stl { type triSurfaceMesh; name x8; }
-    nearBox                        // tight box hugging the airframe
+    tipBox                         // wing-tip vortex roll-up + its near wake
     {
         type searchableBox;
-        min (-0.65 -1.20 -0.30);
-        max ( 0.75  0.05  0.30);
+        min (-0.55 -1.15 -0.18);
+        max ( 2.50 -0.80  0.22);
     }
-    wakeBox                        // near wake
+    wakeBox                        // trailing vortex sheet / downwash field
     {
         type searchableBox;
-        min (-0.8 -1.35 -0.45);
-        max ( 3.2  0.05  0.45);
+        min (-0.60 -1.20 -0.35);
+        max ( 5.00  0.05  0.40);
     }
 }
 
 castellatedMeshControls
 {
-    maxLocalCells       2000000;
-    maxGlobalCells      6000000;
+    maxLocalCells       4000000;
+    maxGlobalCells      16000000;
     minRefinementCells  10;
     nCellsBetweenLevels 3;
     maxLoadUnbalance    0.10;
-    resolveFeatureAngle 30;
+    resolveFeatureAngle 25;
     allowFreeStandingZoneFaces true;
 
-    features ( { file "x8.eMesh"; level 5; } );
+    features ( { file "x8.eMesh"; level 7; } );
 
     refinementSurfaces
     {
-        x8 { level (5 5); patchInfo { type wall; } }
+        x8 { level (6 6); patchInfo { type wall; } }
     }
 
     refinementRegions
     {
-        nearBox { mode inside; levels ((1e15 4)); }
-        wakeBox { mode inside; levels ((1e15 2)); }
+        // distance to the airframe surface: a ~1.5 mm shell at the wall (incl. the
+        // rounded LE), coarsening outward. Band at distance 0 lifts surface cells to 7.
+        x8      { mode distance; levels ((0.015 7) (0.060 6) (0.250 5)); }
+        tipBox  { mode inside;   levels ((1e15 5)); }
+        wakeBox { mode inside;   levels ((1e15 4)); }
     }
 
     locationInMesh (-3.37 -2.53 1.89);   // interior, off any cell face/processor split
@@ -65,10 +80,10 @@ snapControls
 addLayersControls
 {
     relativeSizes       true;
-    layers { x8 { nSurfaceLayers 5; } }
+    layers { x8 { nSurfaceLayers 6; } }
     expansionRatio      1.2;
     finalLayerThickness 0.5;
-    minThickness        0.05;
+    minThickness        0.03;
     nGrow               0;
     featureAngle        70;
     slipFeatureAngle    30;

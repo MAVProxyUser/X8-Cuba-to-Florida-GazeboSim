@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 "Dirty-airframe" parasitic-drag buildup for the externally-mounted hardware on a
-real crossing X8 -- a dorsal GNSS/datalink radome, two GNSS puck antennas, a
-clear GNSS dome, the black antenna cradle, a side service/arming port, and the
-draped coax cabling over the port shoulder (see the reference photo and
+real crossing X8 -- the dorsal BRS recovery parachute pod, a GPS puck, a side
+service port, an antenna whip and the four parachute-shroud anchors (the
+hand-corrected layout in viewer/components_edited.json, rendered in
 plots/x8_model_dirty.png).  This answers the standing objection that the sim
 "assumes a clean airframe".
 
@@ -11,10 +11,12 @@ METHOD -- flat-plate-equivalent drag-area buildup (Hoerner, "Fluid-Dynamic Drag"
   Each protrusion adds an equivalent drag area  f_i = CD_i * A_i  (m^2).
   The extra zero-lift drag coefficient referenced to the wing is
       dCD0 = sum(f_i) / S_ref ,   S_ref = 0.75 m^2  (X8 wing area).
-  Frontal areas A_i are scaled off the reference photo against the ~2.1 m span
-  and the ~0.10 m-wide centre pod; CD_i are textbook values for the shape
-  (dome ~0.4, surface fairing ~0.45, short cylinder ~0.8, crossflow wire ~1.1).
-  A separate roughness/seam term covers the shrink-wrap covering excrescence.
+  Frontal areas A_i are computed from each item's geometry in
+  component_model (the single source = viewer/components_edited.json): a box
+  honours its yaw, a cylinder its axis (axial -> circular face, spanwise ->
+  crossflow). CD_i are textbook values for the shape (faired pod/disc ~0.42-0.45,
+  short cap ~0.55, crossflow whip/stud ~0.6-1.0). A separate roughness/seam term
+  covers the covering excrescence.
 
 WHERE THIS DRAG ALREADY LIVES -- important, read before quoting the number:
   The headline crossing energies are anchored by eta=0.48, back-fit to the REAL
@@ -31,6 +33,7 @@ Run: python3 excrescence_drag.py        (writes logs/excrescence.csv)
 """
 import os, csv, math
 import cross_sim as cs                      # single source of truth for S/AR/rho/eta
+import component_model as cm                # single source for the hardware layout
 
 S, RHO, G = cs.S, cs.RHO, cs.G
 AR, E_POLAR = cs.AR, cs.E_DEF               # 5.88, 0.61 (wind-tunnel fit; UNCHANGED by excrescence)
@@ -41,21 +44,43 @@ RES_WH      = PACK_WH*cs.RESERVE            # 20% reserve floor (Wh)
 HERE        = os.path.dirname(os.path.abspath(__file__))
 
 # ---- component drag-area buildup -------------------------------------------
-# name, count, frontal area each (m^2), CD, note
-# Inventoried from the reference photo of the real orange crossing X8: a dorsal
-# BRS parachute pod on the spine, the nav/comms suite around it, a side service
-# port and draped coax. (A stowed BRS pod is a faired dorsal teardrop of the
-# same size class as a datalink radome, so its parasite drag is the same.)
-COMPONENTS = [
-    ("BRS parachute pod",         1, 0.0026,  0.45, "white teardrop pod ~110x60mm on the spine (stowed recovery chute)"),
-    ("GNSS puck antenna",         2, 0.0011,  0.42, "faired disc d~56mm, ~15mm proud (dual = GNSS heading/RTK)"),
-    ("GNSS dome (clear)",         1, 0.0005,  0.42, "small dome d~26mm on the spine"),
-    ("antenna mount / cradle",    1, 0.0009,  0.45, "black moulded saddle fore+aft of the pod"),
-    ("side service/arming port",  1, 0.0005,  0.55, "round knurled cap d~45mm, ~12mm proud, on the pod side"),
-    ("draped coax cabling",       1, 0.0007,  1.05, "antenna coax over the port shoulder; crossflow ~150mm eff."),
-]
+# Built from component_model (viewer/components_edited.json) so the drag model,
+# the Gazebo SDF and the figure all inventory the SAME hardware -- edit the
+# layout in the viewer and this follows. Frontal areas are computed from each
+# item's geometry; CD is a textbook value per shape.
+CD = {                        # drag coefficient by shape (Hoerner)
+    "parachute": 0.45,        # faired dorsal pod (teardrop), surface protrusion
+    "gps_puck":  0.42,        # faired low disc, crossflow on the curved side
+    "button":    0.55,        # small knurled service-port cap
+    "antenna_r": 1.00,        # thin cylinder in crossflow (whip)
+}
+def _cd(name):
+    if name.startswith("anchor"): return 0.60   # small shroud-anchor stud, crossflow
+    return CD.get(name, 0.50)
+
+def _build_components():
+    """(name, count, frontal_A m^2, CD, note) rows from the single source. The
+    four identical shroud anchors are aggregated into one count-4 row."""
+    comps = cm.load()
+    anchors = [c for c in comps if c["name"].startswith("anchor")]
+    rows = []
+    for c in comps:
+        if c["name"].startswith("anchor"):
+            continue
+        if c["kind"] == "box":
+            dims = "x".join(f"{s*1000:.0f}" for s in c["size"]) + "mm pod (90deg)"
+        else:
+            dims = f"d~{2*c['radius']*1000:.0f}mm x {c['length']*1000:.0f}mm"
+        rows.append((c["label"], 1, round(cm.frontal_area(c), 6), _cd(c["name"]), dims))
+    if anchors:
+        a = anchors[0]
+        rows.append(("parachute shroud anchors", len(anchors), round(cm.frontal_area(a), 6),
+                     _cd(a["name"]), f"small studs d~{2*a['radius']*1000:.0f}mm around the pod"))
+    return rows
+
+COMPONENTS = _build_components()
 # direct drag-area terms (not a simple frontal-area body)
-ROUGHNESS_F = 0.0006   # m^2: covering seams, antenna-mount steps, misc excrescence
+ROUGHNESS_F = 0.0006   # m^2: covering seams, mount steps, misc excrescence
 
 def buildup():
     rows=[]; f_total=0.0
@@ -177,9 +202,10 @@ def main():
                         o["E_clean_wh"],o["E_dirty_wh"],o["dE_pct"],o["rem_dirty_wh"],
                         o["above_reserve_wh"],o["above_reserve_pct_usable"]])
     print(f"\nwrote {bp}")
+    de_typ = sum(o["dE_pct"] for o in out)/len(out)
     print("\nSUMMARY: external hardware adds ~+{:.0f}% CD0 (dirty L/Dmax {:.1f} vs clean {:.1f}),"
           .format(dcd0/CD0_CLEAN*100, ld_max(CD0_DIRTY), ld_max(CD0_CLEAN)))
-    print("  ~+9% cruise energy as an upper bound. BASE/HALF still clear the 20% reserve;")
+    print(f"  ~+{de_typ:.0f}% cruise energy as an upper bound. BASE/HALF still clear the 20% reserve;")
     print("  FULL (1.5 kg) digs deeper into it -- which only SHARPENS the existing verdict")
     print("  that the heavy-payload crossing is calm-air-only.  And eta(real) already")
     print("  carries most of this drag, so the true penalty is smaller than shown.")

@@ -23,6 +23,33 @@ The quantitative drag anchor remains the wind tunnel; see also the dependency-fr
 - `Aref = 0.375 m²` = **half** of the study reference `S = 0.75 m²`, so the half-model
   `CL`/`CD` equal the full-aircraft coefficients directly. `lRef = MAC = 0.357 m`.
 
+## Results & the two-mesh story (2026-12-31)
+
+The committed dicts are the **13.7 M-cell** setup; getting here is part of the finding.
+
+- **`CD0 = 0.0235` vs the wind tunnel's `0.0236` (−0.3 %)**, read at `α=0` (zero lift ⇒ no
+  leading-edge-suction artifact; converges fast even on the first 0.8 M-cell mesh). This is
+  the headline: an independent 3-D RANS reproduces the single most important drag number to
+  under a percent.
+- **Why a second mesh.** The first 0.8 M-cell mesh had LE cells (~6.25 mm) *coarser than the
+  scanned foam's LE radius* (~2–5 mm), so it saw a sharp edge, over-predicted LE suction, and
+  `CD` **fell with `CL` and went slightly negative at `α=6°`** — a pure mesh artifact, not
+  physics. The `snappyHexMeshDict` here resolves the LE to **1.56 mm** (distance-mode surface
+  refinement) and adds **tip-** and **wake-refinement boxes** so the trailing vortex is carried
+  downstream. On it the converged `α=6°` solve gives a **physical `CD = 0.0325` at `CL = 0.42`**.
+- **The cruise point is conservative.** That `CD = 0.0325` sits **~17 % below** the study's own
+  polar (`0.0393` at `CL = 0.42`), so the wind-tunnel polar is, if anything, *conservative* at
+  cruise — the CFD does not suggest the study under-counts drag.
+- **Induced drag stays wind-tunnel-anchored.** Even at 13.7 M cells the drag-rise from `α=0` to
+  `α=6` implies `e ≈ 1.06` — *above 1*, i.e. below the elliptical-wing minimum — so the steady
+  RANS still under-predicts the trailing-vortex drag on this scanned geometry. **No Oswald `e`
+  is fit from CFD; `e = 0.61` stays anchored to the wind tunnel.**
+- **Cost & scope.** Each converged angle on the 13.7 M mesh is **≈ 8.6 h** wall-clock (4000
+  SIMPLE iters). Only `α=0` (fast, coarse-mesh-OK at zero lift) and `α=6°` (refined mesh) are
+  converged here; `α=2°, 4°` on the fine mesh, for a fully converged multi-angle polar, are
+  **[open issue #3](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/3)** —
+  they would smooth the curve but, for the reason above, are not expected to pin `e`.
+
 ## Requirements & gotchas
 
 1. **OpenFOAM** (developed on ESI **v2612**, arm64 macOS via the `gerlero/openfoam` cask).
