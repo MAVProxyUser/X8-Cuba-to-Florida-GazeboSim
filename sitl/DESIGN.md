@@ -143,7 +143,35 @@ bypasses the alarm check, so it is not a flight blocker. M3 options: force-arm
 (as the quad bridge does), or pre-seed the flashfs so AirframeType loads before
 `bootFrameType` is captured.
 
-### M2 — X8 elevon SDF: **spec ready**
+### M2 — X8 elevon SDF: **SDF structure DONE (2026-12-31); dynamic sign-check pending**
+
+Implemented in `x8_build.py` as an **opt-in flag** so the default idealized-torque
+path (and every committed study flight) is untouched:
+- `world_sdf(elevons=True)` / CLI `--elevons` injects two light control-surface
+  links (`left_elevon`/`right_elevon`) hinged spanwise to `base_link` via
+  `servo_0`/`servo_1` revolute joints (±0.53 rad), each with a
+  `JointPositionController` (sub_topic `servo_0`/`servo_1`, p_gain 10), and sets
+  `AdvancedLiftDrag` `<num_ctrl_surfaces>2</num_ctrl_surfaces>` with two
+  `<control_surface>` blocks.
+- Elevon derivatives live in one `ELEVON` dict (seed values from gz-sim8's own
+  `advanced_lift_drag_system.sdf` elevon pair). Pitch COMMON (same CL/Cem), roll
+  DIFFERENTIAL (`servo_1` negates CY/Cell/Cen).
+- **Verified:** `gz sdf -k` → `Valid.` for BOTH `--elevons` (2 joints, 2 control
+  surfaces, 2 controllers) and the default (num_ctrl_surfaces=0, no servos). The
+  default output is functionally identical to before, so committed flights
+  reproduce.
+
+**STILL OPEN before M3 — dynamic sign/authority check.** `gz sdf -k` proves syntax
+only. Must confirm in a running sim that a SYMMETRIC servo_0+servo_1 step produces a
+PITCH response (and the right sign) and a DIFFERENTIAL step produces a ROLL response
+— the AdvancedLiftDrag `<direction>`/`<index>` vs joint-angle-sign convention is
+exactly the "looks right but is wrong" trap. Also: the seed magnitudes are area-
+scaled to the example model and are likely too weak for X8 trim — **M4 calibrates
+magnitude against the oracle cruise trim.** Do NOT build the bridge mapping (M3) on
+unverified control signs.
+
+#### Original spec (kept for reference)
+
 
 The X8 model today has **no modeled elevons** — attitude is an idealized
 body-torque `EntityWrench` from the throwaway pilot (x8_build.py:205). The
