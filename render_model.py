@@ -33,63 +33,96 @@ AIRFRAME=os.path.join(HERE,"assets","x8_airframe.obj")
 OSCAD=shutil.which("openscad") or "/opt/homebrew/bin/openscad"
 
 ORANGE="[0.90,0.38,0.12]"
-# hardware primitives placed on the real pod top deck (metres; +X nose, +Y span, +Z up)
-HARDWARE_SCAD = """
-// ---- external hardware, inventoried from the reference photo (drag-accounted) ----
-// frame: +X nose, +Y starboard, +Z up (scan_to_model orientation).  Placed on the
-// MEASURED pod deck: crest z~+0.030 near x=+0.20, body half-width ~0.13 to x~+0.06,
-// nose tip ~+0.45.  The cluster sits on the forward deck hump just aft of the nose
-// dome; the port (-Y) side faces the hero camera.
-zt=0.030;                                    // measured deck-top height over the cluster
 
-module cable(pts, rr=0.0028){                // smooth black coax tube through points
-  for(i=[0:len(pts)-2]) hull(){
-    translate(pts[i])   sphere(r=rr,$fn=12);
-    translate(pts[i+1]) sphere(r=rr,$fn=12); }
-}
+# ---------------------------------------------------------------------------
+# External hardware, placed against the airframe's OWN panel lines, not guessed.
+# The scan captures a RAISED CANOPY HATCH (dorsal lid) whose outline we measured
+# from the mesh surface residual: a central raised band |y|<=0.060 running
+# x=-0.05 (aft edge) .. +0.23 (fwd edge), with side grooves and a cross-seam at
+# x=+0.14.  The GNSS/comms cluster sits ON the forward half of that hatch, in the
+# photo order front->back: black antenna cradle, white radome, black aft mount.
+# The GNSS pucks sit OUTSIDE the hatch on the lower port deck.  Every item is
+# SNAPPED to the real deck surface z(x,y) sampled from the mesh (deck_z below),
+# so nothing floats and nothing buries into the foam.
+# ---------------------------------------------------------------------------
+HATCH = dict(x_fwd=0.23, x_aft=-0.05, half_w=0.060, seam=0.14)
 
-// GNSS / datalink radome: white glossy teardrop on the deck hump, fat end forward
-color([0.93,0.93,0.95]) hull(){
-  translate([0.195,0,zt+0.004]) scale([1,1,0.80]) sphere(r=0.027,$fn=36);
-  translate([0.110,0,zt+0.002]) scale([1,1,0.62]) sphere(r=0.016,$fn=28);
-}
-// clear GNSS dome atop the radome, forward
-color([0.60,0.66,0.72]) translate([0.205,0,zt+0.026]) sphere(r=0.012,$fn=24);
+def _surf_sampler(V):
+    """Return deck_z(x,y): top surface height of the mesh near (x,y)."""
+    import numpy as np
+    def deck_z(x, y, tol=0.010):
+        for t in (tol, tol*2, tol*4):
+            m=(np.abs(V[:,0]-x)<t)&(np.abs(V[:,1]-y)<t)
+            if m.sum()>=2: return float(V[m,2].max())
+        return 0.0
+    return deck_z
 
-// black moulded cradle: curved saddle alongside the radome + a feed-through aft
-color([0.07,0.07,0.08]){
-  for(i=[0:5]) hull(){
-    translate([0.225-0.022*i,     -0.028-0.004*sin(i*36), zt+0.012-0.001*i])     sphere(r=0.006,$fn=12);
-    translate([0.225-0.022*(i+1), -0.028-0.004*sin((i+1)*36), zt+0.012-0.001*(i+1)]) sphere(r=0.006,$fn=12);
-  }
-  translate([0.055,0,zt-0.004]) scale([1.3,1.0,0.6]) sphere(r=0.022,$fn=28);  // aft feed-through
-}
+def build_hardware(V):
+    """SCAD for the external hardware, surface-snapped and panel-referenced."""
+    z=_surf_sampler(V)
+    S=["// ---- external hardware, panel-referenced + surface-snapped (drag-accounted) ----",
+       "// +X nose, +Y starboard, +Z up.  Cluster sits on the forward canopy hatch;",
+       "// order fwd->aft: black cradle, white radome, black mount.  Pucks off the hatch.",
+       "module cable(pts, rr=0.0028){ for(i=[0:len(pts)-2]) hull(){",
+       "  translate(pts[i]) sphere(r=rr,$fn=12); translate(pts[i+1]) sphere(r=rr,$fn=12);} }",
+       "module puck(x,y,zz){ color([0.05,0.05,0.06]){",
+       "  translate([x,y,zz-0.004]) cylinder(h=0.011,r=0.026,$fn=40);",
+       "  translate([x,y,zz+0.007]) cylinder(h=0.004,r=0.006,$fn=16);} }"]
 
-// two GNSS puck antennas on the deck, flanking the radome (dual = GNSS heading/RTK)
-color([0.05,0.05,0.06]) for(p=[[0.115,-0.070],[0.080,0.062]]){
-  translate([p[0],p[1],zt-0.008]) cylinder(h=0.010,r=0.027,$fn=40);
-  translate([p[0],p[1],zt+0.002]) cylinder(h=0.004,r=0.006,$fn=16);   // centre nub
-}
+    # fore-aft stations on the hatch centreline (fwd -> aft)
+    x_cradle, x_rad_f, x_rad_a, x_mount = 0.195, 0.150, 0.050, 0.005
+    zc=lambda x: z(x,0.0)
+    # 1) black antenna cradle: curved moulded saddle at the FORWARD edge of the hatch
+    S.append("color([0.07,0.07,0.08]){")
+    N=6
+    for i in range(N):
+        a=i/(N-1); b=(i+1)/(N-1) if i+1<N else a
+        xa=x_cradle-0.045*a; xb=x_cradle-0.045*b
+        ya=-0.030+0.010*np.sin(a*np.pi); yb=-0.030+0.010*np.sin(b*np.pi)
+        za=zc(xa)+0.016-0.004*a; zb=zc(xb)+0.016-0.004*b
+        if i+1<N:
+            S.append(f"  hull(){{translate([{xa:.4f},{ya:.4f},{za:.4f}])sphere(r=0.006,$fn=12);"
+                     f"translate([{xb:.4f},{yb:.4f},{zb:.4f}])sphere(r=0.006,$fn=12);}}")
+    S.append(f"  translate([{x_cradle-0.012:.4f},-0.018,{zc(x_cradle):.4f}+0.004]) "
+             f"scale([1.1,1.0,0.55]) sphere(r=0.014,$fn=24);}}")
+    # 2) white radome: glossy teardrop, fat end FORWARD, tapering aft (centre of cluster)
+    S.append("color([0.93,0.93,0.95]) hull(){")
+    S.append(f"  translate([{x_rad_f:.4f},0,{zc(x_rad_f):.4f}+0.006]) scale([1,1,0.80]) sphere(r=0.026,$fn=36);")
+    S.append(f"  translate([{x_rad_a:.4f},0,{zc(x_rad_a):.4f}+0.003]) scale([1,1,0.60]) sphere(r=0.014,$fn=28);}}")
+    # clear GNSS dome atop the radome
+    S.append(f"color([0.60,0.66,0.72]) translate([{x_rad_f-0.01:.4f},0,{zc(x_rad_f-0.01):.4f}+0.030]) sphere(r=0.011,$fn=24);")
+    # 3) black aft mount/connector block where the coax plugs in (AFT of the radome)
+    S.append(f"color([0.08,0.08,0.09]) translate([{x_mount:.4f},-0.006,{zc(x_mount):.4f}+0.003]) "
+             f"scale([1.25,1.0,0.7]) sphere(r=0.020,$fn=28);")
 
-// side service / arming port: round knurled cap on the PORT (-Y) pod side, forward
-translate([0.265,-0.106,-0.004]) rotate([90,0,0]){
-  color([0.09,0.09,0.10]) cylinder(h=0.012,r=0.026,$fn=44);
-  color([0.55,0.07,0.07]) translate([0,0,0.012]) cylinder(h=0.0015,r=0.016,$fn=36);  // red face
-}
+    # 4) two GNSS pucks -- OUTSIDE the hatch, on the lower port deck (fore/aft baseline)
+    pucks=[(0.165,-0.095),(0.055,-0.095)]
+    for (px,py) in pucks:
+        S.append(f"puck({px:.4f},{py:.4f},{z(px,py):.4f});")
 
-// draped coax cabling -- the "missing cables": over the port shoulder + down the sides
-color([0.04,0.04,0.05]){
-  cable([[0.20,-0.02,zt],[0.28,-0.06,zt-0.014],[0.35,-0.08,-0.03],[0.40,-0.07,-0.05]]);      // fwd -> over nose
-  cable([[0.07,0.00,zt-0.002],[0.00,-0.04,zt-0.02],[-0.08,-0.09,-0.05],[-0.14,-0.11,-0.08]]); // aft -> wing-root TE
-  cable([[0.12,-0.02,zt],[0.115,-0.070,zt-0.006]]);   // jumper to port puck
-  cable([[0.09, 0.01,zt],[0.080, 0.062,zt-0.006]]);   // jumper to stbd puck
-  cable([[0.19,-0.04,zt-0.004],[0.23,-0.08,-0.004],[0.262,-0.100,-0.004]]); // down-lead to side port
-}
-"""
+    # 5) side service/arming port: knurled cap on the PORT (-Y) pod side, forward+low
+    xs=0.245; ys=-0.112; zs=z(xs,ys)-0.006
+    S.append(f"translate([{xs:.4f},{ys:.4f},{zs:.4f}]) rotate([90,0,0]){{")
+    S.append("  color([0.09,0.09,0.10]) cylinder(h=0.012,r=0.024,$fn=44);")
+    S.append("  color([0.55,0.07,0.07]) translate([0,0,0.012]) cylinder(h=0.0015,r=0.015,$fn=36);}")
 
-def _scad(stl, with_hw):
+    # 6) draped coax cabling (the "missing cables"): mount->aft wing root, radome->nose,
+    #    jumpers to each puck, and a down-lead to the side port
+    zr=zc(x_rad_f); zm=zc(x_mount)
+    S.append("color([0.04,0.04,0.05]){")
+    S.append(f"  cable([[{x_mount:.3f},-0.01,{zm:.3f}+0.01],[-0.06,-0.07,{z(-0.06,-0.07):.3f}+0.01],"
+             f"[-0.14,-0.11,{z(-0.14,-0.11):.3f}+0.01],[-0.20,-0.12,{z(-0.20,-0.12):.3f}+0.01]]);")
+    S.append(f"  cable([[{x_rad_f:.3f},-0.02,{zr:.3f}+0.008],[0.27,-0.06,{z(0.27,-0.06):.3f}+0.006],"
+             f"[0.34,-0.08,{z(0.34,-0.08):.3f}+0.004],[0.40,-0.07,{z(0.40,-0.07):.3f}+0.004]]);")
+    S.append(f"  cable([[0.155,-0.03,{z(0.155,-0.03):.3f}+0.006],[0.165,-0.095,{z(0.165,-0.095):.3f}+0.008]]);")
+    S.append(f"  cable([[0.07,-0.02,{z(0.07,-0.02):.3f}+0.006],[0.055,-0.095,{z(0.055,-0.095):.3f}+0.008]]);")
+    S.append(f"  cable([[0.20,-0.05,{z(0.20,-0.05):.3f}],[0.235,-0.09,{z(0.235,-0.09):.3f}],"
+             f"[{xs:.3f},-0.106,{zs+0.01:.3f}]]);}}")
+    return "\n".join(S)+"\n"
+
+def _scad(stl, with_hw, V=None):
     s=f'color({ORANGE}) import("{stl}");\n'
-    if with_hw: s+=HARDWARE_SCAD
+    if with_hw: s+=build_hardware(V)
     return s
 
 def _render(scad_path, png, cam, size):
@@ -107,7 +140,7 @@ def main():
         m=trimesh.load(AIRFRAME, force='mesh')
         ext=m.bounds[1]-m.bounds[0]; span=ext[1]; chord=ext[0]
         stl=os.path.join(tmp,"x8.stl"); m.export(stl)
-        dirty_scad=os.path.join(tmp,"dirty.scad"); open(dirty_scad,"w").write(_scad(stl,True))
+        dirty_scad=os.path.join(tmp,"dirty.scad"); open(dirty_scad,"w").write(_scad(stl,True,m.vertices))
         clean_scad=os.path.join(tmp,"clean.scad"); open(clean_scad,"w").write(_scad(stl,False))
 
         # export the dirty airframe (scan + hardware) as an OBJ for Gazebo
@@ -116,7 +149,7 @@ def main():
                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
         P={}
-        _render(dirty_scad, P.setdefault("hero",os.path.join(tmp,"hero.png")), "0,0,0,76,0,200,500",(1300,900))
+        _render(dirty_scad, P.setdefault("hero",os.path.join(tmp,"hero.png")), "0,0,0,64,0,206,470",(1300,900))
         _render(clean_scad, P.setdefault("top", os.path.join(tmp,"top.png")),  "0,0,0,0,0,0,500",  (900,760))
         _render(clean_scad, P.setdefault("side",os.path.join(tmp,"side.png")), "0,0,0,90,0,0,500", (1000,460))
         _render(clean_scad, P.setdefault("front",os.path.join(tmp,"front.png")),"0,0,0,90,0,90,500",(1000,420))
