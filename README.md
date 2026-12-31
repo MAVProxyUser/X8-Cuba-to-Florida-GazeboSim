@@ -68,10 +68,22 @@ energy budget — so the study pins the distance down with actual coordinates
 | measurement | km | n.mi | st.mi |
 |---|---|---|---|
 | "90 miles" Key West landmark (statute) | 144.8 | 78 | 90 |
-| nearest Cuban coast — study `LEG_COAST` | 150 | 81 | 93 |
+| **shortest launch — nearest coast → Key West** | **153.1** | **83** | **95** |
+| nearest Cuban coast — study `LEG_COAST` (round) | 150 | 81 | 93 |
 | **90 nautical miles** | **166.7** | **90** | 104 |
 | Key West → Havana (great-circle) | 169.5 | 92 | 105 |
 | Havana — study `LEG_HAVANA` | 170 | 92 | 106 |
+
+**The shortest launch point is *not* Havana.** Havana sits ~45 km *west* of the nearest
+Cuban coast, which is exactly why the Havana leg (170 km) is the **long** end of the
+bracket, not the short one. The shortest realistic crossing runs from the north-central
+Cuban coast near **Playa Jibacoa / Santa Cruz del Norte (23.170°N, 81.830°W)** to the
+**Key West Southernmost Point buoy (24.5465°N, 81.7975°W)** — a great-circle of **153 km**
+(matching the ~153 km in [issue #1](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/1);
+the study's round `LEG_COAST = 150 km` is ~3 km / 2 % under it). Measured from **Sand Key
+Light (24.4536°N, 81.8775°W)** — the southernmost US land here — it drops to ~143 km, i.e.
+essentially the 90-*statute*-mile figure. All of these are `haversine` great-circles in
+[`distances.py`](distances.py), auditable from the coordinates above.
 
 The famous "90 miles" is **90 *statute* miles = 145 km** to the nearest point of Cuba
 (≈ the study's 150 km coast leg); sailors' **"90 *nautical* miles" = 167 km** is
@@ -96,44 +108,50 @@ not LiPo, for anything past the nearest-coast crossing.
 
 This matches the field measurements in [issue #1](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/1):
 the **closest Cuba→Florida crossing measures ~153 km** (≈ the study's 150 km coast leg),
-**90 nautical miles = 166 km** is the right reading (not 90 statute), and reaching the
-Florida *mainland* (e.g. **~304 km to Homestead**) is a different, much harder question —
-answered next.
+**90 nautical miles = 166 km** is the right reading (not 90 statute), and reaching
+**Homestead (~304 km)** or Miami, well up the Florida peninsula, is a different, much
+harder question — answered next.
 
 ## 1b. Which named towns can it reach? (issue #1)
 
 "Closest point in Florida" is one number; *named* destinations are another. From a Cuban
 north-coast launch, the **still-air safe reach** of each configuration (best-range speed,
 keeping the 20 % reserve) lands exactly where an energy-limited flying wing should — the
-**Keys, not the mainland** ([`reachability.py`](reachability.py) →
+**Keys, not Homestead or Miami** ([`reachability.py`](reachability.py) →
 [`logs/reachability.csv`](logs/reachability.csv)):
 
-| configuration | pack (usable Wh) | still-air reach | newly in range |
+| configuration | pack (usable Wh) | still-air reach | named towns in reach |
 |---|---|---|---|
-| **base** — 0 kg payload | 2.2 kg Li-ion (396) | **207 km** | Key West (168), Big Pine Key (203) |
-| **half** — 0.75 kg | 2.2 kg Li-ion (396) | 171 km | Key West (marginal) |
-| **full** — 1.5 kg | 2.2 kg Li-ion (396) | 146 km | — (crosses 150 km only *into the reserve*, §8) |
-| MAX Li-ion pack, no payload | AUW 6.0 kg (817) | 261 km | + Marathon (223) |
-| Si-anode MAX pack, no payload | AUW 6.0 kg (1453) | **465 km** | + the mainland: Homestead, Miami |
+| **base** — 0 kg payload | 2.2 kg Li-ion (396) | **207 km** | Key West (153), Big Pine Key (174), Marathon (187) |
+| **half** — 0.75 kg | 2.2 kg Li-ion (396) | 171 km | Key West (153) |
+| **full** — 1.5 kg | 2.2 kg Li-ion (396) | 146 km | — (crosses 153 km only *into the reserve*, §8) |
+| MAX Li-ion pack, no payload | AUW 6.0 kg (817) | 261 km | + Islamorada (230), Key Largo (255) |
+| Si-anode MAX pack, no payload | AUW 6.0 kg (1453) | **465 km** | + Homestead, Miami |
+
+(Distances are great-circle from the nearest-coast launch point, Playa Jibacoa 23.170°N /
+81.830°W, §1a. From Havana every figure is ~15–35 km longer — e.g. Key West 170 km,
+Homestead 324 km — which is why the nearest coast, not Havana, is the launch to beat.)
 
 ![X8 reachability across the Straits of Florida, OSM basemap with still-air range rings from the Cuban north coast](plots/reachability_map.png)
 
-Named destinations, great-circle from the Cuban north coast:
+Named destinations, great-circle from the nearest-coast launch (Playa Jibacoa, §1a):
 
 | destination | km | n.mi | reachable with a real 2.2 kg Li-ion pack? |
 |---|---|---|---|
-| Key West, FL | 168 | 91 | ✅ base / half |
-| Big Pine Key, FL | 203 | 109 | ✅ base (no payload) |
-| Marathon, FL | 223 | 120 | ⚠️ only a max pack, no payload |
-| Islamorada → Key Largo, FL | 272–298 | 147–161 | ❌ |
-| **Homestead / Florida City, FL** | **323** | **175** | ❌ — Gary's "304 to Homestead"; beyond every Li-ion config |
-| Miami, FL | 370 | 200 | ❌ |
+| Key West, FL | 153 | 83 | ✅ base / half |
+| Big Pine Key, FL | 174 | 94 | ✅ base (no payload) |
+| Marathon, FL | 187 | 101 | ✅ base (no payload) |
+| Islamorada → Key Largo, FL | 230–255 | 124–138 | ⚠️ only a max pack, no payload |
+| **Homestead / Florida City, FL** | **288–290** | **156–157** | ❌ — Gary's "304 to Homestead"; beyond every Li-ion config |
+| Miami, FL | 332 | 180 | ❌ |
 
 **Bottom line:** on a real 2.2 kg Li-ion pack the X8 reaches the **Lower/Middle Keys**
-(Key West, Big Pine, Marathon with a max pack) — the **Florida mainland is out of reach**.
-Homestead would need roughly **twice** the range: a max-size pack *and* next-gen Si-anode
-chemistry (465 km). A 7 m/s headwind roughly **halves** every figure above, so these are
-optimistic ceilings, not promises.
+(Key West, Big Pine, and now **Marathon** on the base config — the gain over the earlier
+table is purely from launching at the *true* nearest coast, 15 km closer than a
+Havana-side launch) — **Homestead and Miami are out of reach**. Homestead would need
+roughly **twice** the range: a max-size pack *and* next-gen Si-anode chemistry (465 km). A
+7 m/s headwind roughly **halves** every figure above, so these are optimistic ceilings,
+not promises.
 
 ## 1c. A public "200-mile" claim — where it lands on these numbers
 
@@ -152,8 +170,9 @@ place on this study's own anchors:
   per Wh rather than extending it; carrying that much airspeed pays only when there is a
   headwind to punch through (§9–§11) — and the oracle already flies faster-than-best-range
   when wind demands it.
-- **"over 200 miles" (≈ 322 km)** — this is the number that bites, and it lands almost
-  exactly on the **Homestead mainland distance (323 km, §1b)**, i.e. ≈ 200 *statute* miles.
+- **"over 200 miles" (≈ 322 km)** — this is the number that bites, and it lands in the
+  **Homestead-to-Miami band** (288–332 km from the nearest coast, §1b; ~324 km to Homestead
+  from Havana), i.e. ≈ 200 *statute* miles up the Florida peninsula.
   On this study's still-air reach table that sits **above a maxed-out, no-payload Li-ion
   build (261 km at the 6 kg structural ceiling)** and is cleared only by the **next-gen
   Si-anode pack (465 km)** — the cell this study flags as allocation-limited, *not* a
@@ -405,6 +424,57 @@ propulsion efficiency**:
 The thread's "with li-ion cells, 150 km should be no problem" is exactly what this
 study finds — see §6 and §10. (The "113 km" is the only *logged* figure on the page;
 the "150 km no problem" is Icarus's own Li-ion extrapolation, consistent with ours.)
+
+### 5a. "Your ~91 W cruise is lower than any published X8 — the glacier study said 100 W, others 170 W"
+
+A fair challenge, and it has a clean answer: **cruise power scales with weight, so you
+have to compare at equal mass.** Minimum-power cruise goes roughly as `W^1.5`; a lighter
+aircraft *must* draw less.
+
+The "glacier study" is **Jouvet et al. 2019** ([*Front. Earth Sci.* 7:206](https://www.frontiersin.org/articles/10.3389/feart.2019.00206/full)) —
+and it flies the **same Skywalker X8 airframe**, so it is a welcome **second, fully
+independent real-world anchor** (we did not use it to set any parameter). Its numbers:
+**AUW ≈ 4.75 kg** (two 4S5P 16 Ah Li-ion ≈ 500 Wh plus a camera, "close to the upper
+limit"), a motor/prop chosen *for climb rate and katabatic wind, not efficiency*, and
+**"≈ 100 W during level flight in calm conditions."**
+
+![Cruise power vs weight: our model brackets the real X8 flights](plots/power_validation.png)
+
+Put the two real flights on our own curve ([`power_validation.py`](power_validation.py)):
+
+| aircraft (same X8) | AUW | real power | our model at that mass |
+|---|---|---|---|
+| **this study, BASE** | 3.66 kg | ~91 W (cruise, 13 m/s) | 74–84 W (floor) |
+| **Jouvet 2019 glacier** | 4.75 kg | **~100 W (cruise)** | **109–124 W** |
+| **Icarus 2014** | 3.8 kg | 129 W (**flight average**) | 78–89 W (cruise floor) |
+
+Three things fall out, every one of them *against* the objection:
+
+- **At the glacier's 4.75 kg our model predicts 109–124 W — *more* than their measured
+  100 W.** So compared like-for-like the model is **mildly conservative, not optimistic.**
+  Our ~91 W is simply the **lighter 3.66 kg** base config; the ~9 W "gap" to the glacier's
+  100 W is the 3.66 kg → 4.75 kg weight difference, nothing else. (Our own HALF config,
+  4.41 kg, sits at ~96–111 W — right next to the glacier aircraft, as it should.)
+- **Back η out of the glacier's own 100 W** through our drag polar and you get a powertrain
+  **η ≈ 0.52–0.60 — above our 0.48.** Our efficiency assumption is on the *conservative*
+  side of an independent measurement, and this is an aircraft whose motor was picked for
+  climb, not cruise efficiency.
+- **~91 W is steady level cruise — the minimum-power condition.** A real mission also
+  climbs to altitude, loiters, maneuvers and holds reserve, so its **flight-average** power
+  is always higher. Icarus's 129 W average at 3.8 kg sits *above* our 78–89 W cruise floor
+  for exactly that reason; so does the glacier study's own ~500 Wh / up-to-3 h ≈ 150–167 W
+  *mission average* vs its ~100 W cruise. Comparing a cruise number to someone else's
+  mission-average number is the apples-to-oranges at the root of the "170 W" figure.
+
+**The "≈ 170 W" other studies** are not a contradiction either — they are *heavier and/or
+faster* configurations (full science payloads at 5.5–6 kg, higher survey airspeeds). Our
+model reaches that band at ~6 kg or at 16–18 m/s cruise (the red zone in the figure); it is
+a different operating point, not the 3.66 kg best-range crossing config. If you have the
+specific efficiency study in mind, share it and we will drop its exact mass/speed point onto
+this same plot.
+
+**Net:** the external X8 data *confirms* the model. η = 0.48 stays — if anything it is
+conservative — and nothing downstream changes.
 
 ## 6. Battery reality: pack-level, not cell-level
 
