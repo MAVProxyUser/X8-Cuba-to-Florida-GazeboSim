@@ -143,6 +143,41 @@ bypasses the alarm check, so it is not a flight blocker. M3 options: force-arm
 (as the quad bridge does), or pre-seed the flashfs so AirframeType loads before
 `bootFrameType` is captured.
 
+### M2 — X8 elevon SDF: **spec ready**
+
+The X8 model today has **no modeled elevons** — attitude is an idealized
+body-torque `EntityWrench` from the throwaway pilot (x8_build.py:205). The
+`AdvancedLiftDrag` plugin already carries `<num_ctrl_surfaces>0</num_ctrl_surfaces>`
+and natively supports control surfaces. Recipe, from the installed official
+example `gz-sim8/.../worlds/advanced_lift_drag_system.sdf` (itself a flying wing
+with an elevon pair):
+
+1. Add two revolute joints **`servo_0`** (left elevon) and **`servo_1`** (right)
+   on `base_link`, each a light control-surface link hinged at the elevon,
+   hinge axis spanwise.
+2. In `AdvancedLiftDrag` set `<num_ctrl_surfaces>2</num_ctrl_surfaces>` and two
+   `<control_surface>` blocks:
+   ```
+   <control_surface><name>servo_0</name><index>0</index><direction>1</direction>
+     <CD_ctrl/><CY_ctrl/><CL_ctrl/><Cell_ctrl/><Cem_ctrl/><Cen_ctrl/>
+   </control_surface>
+   ```
+   An elevon pair is **symmetric**: same `CL_ctrl`/`Cem_ctrl` (pitch common),
+   **opposite** `CY_ctrl`/`Cell_ctrl`/`Cen_ctrl` (roll differential) — exactly
+   servo_0/servo_1 in the example. Use the X8 elevon derivatives from
+   **Reinhardt ICUAS 2022 / krisgry/x8** (elevator `Cm_δe`, aileron `Cl_δa`);
+   the example's values are a reasonable starting pair to calibrate against the
+   oracle.
+3. Add one `JointPositionController` per servo with a command topic; the bridge
+   publishes a deflection angle (rad) to each.
+4. **Bridge mapping:** FC `ActuatorCommand.Channel[0..1]` (the FC's MixerSettings
+   already did the elevon mix) → servo_0/servo_1 deflection; `Channel[2]` →
+   `command/motor_speed` (as now). Retire the `EntityWrench` idealized-torque
+   path — the real FC now flies the surfaces.
+
+This keeps the whole energetics chain physical (lift/drag/thrust/mass/wind) and
+adds the (small) real elevon trim drag the current model waves away.
+
 ## The one rule carried over from NinjaPilot's CLAUDE.md
 
 Every run is judged on THREE logs — the FC DebugLog (what it believed), the
