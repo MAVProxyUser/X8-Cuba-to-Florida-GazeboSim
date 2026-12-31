@@ -717,11 +717,15 @@ uses it, not the sim's.
 
 (Cruise stats skip the first 120 s of launch/climb. **Reserve margin** is Wh left above the
 usable/reserve line — positive is spare, negative is into the 20 % reserve, so FULL's **−7 Wh**
-is the "lands just inside the reserve" result. Peak power is the launch transient. The **sim
-cruise power** is the sim's own leaner e = 0.70 integration — e.g. BASE's 73 W at 12 m/s equals
-the oracle's min-power point for 3.66 kg, §5a; the real-world figures scale up ~12 %.) The
-committed logs reproduce exactly: a fresh headless re-fly of each leg at rtf = 10 retraces the
-same airspeed, thrust and power track (`run_x8.sh <label> <mass> <vtas> 0 110 150000 10`).
+is the "lands just inside the reserve" result. Peak power is a brief launch/climb transient,
+not a cruise load — and it is sample-rate-dependent (the full-rate re-fly below resolves a
+sub-second ~0.8 kW catapult surge that the committed log's ~1 Hz telemetry steps over). The
+**sim cruise power** is the sim's own leaner e = 0.70 integration — e.g. BASE's 73 W at 12 m/s
+equals the oracle's min-power point for 3.66 kg, §5a; the real-world figures scale up ~12 %.)
+The committed logs are faithful simulator output: a fresh headless re-fly of each leg at
+rtf = 10 retraces the **cruise airspeed, thrust and power to ≤ 0.1 %** (BASE: 208.1→208.1 min,
+252.3→252.6 Wh, 72.7→72.7 W cruise), differing only in log density
+(`run_x8.sh <label> <mass> <vtas> 0 110 150000 10`).
 
 ## 9. Weather: winter winds, and the thermal correction
 

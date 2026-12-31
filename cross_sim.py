@@ -11,8 +11,9 @@ Airframe: NTNU/Gryte Skywalker X8 research model.
   S=0.75 m^2, b=2.1 m, AR=5.88, flight-identified CD0=0.0236, Oswald e=0.61
   (wind-tunnel-fit; see below), CLmax~1.0.  Drag polar CD = CD0 + CL^2/(pi e AR).
 
-Battery: LiPo 6S (22.2 V nominal), pack specific energy 170 Wh/kg (realistic
-  high-capacity pack incl. wiring), 20% reserve/unusable -> 80% usable.
+Battery: default LiPo 6S (22.2 V nominal), PACK specific energy 150 Wh/kg (the real
+  X8 pack, Turnigy nano-tech 8400 3S = 152 Wh/kg; see BATT_WHKG below), 20%
+  reserve/unusable -> 80% usable. Li-ion/LiFePO4/Si-anode packs via the CHEM table.
 
 Wind: Straits of Florida winter trade. Mean FROM ~110 deg (ESE) at cruise alt.
   On a ~190 deg (SSW) crossing course that is mostly CROSSWIND (forces a crab)

@@ -115,11 +115,17 @@ numbers are the NTNU/Reinhardt wind-tunnel values (S=0.75, CD0, e), unaffected b
 ```bash
 python3 cross_sim.py            # oracle + battery frontier
 python3 aero_model_check.py     # polar validation
-python3 excrescence_drag.py     # dirty-airframe drag + re-run
-python3 density_altitude.py     # density-altitude sensitivity
+python3 excrescence_drag.py     # dirty-airframe drag + re-run (§4a)
+python3 density_altitude.py     # density-altitude sensitivity (§4b)
+python3 cfd_crosscheck.py       # first-principles drag buildup (§4c)
+python3 dlr_crosscheck.py       # independent DLR/NTNU 2025 flight-ID cross-check (§4e)
+python3 icing_margin.py         # leading-edge-icing rebuttal (§4d)
+python3 power_validation.py     # cruise-power-vs-mass validation (§5a)
 python3 distances.py            # crossing-distance provenance (haversine; nm/sm)
+python3 reachability.py         # which named towns are in range (§1b)
 python3 payload_plan.py         # right-sized max payload
-python3 chemistry.py; python3 seasonal.py; python3 verdict.py
+python3 chemistry.py; python3 seasonal.py; python3 seasonal_monthly.py; python3 verdict.py
+python3 flight_stats.py         # per-flight stats from the Gazebo logs (§8; needs pl_*.csv)
 python3 analysis_plots.py       # README figures
 python3 render_model.py         # X8 model render + OBJ
 # crossing GIFs: see the render helper in make_crossing_video.py (--oracle-energy)
