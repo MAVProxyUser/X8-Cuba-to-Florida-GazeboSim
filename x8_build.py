@@ -195,7 +195,7 @@ def elevon_blocks(enabled):
 def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
               start_pitch_deg=0.0, start_yaw_deg=0.0, rtf=1000.0,
               step=0.0025, world_name="x8_straits", dirty=False, extra_cd0=None,
-              rho=1.225, mesh_visual=None, elevons=False):
+              rho=1.225, mesh_visual=None, elevons=False, sitl=False):
     ixx,iyy,izz,ixz = inertia(mass)
     # Effective zero-lift drag: clean CD0, plus excrescence if the externally
     # mounted hardware is fitted (dirty airframe). extra_cd0 overrides the default.
@@ -219,6 +219,32 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
     </plugin>""" if use_wind else ""
     enable_wind = "<enable_wind>true</enable_wind>" if use_wind else ""
 
+    # SITL sensor suite (real-FC path). Gated so the DEFAULT output is byte-identical
+    # to the committed study: the oracle-calibration Gazebo flights never see any of
+    # this. When sitl=True the model carries the same navsat/magnetometer/air_pressure
+    # sensors the gazebo_bridge injects into the FC (IMU is already present above), plus
+    # the world geodetic origin (Key West, the crossing's north launch point) and the
+    # local magnetic field the bridge derives HomeLocation.Be from. Field is ENU Tesla
+    # for the Straits of Florida (~24.5N: decl ~-6deg, incl ~57deg, |B| ~46uT).
+    sitl_systems = ("""
+  <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+  <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer"/>
+  <plugin filename="gz-sim-air-pressure-system" name="gz::sim::systems::AirPressure"/>""" if sitl else "")
+    sitl_geo = ("""
+  <spherical_coordinates><surface_model>EARTH_WGS84</surface_model>
+    <world_frame_orientation>ENU</world_frame_orientation>
+    <latitude_deg>24.5551</latitude_deg><longitude_deg>-81.7800</longitude_deg>
+    <elevation>0</elevation><heading_deg>0</heading_deg></spherical_coordinates>
+  <magnetic_field>-0.0000026 0.0000249 -0.0000386</magnetic_field>""" if sitl else "")
+    sitl_sensors = ("""
+    <sensor name="navsat" type="navsat"><always_on>1</always_on><update_rate>10</update_rate>
+      <topic>/x8/navsat</topic></sensor>
+    <sensor name="magnetometer" type="magnetometer"><always_on>1</always_on><update_rate>100</update_rate>
+      <topic>/x8/magnetometer</topic></sensor>
+    <sensor name="air_pressure" type="air_pressure"><always_on>1</always_on><update_rate>50</update_rate>
+      <air_pressure><reference_altitude>0</reference_altitude></air_pressure>
+      <topic>/x8/air_pressure</topic></sensor>""" if sitl else "")
+
     return f"""<?xml version="1.0"?>
 <sdf version="1.6">
  <world name="{world_name}">
@@ -230,7 +256,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
   <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
   <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
   <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
-  <plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/>
+  <plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/>{sitl_systems}{sitl_geo}
   {wind_block}
   <gravity>0 0 -9.81</gravity>
   <light type="directional" name="sun"><direction>-0.5 0.1 -0.9</direction>
@@ -253,7 +279,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
     <collision name="c"><geometry><box><size>0.6 2.1 0.08</size></box></geometry></collision>
     {af_visual}{hw_block}
     <sensor name="imu" type="imu"><always_on>1</always_on><update_rate>200</update_rate>
-      <topic>/x8/imu</topic></sensor>
+      <topic>/x8/imu</topic></sensor>{sitl_sensors}
    </link>
 
    <!-- PUSHER prop at the center-body trailing edge (x=-0.32; the swept wingtip
@@ -338,13 +364,19 @@ if __name__ == "__main__":
                          "control surfaces), instead of the default idealized body-torque "
                          "controller. Only for the real-FC crossing; the committed study "
                          "flights use the default.")
+    ap.add_argument("--sitl", action="store_true",
+                    help="SITL path: add the navsat/magnetometer/air_pressure sensors the "
+                         "gazebo_bridge injects into the real flight controller, plus the "
+                         "world geodetic origin and magnetic field. Normally paired with "
+                         "--elevons. The committed study flights do NOT use this; the default "
+                         "output is byte-identical without it.")
     ap.add_argument("--out", default="/dev/stdout")
     a = ap.parse_args()
     w = tuple(float(x) for x in a.wind.split(","))
     sdf = world_sdf(mass=a.mass, wind=w, start_alt=a.alt,
                     start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf,
                     dirty=a.dirty, extra_cd0=a.extra_cd0, rho=a.rho,
-                    mesh_visual=a.mesh_visual, elevons=a.elevons)
+                    mesh_visual=a.mesh_visual, elevons=a.elevons, sitl=a.sitl)
     with open(a.out, "w") as f:
         f.write(sdf)
     d_cd0 = (a.extra_cd0 if a.extra_cd0 is not None else (DCD0_DIRTY if a.dirty else 0.0))
