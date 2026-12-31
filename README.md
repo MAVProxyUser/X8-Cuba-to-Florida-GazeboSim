@@ -493,10 +493,14 @@ reserve intact — and bank the freed weight as payload** ([`payload_plan.py`](p
 Three **full 150 km calm crossings** were flown on the **same 2.2 kg Li-ion pack**
 (495 Wh pack / 396 Wh usable at the honest 225 Wh/kg, 20 % reserve), at three payloads.
 Each GIF is the actual flight; both coastlines, the path, the clock, airspeed, power and
-the draining battery are on-screen. **All three reached Cuba** — and all three are shown
-**both directions**. A *calm* crossing is direction-symmetric (identical energy, time and
-airspeed), so the **Cuba → Key West** run reuses the same flight data with the map flipped;
-the directions only diverge **in wind**, which §10–§11 quantify.
+the draining battery are on-screen. **All three reached Cuba.** These are **three Gazebo
+flights shown as six panels** — each crossing appears both ways. To be explicit: we did
+**not** separately simulate a northbound flight. A *calm* crossing is **direction-symmetric**
+(identical energy, time and airspeed whichever way it is pointed), so the **Cuba → Key West**
+panel is the *same* flight data re-projected on a flipped map — an **exact** equivalence for
+calm air, not a stand-in for a real northbound sim. The directions only genuinely **diverge
+in wind**, and those cases are oracle-computed (§10–§11); a wind-affected Gazebo *launch* is
+beyond the minimal pilot (§12), which is stated there, not hidden.
 
 ### BASE — 0 kg payload, AUW 3.66 kg → **REACHED, 286 Wh, 42 % left**
 | Key West → Cuba (southbound) | Cuba → Key West (northbound) |
@@ -609,7 +613,16 @@ of magnitude both ways — **wind regime moves it far more than compass heading.
 Minimum pack that still crosses the **150 km coast leg**, and the resulting AUW, for **each
 direction** (oracle, wind-tunnel polar **e = 0.61**, η 0.48, 20 % reserve; [`verdict.py`](verdict.py) →
 [`logs/verdict.csv`](logs/verdict.csv)). Calm is identical both ways; **wind is where the
-directions split.**
+directions split.** Two things to read correctly:
+- **Every row is the _zero-payload_ feasibility floor** — the lightest pack that crosses *at
+  all*. So in each row **AUW = 1.46 kg dry (§7) + that pack** (subtract and you get 1.46 kg
+  every time, by construction); **any payload adds on top** and nudges the min pack up. This
+  table answers *"what is the least battery that makes it,"* not *"how much can it haul"* —
+  that is the payload budget in §7 (up to ~1.9 kg).
+- **The calm row is Gazebo-proven (§8); the wind rows are the oracle's exact wind-triangle
+  kinematics**, by design — a wind-affected Gazebo crossing is beyond the minimal pilot
+  (§12), so the wind figures are analytic, not sim output. Nothing here is a flown-in-wind
+  claim.
 
 | Chemistry | Condition | **KW → Cuba (south)** | **Cuba → KW (north)** |
 |---|---|---|---|
