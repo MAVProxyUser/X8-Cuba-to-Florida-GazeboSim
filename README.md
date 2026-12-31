@@ -710,22 +710,28 @@ every silicon row below takes a slightly harder **×0.82 cell→pack derate** (s
 |---|---|---|---|---|---|---|---|
 | LiPo *(ref)* | 150 | 150 | 133 km | 2.80 kg | never | 0.60 kg | off-the-shelf |
 | Li-ion *(ref)* | 225 | 225 | 200 km | 1.15 kg | 2.05 kg | 1.91 kg | off-the-shelf |
-| **NanoGraf 18650** (DIY route) | ~300\* | 246 | 219 km | 1.00 kg | 1.75 kg | 2.00 kg | **defense/B2B** |
+| **NanoGraf M38** (18650) | 270\* | 221 | 197 km | 1.20 kg | 2.10 kg | 1.87 kg | **defense/B2B** |
 | Amprius SiCore (3C pouch) | 346 | 284 | 252 km | 0.80 kg | 1.40 kg | 2.00 kg | commercial |
 | Amprius SiCore 450 | 450 | 369 | 328 km | 0.55 kg | 1.00 kg | 2.00 kg | commercial |
 | Amprius SiMaxx | 500 | 410 | 365 km | 0.50 kg | 0.85 kg | 2.00 kg | allocation-limited |
 | Amprius (CES '26) | 520 | 426 | 379 km | 0.50 kg | 0.80 kg | 2.00 kg | flagship |
 
-<sub>\* NanoGraf publishes **4.0 Ah / 810 Wh/L** for its silicon-graphene 18650; the ~300 Wh/kg
-gravimetric is *derived* (4.0 Ah × 3.6 V ÷ 48 g), not a vendor spec.</sub>
+<sub>\* NanoGraf INR-18650-M38 figures are from its
+[2025 product datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf)
+(hosted by distributor Stortronics): **3.8 Ah, 3.55 V, 777 Wh/L, 270 Wh/kg, 50 g**. **Note the datasheet
+does *not* state a silicon anode** ("INR" is an NMC-cathode designation) — NanoGraf *markets* its 18650
+as a silicon-graphene cell in press ([IEEE Spectrum](https://spectrum.ieee.org/nanograf-lithium-battery-silicon-anode-2653906623)),
+but silicon isn't on the datasheet, and at 270 Wh/kg the pack (221) only *ties* Li-ion. Earlier drafts of
+this study used NanoGraf's press figures (~300 Wh/kg / 810 Wh/L); the datasheet supersedes them.</sub>
 
 ![Silicon-anode landscape on the X8 crossing: still-air range on a 2.0 kg pack, and the smallest pack that crosses calm vs in the ESE trade](plots/si_anode.png)
 
-- **Every silicon cell flips the binding limit at MTOW from *energy* to the airframe's payload
-  rating.** On Li-ion a 6 kg X8 needs a **2.63 kg** pack just for the *energy* to cross, so payload
-  tops out at **1.91 kg** — energy-limited (§7). On any silicon cell a far smaller pack carries that
-  energy, so you hit the X8 Pro's **2.0 kg rated payload** first. Silicon buys *payload headroom*,
-  not just range.
+- **The *real-energy* silicon cells flip the binding limit at MTOW from *energy* to the airframe's
+  payload rating.** On Li-ion a 6 kg X8 needs a **2.63 kg** pack just for the *energy* to cross, so
+  payload tops out at **1.91 kg** — energy-limited (§7). On an Amprius-class silicon cell a far
+  smaller pack carries that energy, so you hit the X8 Pro's **2.0 kg rated payload** first — silicon
+  buys *payload headroom*, not just range. (The one *buyable* "silicon" 18650, NanoGraf's M38, does
+  **not** flip it: at its 221 Wh/kg pack it stays energy-limited at **1.87 kg**, Li-ion-class.)
 - **The frontier is real but not buyable.** Amprius's
   [500 Wh/kg / 1,300 Wh/L cell is third-party-validated](https://www.businesswire.com/news/home/20250722309461/en/)
   and its [520 Wh/kg CES-2026 cell](https://www.ces.tech/ces-innovation-awards/2026/amprius-520-whkg-cell/)
@@ -737,10 +743,13 @@ gravimetric is *derived* (4.0 Ah × 3.6 V ÷ 48 g), not a vendor spec.</sub>
   [SiCore line (silicon-carbon, 346–450 Wh/kg cell)](https://electrek.co/2025/01/14/amprius-unveils-high-power-sicore-cell-for-evs-drones-more/),
   [launched at 450 Wh/kg](https://www.businesswire.com/news/home/20250424560971/en/) and shipping
   to multiple drone customers from a U.S. pilot line — a commercial order, not a hobby-shop part.
-  NanoGraf's [silicon-graphene 18650 (4.0 Ah, 810 Wh/L)](https://electrek.co/2022/10/20/nanograf-battery/)
-  is a *genuine* finished Si-anode cell at ~300 Wh/kg (**~246 at pack**), but it ships
+  NanoGraf's 18650 (M38) is a finished cell NanoGraf *markets* as silicon-graphene, but its
+  [2025 datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf)
+  lists only **270 Wh/kg / 777 Wh/L** (and doesn't state the anode at all) — **~221 at pack, which just
+  *ties* Li-ion**, no silicon step-up. It ships mainly
   [defense/B2B](https://www.graphene-info.com/nanograf-begins-production-scale-provide-military-better-batteries)
-  (the M38, for military tactical radios) — not through any retail distributor.
+  (military tactical radios); its datasheet is carried by a distributor (Stortronics), but hobby-quantity
+  retail is unconfirmed.
 
 **Who is Amprius's competition?** The split that matters is **cell-makers vs material-makers**:
 
@@ -751,26 +760,32 @@ gravimetric is *derived* (4.0 Ah × 3.6 V ÷ 48 g), not a vendor spec.</sub>
 | **Enovix** | [3D 100 %-silicon architecture](https://www.sec.gov/Archives/edgar/data/1828318/000182831825000057/envx-20241229.htm) | finished **cells** | Amprius's primary named rival; smartphone-first form factors |
 | **Sila** | Si-composite anode **material** | anode **powder** | [Mercedes G-Class design win](https://electrek.co/2023/04/04/mercedes-electric-g-wagon-will-feature-range-boosting-ev-battery/); sells powder, not cells |
 | **Group14** | Si-carbon SCC55 **material** | anode **powder** | [supplies Amprius its SCC55](https://theevreport.com/group14-amprius-silicon-anode-supply-agreement) — a supplier to a rival |
-| **NanoGraf** | Si-graphene 18650 | finished **cells** | a *genuine* Si-anode cell, but [defense/B2B](https://www.graphene-info.com/nanograf-begins-production-scale-provide-military-better-batteries) (M38 mil radios) — not retail |
+| **NanoGraf** | Si-graphene (*marketed*) | finished **cells** | M38 [datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf) is silent on anode & only 270 Wh/kg (~Li-ion); mainly [defense](https://www.graphene-info.com/nanograf-begins-production-scale-provide-military-better-batteries) (FAStBat/Thales) |
 
 (Enevate, Nexeon, StoreDot and EnPower are mostly at the material/licensing stage — not buyable
 finished cells today.)
 
 **Could we source cells and build our own Si-anode pack?** You can only build a pack from finished
-Si-anode **cells**, never by "rolling" one — cell-makers (Amprius, Enovix, NanoGraf) sell finished
-cells; material-makers (Sila, Group14) sell anode **powder** to cell factories, and you cannot turn
-powder into a cell at home. **But the pack *build* is not the wall** — spot-weld + BMS is standard RC
-practice. The wall is **sourcing the cells**: *no high-Wh/kg silicon cell is actually retail-available
-in small quantities today.* Amprius is allocation-locked aerospace/defense; NanoGraf — the one genuine
-silicon-cell maker a DIYer could point at — sells its M38 18650
-[defense/B2B](https://www.graphene-info.com/nanograf-begins-production-scale-provide-military-better-batteries)
-(≈ 50,000 cells for military tactical radios under the DoD FAStBat program), with contact via
-nanograf.com and no hobby distributor. So the honest answer is: *the building is easy; the sourcing is
-the wall.* On the math, it wouldn't be the frontier even if you got the cells —
-[`si_anode.py`](si_anode.py) sizes it: a **6S3P / 18-cell NanoGraf pack** (≈ 259 Wh, ≈ 1.05 kg at
-~246 Wh/kg pack) crosses 150 km calm with the 20 % reserve intact, and a **6S5P / 30-cell, ~1.76 kg
-pack** clears the typical ESE trade, landing at **~1.6× LiPo** — a modest step over Li-ion, not the
-~2.7× of an Amprius SiMaxx pack you can't buy at all.
+**cells**, never by "rolling" one — cell-makers (Amprius, Enovix, NanoGraf) sell finished cells;
+material-makers (Sila, Group14) sell anode **powder** to cell factories, and you cannot turn powder
+into a cell at home. **The pack *build* is not the wall** — spot-weld + BMS is standard RC practice.
+**Cell sourcing is**, and two things block it:
+
+1. **The real-energy silicon (Amprius, 450–520 Wh/kg)** is allocation-locked aerospace/defense — not
+   buyable in quantity.
+2. **The one "silicon" 18650 with a public datasheet, NanoGraf's M38, is barely silicon's promise on
+   paper.** It is often *called* a silicon cell — but that comes from NanoGraf's marketing and press
+   ([IEEE Spectrum](https://spectrum.ieee.org/nanograf-lithium-battery-silicon-anode-2653906623)), **not**
+   from the [datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf),
+   which never states the anode chemistry and lists only **270 Wh/kg / 777 Wh/L**. At that spec the pack
+   (~221 Wh/kg) just *ties* a good Li-ion 21700 — **no pack-level silicon step-up at all** — and it ships
+   mainly defense/B2B (≈ 50,000 cells for military tactical radios under the DoD FAStBat program; Thales).
+
+So the honest answer: **the building is easy; sourcing a cell that actually beats Li-ion is the wall, and
+today there isn't one you can buy.** [`si_anode.py`](si_anode.py) sizes the M38 route anyway — a **6S4P /
+24-cell pack** (≈ 324 Wh, ≈ 1.46 kg at ~221 Wh/kg pack) crosses 150 km calm with the 20 % reserve intact,
+and a **6S6P / 36-cell, ~2.2 kg pack** clears the typical ESE trade — but that is **Li-ion-class
+performance** from a hard-to-source cell, not the Amprius frontier (which you can't buy at all).
 
 ## 7. Mass & payload budget
 
