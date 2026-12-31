@@ -19,10 +19,12 @@ already pack-level, straight from cross_sim.CHEM.)
 
 The silicon variants (cell Wh/kg -> pack Wh/kg at 0.82), each anchored to a VERIFIED
 Amprius/NanoGraf figure (README §6b has the links; numbers confirmed Dec 2026):
-  DIY NanoGraf 18650    ~300 cell -> 246 pack   silicon-graphene 18650. PUBLISHED: 4.0 Ah,
-                                                810 Wh/L, U.S.-mil M38 cell. The ~300 Wh/kg
+  DIY NanoGraf 18650    ~300 cell -> 246 pack   silicon-graphene/SiOx 18650 ("M38").
+                                                PUBLISHED: 4.0 Ah, 810 Wh/L. The ~300 Wh/kg
                                                 gravimetric is DERIVED (4.0 Ah x 3.6 V / 48 g),
-                                                not a vendor spec -- the realistic DIY-buyable CELL.
+                                                not a vendor spec. The most realistic silicon
+                                                CELL to point a DIYer at -- but DEFENSE/B2B
+                                                (M38 for mil tactical radios), NOT retail.
   Amprius SiCore 3C      346 cell -> 284 pack   silicon-CARBON (Group14 SCC55) pouch, the
                                                 high-power 3C config (346 Wh/kg / 787 Wh/L,
                                                 Amprius catalog); COMMERCIALLY AVAILABLE.
@@ -40,8 +42,11 @@ Competition & DIY feasibility are a data table (COMPETITION below) summarized in
 README; the one-line distinction is: cell-makers (Amprius, Enovix, NanoGraf) sell finished
 CELLS you can build a pack from; material-makers (Sila, Group14) sell anode POWDER to cell
 factories -- you cannot roll a cell at home. So "build your own Si-anode pack" = buy Si-anode
-CELLS and spot-weld + BMS them like any RC pack; the binding constraint is CELL
-availability/cost, not pack assembly.
+CELLS and spot-weld + BMS them like any RC pack. The binding constraint is NOT the pack build
+(spot-weld + BMS is standard RC practice) -- it is that NO high-Wh/kg silicon CELL is actually
+retail-available in small quantities today: Amprius is allocation-locked aerospace/defense, and
+NanoGraf (the one genuine silicon-cell maker you could point at) sells M38 18650s defense/B2B,
+not through any hobby distributor. That cell-sourcing wall, not assembly, is the real answer.
 
 Deterministic: no randomness. Writes logs/si_anode.csv and plots/si_anode.png.
 """
@@ -71,8 +76,8 @@ VARIANTS = [
         "hobby default pack (ref)"),
     ("Li-ion",                cs.CHEM['Li-ion']['whkg'], None,   "off-the-shelf",
         "best buyable today; what the study flies (ref)"),
-    ("DIY NanoGraf 18650",    NG_CELL_WHKG,              DERATE, "buyable (DIY)",
-        "silicon-graphene 18650 CELL (4.0 Ah/810 Wh/L); roll-your-own pack"),
+    ("DIY NanoGraf 18650",    NG_CELL_WHKG,              DERATE, "defense/B2B",
+        "silicon-graphene 18650 CELL (4.0 Ah/810 Wh/L); mil M38, not retail"),
     ("Amprius SiCore 3C",     346.0,                     DERATE, "commercial",
         "silicon-carbon pouch, 346 Wh/kg/787 Wh/L @ 3C; buyable"),
     ("Amprius SiCore 450",    450.0,                     DERATE, "commercial",
@@ -89,7 +94,7 @@ COMPETITION = [
     ("Amprius SiMaxx",  "Si nanowire (99.5-99.9% Si)", "finished cells",
         "450-520 Wh/kg", "frontier density, but allocation-limited -> not buyable in qty"),
     ("Amprius SiCore",  "Si-carbon (Group14 SCC55)",   "finished cells",
-        "340-450 Wh/kg", "SA88 pouch is buyable; most SiMaxx users moved here by end-2025"),
+        "340-450 Wh/kg", "SiCore pouch is buyable; most SiMaxx users moved here by end-2025"),
     ("Enovix",          "3D 100%-silicon architecture","finished cells",
         "~950 Wh/L (vol.)", "Amprius's primary named rival; smartphone-first form factors"),
     ("Sila",            "Si-composite anode MATERIAL", "anode powder",
@@ -97,7 +102,7 @@ COMPETITION = [
     ("Group14",         "Si-carbon SCC55 MATERIAL",    "anode powder",
         "material only",   "SUPPLIES Amprius its SCC55 -> a supplier to a rival, not a cell seller"),
     ("NanoGraf",        "Si-graphene 18650",           "finished cells",
-        "810 Wh/L (~300/kg)", "the realistic DIY-buyable cell (mil/wearable 18650s)"),
+        "810 Wh/L (~300/kg)", "genuine Si-anode cell, but defense/B2B (M38 mil radios), not retail"),
     ("Enevate/Nexeon/StoreDot/EnPower", "Si-anode tech (various)", "mostly material/licensing",
         "development",     "mostly not buyable finished cells today"),
 ]
@@ -203,11 +208,13 @@ def run():
                "calm only" if b['crosses_calm'] else "short even calm")
         print(f"{b['config']:>7} {b['cells']:6d} {b['pack_wh']:7.0f}W {b['pack_kg']:7.2f}kg  {tag}")
     if chosen:
-        print(f"\n  -> smallest buildable pack that crosses 150 km calm: {chosen['config']} "
+        print(f"\n  -> smallest pack that crosses 150 km calm: {chosen['config']} "
               f"({chosen['cells']} cells, {chosen['pack_wh']:.0f} Wh, {chosen['pack_kg']:.2f} kg).")
-        print(f"     Standard spot-weld + BMS, ordinary RC practice. Lands ~{pack_whkg:.0f} Wh/kg at")
-        print(f"     pack = ~{pack_whkg/cs.CHEM['LiPo']['whkg']:.1f}x LiPo, NOT the ~2.7x of Amprius")
-        print(f"     SiMaxx -- the buyable DIY cell is a modest step over Li-ion, not the frontier.")
+        print(f"     Spot-weld + BMS is standard RC practice -- the pack BUILD is not the hard part.")
+        print(f"     Lands ~{pack_whkg:.0f} Wh/kg at pack = ~{pack_whkg/cs.CHEM['LiPo']['whkg']:.1f}x LiPo "
+              f"(NOT the ~2.7x of Amprius SiMaxx).")
+        print(f"     The real wall is SOURCING: NanoGraf's M38 is defense/B2B, not retail, and Amprius")
+        print(f"     is allocation-locked -- no high-Wh/kg silicon CELL is retail-buyable in small qty today.")
         # record the chosen build on the DIY variant row so the README traces to the CSV
         if diy_row is not None:
             diy_row['diy_config'] = chosen['config']
@@ -229,8 +236,9 @@ def run():
     print("\nReading it: every silicon variant flips the binding limit at MTOW from ENERGY to the")
     print("airframe's 2.0 kg rated payload -- a tiny pack crosses, so you carry the full rated load.")
     print(f"The frontier (Amprius SiMaxx, ~{500*DERATE:.0f} pack) roughly triples LiPo's range but is")
-    print(f"allocation-limited. The one you can actually BUY and build (NanoGraf 18650, ~{NG_CELL_WHKG*DERATE:.0f} pack)")
-    print("beats Li-ion by ~20% and crosses on a small pack, but is nowhere near the SiMaxx frontier.")
+    print(f"allocation-limited. The one genuine silicon CELL you could point at (NanoGraf 18650, ~{NG_CELL_WHKG*DERATE:.0f}")
+    print("pack) beats Li-ion by ~20% -- but it is defense/B2B (M38 mil radios), not retail. So no")
+    print("high-Wh/kg silicon cell is actually buyable in small qty today: SOURCING, not the pack build, is the wall.")
 
     # ---- write CSV ----------------------------------------------------------------
     outp = os.path.join(os.path.dirname(__file__), "logs", "si_anode.csv")
@@ -329,7 +337,7 @@ def make_figure(fig_data):
     for sp in ("top", "right"): ax2.spines[sp].set_visible(False)
 
     leg = [Patch(facecolor="#9273f0", edgecolor=GRID, label="Amprius silicon"),
-           Patch(facecolor=DIY_COL, edgecolor=GRID, label="DIY NanoGraf (buyable)"),
+           Patch(facecolor=DIY_COL, edgecolor=GRID, label="NanoGraf 18650 (defense/B2B)"),
            Patch(facecolor="#4ade80", edgecolor=GRID, label="Li-ion / LiPo (reference)")]
     ax1.legend(handles=leg, loc="lower right", fontsize=8.4, framealpha=0.0, labelcolor=FG)
 
