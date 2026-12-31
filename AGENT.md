@@ -49,7 +49,7 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | AR | 5.88 | b²/S |
 | MAC c | 0.357 m | paper |
 | CD0 (clean) | 0.0236 | Reinhardt Table I |
-| CD0 (dirty) | 0.0285 | clean + excrescence (`excrescence_drag.py`) |
+| CD0 (dirty) | 0.0290 | clean + excrescence (`excrescence_drag.py`) |
 | Oswald e | 0.61 | wind-tunnel fit |
 | installed η | 0.48 | real 113 km flight |
 | DRY mass | 1.46 kg | airframe+propulsion+avionics budget |

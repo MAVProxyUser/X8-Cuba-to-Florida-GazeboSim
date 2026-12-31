@@ -264,37 +264,40 @@ energy. **L/D max ≈ 10.9** at e = 0.61.
 
 ### 4a. "But it assumes a clean airframe!" — the external-hardware drag
 
-A fair objection: a real crossing X8 carries an externally mounted GPS puck, a dorsal
-BRS parachute pod, a nav/comms suite, antenna whips and a wiring loom — none of which a
-clean wind-tunnel CD0 sees. So we **model that hardware as geometry *and* as drag**. The airframe
-below is a **3D scan of the real X8 EPO parts** ([`assets/x8_airframe.obj`](assets/x8_airframe.obj),
-reoriented and scaled to the published 2120 mm span by [`scan_to_model.py`](scan_to_model.py)) —
-the genuine airframe shape, not a hand-lofted approximation — with the hardware fitted:
+A fair objection: a real crossing X8 carries externally mounted hardware — a dorsal
+BRS recovery parachute pod, a GPS puck, a side service/arming port, an antenna whip and
+the parachute's shroud-line anchors — none of which a clean wind-tunnel CD0 sees. So we
+**model that hardware as geometry *and* as drag**, from a single hand-corrected layout
+([`viewer/components_edited.json`](viewer/components_edited.json)) that feeds the figure,
+the Gazebo SDF and the drag buildup alike (via [`component_model.py`](component_model.py),
+so the three can never drift apart). The airframe below is a **3D scan of the real X8 EPO
+parts** ([`assets/x8_airframe.obj`](assets/x8_airframe.obj), reoriented and scaled to the
+published 2120 mm span by [`scan_to_model.py`](scan_to_model.py)) — the genuine airframe
+shape, not a hand-lofted approximation — with that hardware fitted:
 
-![The X8 with its dorsal BRS parachute pod, nav/comms suite and side service port fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
+![The X8 with its dorsal BRS parachute pod, GPS puck, side service port, antenna and four shroud anchors fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
 
 [`excrescence_drag.py`](excrescence_drag.py) does a flat-plate-equivalent (Hoerner)
 drag-area buildup of each item:
 
-| item (inventoried from the reference photo) | drag area f (cm²) |
+| item (from the hand-corrected layout) | drag area f (cm²) |
 |---|---|
-| BRS parachute pod (white teardrop) | 11.7 |
-| GNSS puck antennas ×2 (dual = heading/RTK) | 9.2 |
-| GNSS dome (clear, on the spine) | 2.1 |
-| antenna mount / cradle (black saddle) | 4.1 |
-| side service / arming port (knurled cap) | 2.8 |
-| draped coax cabling (over the port shoulder) | 7.4 |
-| covering seams / antenna-mount roughness | 6.0 |
-| **Σ** → **ΔCD0 = +0.0058 (+24 %)** | **43.2** |
+| BRS parachute pod (white teardrop, mounted spanwise) | 22.1 |
+| GPS puck (faired disc) | 4.2 |
+| side service / arming port (knurled cap) | 1.2 |
+| antenna whip (thin, in crossflow) | 3.9 |
+| parachute shroud anchors ×4 (small studs) | 3.5 |
+| covering seams / mount-step roughness | 6.0 |
+| **Σ** → **ΔCD0 = +0.0054 (+23 %)** | **40.8** |
 
-So **CD0 goes 0.0236 → 0.0294** and **L/Dmax 10.9 → 9.8**. On the actual flown
-trajectories that is **≈ +12 % cruise energy** (an *upper bound* — see below):
+So **CD0 goes 0.0236 → 0.0290** and **L/Dmax 10.9 → 9.9**. On the actual flown
+trajectories that is **≈ +11 % cruise energy** (an *upper bound* — see below):
 
 | loading | clean Wh | dirty Wh | remaining vs 20 % reserve |
 |---|---|---|---|
-| BASE (0 kg) | 286 | 319 | **+77 Wh clear** |
-| HALF (0.75 kg) | 344 | 384 | **+12 Wh** (thin) |
-| FULL (1.5 kg) | 403 | 450 | **−53 Wh — into the reserve** |
+| BASE (0 kg) | 286 | 317 | **+79 Wh clear** |
+| HALF (0.75 kg) | 344 | 382 | **+14 Wh** (thin) |
+| FULL (1.5 kg) | 403 | 447 | **−51 Wh — into the reserve** |
 
 **The wind-tunnel logic is *not* re-fitted.** The NTNU polar describes the *clean* aero
 shape; excrescence drag is an **additive ΔCD0** (standard aircraft drag bookkeeping), so
@@ -667,7 +670,7 @@ directions split.** Two things to read correctly:
   genuinely uncertain** (§3).
 - **Thermals net ~0 but add variance** (§9); a full gust/sea-state Monte-Carlo is not run.
 - **External-hardware drag and density-altitude are modelled, not ignored** (§4a / §4b):
-  the dirty-airframe ΔCD0 (+24 % CD0, upper bound) and the realistic Straits density band
+  the dirty-airframe ΔCD0 (+23 % CD0, upper bound) and the realistic Straits density band
   are bounded sensitivities that *sharpen* the verdict (FULL into reserve) rather than
   overturn it.
 - **CFD cross-check (§4c):** an OpenFOAM RANS on the real scan reproduces `CD0` to −0.3 %

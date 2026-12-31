@@ -11,6 +11,7 @@ Flying-wing control = 2 elevons (servo_0 left, servo_1 right) via
 JointPositionController. elevator = (l+r)/2 (pitch), aileron = (l-r)/2 (roll).
 """
 import math
+import component_model as _cm      # single source for the external-hardware layout
 
 # ---- Gryte X8 ----
 S, B, MAC = 0.75, 2.1, 0.357
@@ -30,17 +31,17 @@ REF_MASS = 3.36
 REF_I   = (0.335, 0.14, 0.40)   # Ixx,Iyy,Izz at REF_MASS
 REF_IXZ = -0.029                 # product of inertia (eq 15)
 
-# "Dirty airframe": the externally-mounted GPS/FC/antenna/wiring in the reference
-# photo adds parasite drag the CLEAN wind-tunnel CD0 ignores. The component
-# drag-area buildup (excrescence_drag.py) is the SINGLE SOURCE OF TRUTH for the
-# extra; pull it here so the SDF can't drift out of sync (re-inventoried from the
-# photo => dCD0 = +0.0058, +24%). The wind-tunnel Oswald e is NOT touched --
-# excrescence is additive zero-lift drag, not a change to the polar.
+# "Dirty airframe": the externally-mounted hardware (BRS parachute pod, GPS puck,
+# service port, antenna, shroud anchors) adds parasite drag the CLEAN wind-tunnel
+# CD0 ignores. The component drag-area buildup (excrescence_drag.py) is the SINGLE
+# SOURCE OF TRUTH for the extra; pull it here so the SDF can't drift out of sync
+# (computed from the corrected layout => dCD0 = +0.0054, +23%). The wind-tunnel
+# Oswald e is NOT touched -- excrescence is additive zero-lift drag, not a polar change.
 try:
     import excrescence_drag as _ex
     DCD0_DIRTY = round(_ex.buildup()[2], 4)      # = excrescence_drag.py's dCD0
 except Exception:
-    DCD0_DIRTY = 0.0058                           # fallback: last re-inventoried value
+    DCD0_DIRTY = 0.0054                           # fallback: last computed value
 
 # Externally-mounted hardware for the CRUDE box-mode dirty visual. VISUAL ONLY --
 # their mass is already inside the lumped DRY/inertia; their DRAG is accounted via
@@ -50,10 +51,13 @@ except Exception:
 # airframe prefer `--mesh-visual assets/x8_airframe.obj` (the real scan); these
 # boxes are the dependency-free fallback.
 #   kind 'box': size=(sx,sy,sz);  kind 'cyl': radius,length,axis in {'x','y','z'}
-#   Layout matches viewer/components_edited.json (the hand-corrected placement
-#   on the real scan mesh): the dorsal white object is the BRS recovery
-#   parachute (not avionics), with four shroud-line anchors around it.
-HARDWARE = [
+#   Layout LOADED from the single source (component_model -> viewer/
+#   components_edited.json, the hand-corrected placement on the real scan mesh):
+#   the dorsal white object is the BRS recovery parachute (not avionics), with
+#   four shroud-line anchors around it. The drag model (excrescence_drag.py) and
+#   the figure (render_model.py) read the SAME source, so the three cannot drift.
+#   The literal below is only a dependency-free fallback if that file is missing.
+_HARDWARE_FALLBACK = [
     dict(name="parachute", kind="box", pose=(-0.116,-0.0023,0.0069),
          size=(0.14,0.075,0.035), rpy=(0.0,0.0,1.5708), color=(0.95,0.95,0.97), label="BRS parachute"),
     dict(name="gps_puck", kind="cyl", pose=(0.1551,0.1177,-0.0019),
@@ -71,6 +75,10 @@ HARDWARE = [
     dict(name="anchor_ar", kind="cyl", pose=(-0.21,-0.09, 0.025),
          radius=0.006, length=0.012, axis="z", color=(0.85,0.65,0.10), label="shroud anchor AR"),
 ]
+try:
+    HARDWARE = _cm.load()
+except (OSError, ValueError):
+    HARDWARE = _HARDWARE_FALLBACK
 
 def model_parts(dirty=True):
     """All VISIBLE primitives (airframe + optional hardware), mirroring the SDF

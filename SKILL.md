@@ -32,7 +32,7 @@ full map; this file is the task-oriented entry point.
 4. **Independent check (Gazebo):** `run_x8.sh <label> <mass> <vtas> <wind> <from> <leg_m> <rtf>`
    then compare its `logs/<label>.csv` energy to the oracle (expect the sim ~12% leaner).
 5. **"Dirty airframe" objection:** `python3 excrescence_drag.py` — adds the externally
-   mounted hardware's parasite drag (ΔCD0 ≈ +0.0049, +21%; CD0 0.0236→0.0285) and re-runs
+   mounted hardware's parasite drag (ΔCD0 ≈ +0.0054, +23%; CD0 0.0236→0.0290) and re-runs
    on the flown paths. `python3 render_model.py` shows the fitted X8.
 6. **"Density-altitude" objection:** `python3 density_altitude.py` — shows crossing energy
    is ~density-independent at the optimum L/D (only TAS/time/stall move).

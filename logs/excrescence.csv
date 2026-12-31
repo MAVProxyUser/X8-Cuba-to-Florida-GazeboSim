@@ -1,17 +1,16 @@
 # component drag-area buildup
 component,count,frontal_A_m2,CD,drag_area_f_m2,note
-BRS parachute pod,1,0.0026,0.45,0.00117,white teardrop pod ~110x60mm on the spine (stowed recovery chute)
-GNSS puck antenna,2,0.0011,0.42,0.000924,"faired disc d~56mm, ~15mm proud (dual = GNSS heading/RTK)"
-GNSS dome (clear),1,0.0005,0.42,0.00021,small dome d~26mm on the spine
-antenna mount / cradle,1,0.0009,0.45,0.000405,black moulded saddle fore+aft of the pod
-side service/arming port,1,0.0005,0.55,0.000275,"round knurled cap d~45mm, ~12mm proud, on the pod side"
-draped coax cabling,1,0.0007,1.05,0.000735,antenna coax over the port shoulder; crossflow ~150mm eff.
+BRS parachute,1,0.0049,0.45,0.002205,140x75x35mm pod (90deg)
+GPS puck,1,0.001008,0.42,0.000423,d~56mm x 18mm
+side service port,1,0.000216,0.55,0.000119,d~18mm x 12mm
+antenna whip,1,0.00039,1.0,0.00039,d~3mm x 130mm
+parachute shroud anchors,4,0.000144,0.6,0.000346,small studs d~12mm around the pod
 shrink-wrap seams / roughness,,,,0.0006,direct excrescence allowance
-TOTAL_f_m2,0.004319,dCD0,0.0058,CD0_clean,0.0236
-CD0_dirty,0.0294,pct_increase,24.4,,LDmax_dirty,9.8
+TOTAL_f_m2,0.00408276,dCD0,0.0054,CD0_clean,0.0236
+CD0_dirty,0.029,pct_increase,23.1,,LDmax_dirty,9.85
 
 # clean-vs-dirty energy on flown trajectories (upper-bound sensitivity)
 loading,auw,payload,cd0_clean,cd0_dirty,E_clean_wh,E_dirty_wh,dE_pct,rem_dirty_wh,above_reserve_wh,above_reserve_pct_usable
-BASE,3.66,0.0,0.0236,0.0294,285.8,318.9,11.61,176.1,77.1,19.5
-HALF,4.41,0.75,0.0236,0.0294,344.2,384.4,11.66,110.6,11.6,2.9
-FULL,5.16,1.5,0.0236,0.0294,403.1,449.5,11.53,45.5,-53.5,-13.5
+BASE,3.66,0.0,0.0236,0.029,285.8,317.1,10.97,177.9,78.9,19.9
+HALF,4.41,0.75,0.0236,0.029,344.2,382.2,11.02,112.8,13.8,3.5
+FULL,5.16,1.5,0.0236,0.029,403.1,447.0,10.9,48.0,-51.0,-12.9
