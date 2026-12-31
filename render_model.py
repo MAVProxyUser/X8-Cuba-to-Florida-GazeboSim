@@ -61,18 +61,20 @@ def build_hardware(V):
     """SCAD for the external hardware, surface-snapped and panel-referenced."""
     z=_surf_sampler(V)
     S=["// ---- external hardware, panel-referenced + surface-snapped (drag-accounted) ----",
-       "// +X nose, +Y starboard, +Z up.  Cluster sits on the forward canopy hatch;",
-       "// order fwd->aft: black cradle, white radome, black mount.  Pucks off the hatch.",
-       "module cable(pts, rr=0.0028){ for(i=[0:len(pts)-2]) hull(){",
+       "// +X nose, +Y starboard, +Z up.  The rounded NOSE (+X) is left clear; the GNSS/comms",
+       "// cluster sits AFT, on the deck over the wing root (tail side), per the photo.  Order",
+       "// nose->tail: black cradle, white radome, black mount.  Cables route AFT + onto the",
+       "// near (-Y) wing and down to the side port -- not forward to the nose.",
+       "module cable(pts, rr=0.0030){ for(i=[0:len(pts)-2]) hull(){",
        "  translate(pts[i]) sphere(r=rr,$fn=12); translate(pts[i+1]) sphere(r=rr,$fn=12);} }",
        "module puck(x,y,zz){ color([0.05,0.05,0.06]){",
        "  translate([x,y,zz-0.004]) cylinder(h=0.011,r=0.026,$fn=40);",
        "  translate([x,y,zz+0.007]) cylinder(h=0.004,r=0.006,$fn=16);} }"]
 
-    # fore-aft stations on the hatch centreline (fwd -> aft)
-    x_cradle, x_rad_f, x_rad_a, x_mount = 0.195, 0.150, 0.050, 0.005
+    # fore-aft stations: cluster sits on the AFT deck over the wing root (nose +X is clear)
+    x_cradle, x_rad_f, x_rad_a, x_mount = 0.045, -0.005, -0.090, -0.135
     zc=lambda x: z(x,0.0)
-    # 1) black antenna cradle: curved moulded saddle at the FORWARD edge of the hatch
+    # 1) black antenna cradle: curved moulded saddle at the FORWARD (nose-side) of the cluster
     S.append("color([0.07,0.07,0.08]){")
     N=6
     for i in range(N):
@@ -87,37 +89,41 @@ def build_hardware(V):
              f"scale([1.1,1.0,0.55]) sphere(r=0.014,$fn=24);}}")
     # 2) white radome: glossy teardrop, fat end FORWARD, tapering aft (centre of cluster)
     S.append("color([0.93,0.93,0.95]) hull(){")
-    S.append(f"  translate([{x_rad_f:.4f},0,{zc(x_rad_f):.4f}+0.006]) scale([1,1,0.80]) sphere(r=0.026,$fn=36);")
-    S.append(f"  translate([{x_rad_a:.4f},0,{zc(x_rad_a):.4f}+0.003]) scale([1,1,0.60]) sphere(r=0.014,$fn=28);}}")
+    S.append(f"  translate([{x_rad_f:.4f},0,{zc(x_rad_f):.4f}+0.006]) scale([1,1,0.80]) sphere(r=0.030,$fn=36);")
+    S.append(f"  translate([{x_rad_a:.4f},0,{zc(x_rad_a):.4f}+0.003]) scale([1,1,0.60]) sphere(r=0.015,$fn=28);}}")
     # clear GNSS dome atop the radome
-    S.append(f"color([0.60,0.66,0.72]) translate([{x_rad_f-0.01:.4f},0,{zc(x_rad_f-0.01):.4f}+0.030]) sphere(r=0.011,$fn=24);")
+    S.append(f"color([0.60,0.66,0.72]) translate([{x_rad_f-0.01:.4f},0,{zc(x_rad_f-0.01):.4f}+0.032]) sphere(r=0.011,$fn=24);")
     # 3) black aft mount/connector block where the coax plugs in (AFT of the radome)
     S.append(f"color([0.08,0.08,0.09]) translate([{x_mount:.4f},-0.006,{zc(x_mount):.4f}+0.003]) "
              f"scale([1.25,1.0,0.7]) sphere(r=0.020,$fn=28);")
 
-    # 4) two GNSS pucks -- OUTSIDE the hatch, on the lower port deck (fore/aft baseline)
-    pucks=[(0.165,-0.095),(0.055,-0.095)]
+    # 4) two GNSS pucks -- on the aft deck flanking the cluster, port side (fore/aft baseline)
+    pucks=[(0.010,-0.090),(-0.095,-0.090)]
     for (px,py) in pucks:
         S.append(f"puck({px:.4f},{py:.4f},{z(px,py):.4f});")
 
-    # 5) side service/arming port: knurled cap on the PORT (-Y) pod side, forward+low
-    xs=0.245; ys=-0.112; zs=z(xs,ys)-0.006
+    # 5) side service/arming port: knurled cap on the PORT (-Y) pod side, FORWARD of the cluster
+    xs=0.095; ys=-0.110; zs=z(xs,ys)-0.006
     S.append(f"translate([{xs:.4f},{ys:.4f},{zs:.4f}]) rotate([90,0,0]){{")
     S.append("  color([0.09,0.09,0.10]) cylinder(h=0.012,r=0.024,$fn=44);")
     S.append("  color([0.55,0.07,0.07]) translate([0,0,0.012]) cylinder(h=0.0015,r=0.015,$fn=36);}")
 
-    # 6) draped coax cabling (the "missing cables"): mount->aft wing root, radome->nose,
-    #    jumpers to each puck, and a down-lead to the side port
+    # 6) draped coax cabling -- AFT down the wing root + onto the near (-Y) wing + to the side
+    #    port; the nose is left clean (no forward cable run)
     zr=zc(x_rad_f); zm=zc(x_mount)
     S.append("color([0.04,0.04,0.05]){")
-    S.append(f"  cable([[{x_mount:.3f},-0.01,{zm:.3f}+0.01],[-0.06,-0.07,{z(-0.06,-0.07):.3f}+0.01],"
-             f"[-0.14,-0.11,{z(-0.14,-0.11):.3f}+0.01],[-0.20,-0.12,{z(-0.20,-0.12):.3f}+0.01]]);")
-    S.append(f"  cable([[{x_rad_f:.3f},-0.02,{zr:.3f}+0.008],[0.27,-0.06,{z(0.27,-0.06):.3f}+0.006],"
-             f"[0.34,-0.08,{z(0.34,-0.08):.3f}+0.004],[0.40,-0.07,{z(0.40,-0.07):.3f}+0.004]]);")
-    S.append(f"  cable([[0.155,-0.03,{z(0.155,-0.03):.3f}+0.006],[0.165,-0.095,{z(0.165,-0.095):.3f}+0.008]]);")
-    S.append(f"  cable([[0.07,-0.02,{z(0.07,-0.02):.3f}+0.006],[0.055,-0.095,{z(0.055,-0.095):.3f}+0.008]]);")
-    S.append(f"  cable([[0.20,-0.05,{z(0.20,-0.05):.3f}],[0.235,-0.09,{z(0.235,-0.09):.3f}],"
-             f"[{xs:.3f},-0.106,{zs+0.01:.3f}]]);}}")
+    # mount -> aft, down the centre toward the wing-root trailing edge / belly
+    S.append(f"  cable([[{x_mount:.3f},-0.01,{zm:.3f}+0.01],[-0.19,-0.06,{z(-0.19,-0.06):.3f}+0.01],"
+             f"[-0.24,-0.11,{z(-0.24,-0.11):.3f}+0.01],[-0.27,-0.15,{z(-0.27,-0.15):.3f}+0.01]]);")
+    # radome -> out onto the near (-Y) wing (the long lead lying on the wing in the photo)
+    S.append(f"  cable([[{x_rad_a:.3f},-0.03,{zr:.3f}+0.006],[-0.11,-0.14,{z(-0.11,-0.14):.3f}+0.006],"
+             f"[-0.15,-0.26,{z(-0.15,-0.26):.3f}+0.006],[-0.18,-0.38,{z(-0.18,-0.38):.3f}+0.006]]);")
+    # jumpers to each puck
+    S.append(f"  cable([[-0.01,-0.03,{z(-0.01,-0.03):.3f}+0.006],[0.010,-0.090,{z(0.010,-0.090):.3f}+0.008]]);")
+    S.append(f"  cable([[-0.10,-0.03,{z(-0.10,-0.03):.3f}+0.006],[-0.095,-0.090,{z(-0.095,-0.090):.3f}+0.008]]);")
+    # down-lead forward to the side service port
+    S.append(f"  cable([[0.02,-0.04,{z(0.02,-0.04):.3f}+0.004],[0.07,-0.09,{z(0.07,-0.09):.3f}],"
+             f"[{xs:.3f},-0.104,{zs+0.01:.3f}]]);}}")
     return "\n".join(S)+"\n"
 
 def _scad(stl, with_hw, V=None):
