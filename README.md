@@ -608,6 +608,23 @@ correct that a .35 glow would cross with an enormous range margin and free paylo
 energy case is overwhelming — but range was never the only thing in the way, and on an
 unmanned over-water leg the electric powertrain buys reliability the fuel burn can't.**
 
+**Has anyone actually done it?** A public search turns up **no piston-engined X8** — no
+petrol, glow or nitro build, not even a proposal. Real Skywalker X8s *have* flown on
+combustion power, but only on small model **jet turbines**: a JetCat P20
+[turbine maiden](https://www.youtube.com/watch?v=yHbmrCsfC40), Kolibri-turbine builds on
+[RC-Network](https://www.rc-network.de/threads/skywalker-x8-mit-impeller.682628/), and an
+[RC-Groups thread](https://www.rcgroups.com/forums/showthread.php?4313555-Heat-Shielding-in-EPO-aircraft)
+on a Kingtech-K45 conversion (heat-shielding the foam). A turbine is thirsty by design and
+says nothing about glow economy, and none of those reports lists a fuel load, takeoff weight
+or endurance. The nearest real **piston** long-endurance datapoint from this community is
+**CanberraUAV's** Outback Challenge aircraft — a Desert Aircraft DA-50, later a DLE-35 petrol
+two-stroke ([debrief](https://discuss.ardupilot.org/t/canberrauav-outback-challenge-2016-debrief/12162)) —
+but those are purpose-built **conventional** airframes at 16–22 kg, not a converted foam wing.
+So Gary's .35-glow idea stands on first-principles energy math with **no X8 datapoint to
+confirm it**, and a tailless EPO wing adds its own gotchas a fuselage doesn't: a tiny CG
+window with no tail to trim a draining tank, the ~3.2 kg airframe load limit, and
+vibration/heat on foam.
+
 Reproduce: [`powertrain.py`](powertrain.py) (prints the table + `logs/powertrain_vs_speed.csv`),
 [`powertrain_plot.py`](powertrain_plot.py) (the figure). Every input — engine rating, prop
 sizes, fuel chemistry, motor constants — is a labelled constant with its source in the code.
