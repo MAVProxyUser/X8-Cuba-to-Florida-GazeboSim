@@ -407,6 +407,42 @@ drag-due-to-lift). All three in the physically expected direction: the polar is 
 airplane, not an optimistic one. Reproduce with `python3 cfd_crosscheck.py` (analytical,
 instant) and the `cfd/` case (see [`cfd/README.md`](cfd/README.md)).
 
+### 4d. "But it ignores leading-edge icing!" — the rime-ice drag penalty
+
+A newer critique points to a UAV-icing study (system-identification of **leading-edge
+rime-ice** effects on a small fixed-wing drone) and argues the crossing ignores the drag
+and lift penalty ice would add. That study is sound — **for the environment it was flown
+in.** Icing is not an airframe property; it is a *weather* property, and it requires two
+things at once: **supercooled liquid cloud** and an **airframe surface at or below 0 °C**.
+The Straits crossing cannot supply either at cruise altitude.
+
+[`icing_margin.py`](icing_margin.py) → [`logs/icing_margin.csv`](logs/icing_margin.csv)
+makes the margin explicit. The Gulf Stream core holds **~25 °C even in winter** (it is the
+warmest western-boundary current and barely cools Dec–Feb); the marine air sitting on it is
+heated from below. The X8 cruises at **120–300 m**.
+
+![Why the Straits crossing cannot ice: the cruise band is kilometres below the freezing level](plots/icing_margin.png)
+
+| Scenario | surface air | lapse | air T @ 300 m | freezing level |
+|---|---|---|---|---|
+| Winter mean (Key West Jan ~21 °C) | 21 °C | 6.5 °C/km | **+19 °C** | 3231 m |
+| Severe cold-air outbreak | 10 °C | 9.8 °C/km (dry) | **+7 °C** | 1020 m |
+
+Even in a **severe cold outbreak** — colder than the Key West land-station *record* low of
+5 °C / 41 °F, and the open Stream runs warmer than the Keys — the air at the X8's ceiling is
+**+7 °C**, and the freezing level never descends below **~1 km, over 3× the cruise ceiling.**
+The aircraft skin never reaches 0 °C, so impinging droplets cannot freeze. Icing on this
+route is not "low-risk"; it is **thermodynamically precluded.**
+
+The icing study's own context makes the point: the **same Skywalker X8** surveying Greenland
+glaciers ([Jouvet et al. 2019](https://doi.org/10.3389/feart.2019.00206)) flies in air
+*near or below 0 °C* — **that** environment ices; the warm Gulf Stream at 300 m is the
+opposite extreme. And even if one *granted* some hypothetical ice roughness here, the
+dirty-airframe sensitivity in **§4a** already stress-tests a far draggier airframe
+(`CD0` +23 %) and the verdict still holds on the clean baseline — so a drag source that
+*cannot physically occur* is already inside the explored envelope. Reproduce with
+`python3 icing_margin.py`.
+
 ## 5. Calibrated to a real flight: the logged 113 km X8 crossing
 
 A [diydrones X8 distance/endurance thread](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
@@ -875,6 +911,10 @@ Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/
 [Gulf Stream VMM](https://link.springer.com/article/10.1007/s00382-021-06098-9) ·
 [Duscha 2022](https://ueaeprints.uea.ac.uk/id/eprint/82487/) ·
 [convective rolls](https://en.wikipedia.org/wiki/Horizontal_convective_rolls)
+**Icing (§4d):** [UAV icing: leading-edge rime-ice system ID on a small fixed-wing drone (Aeronautical Journal)](https://www.cambridge.org/core/journals/aeronautical-journal/article/uav-icing-system-identification-of-leadingedge-rimeice-effects-on-a-small-fixedwing-drone/AD3B5D4E758CCF5A87B07ECF1C23EA0A) ·
+[Jouvet 2019 (same X8, Greenland — an environment that *does* ice)](https://doi.org/10.3389/feart.2019.00206) ·
+[NOAA Gulf Stream SST (warmest western-boundary current)](https://oceanservice.noaa.gov/facts/gulfstreamspeed.html) ·
+[Key West climate normals + record lows](https://www.weather.gov/key/climate)
 
 ## 15. Repo layout
 
@@ -887,9 +927,12 @@ cfd_crosscheck.py      first-principles drag buildup vs the wind-tunnel polar (�
 cfd/                   runnable OpenFOAM RANS case: 3-D drag cross-check on the scan (§4c)
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep
+seasonal_monthly.py    12-month x direction x chemistry min-pack sweep (§10a)
 verdict.py             min-pack by condition x direction (both ways)
 excrescence_drag.py    dirty-airframe parasite-drag buildup + clean/dirty re-run (§4a)
 density_altitude.py    density-altitude sensitivity: range is ~ρ-independent (§4b)
+icing_margin.py        leading-edge-icing rebuttal: freezing-level margin on the route (§4d)
+flight_stats.py        per-flight stats from the Gazebo crossing logs (§8)
 distances.py           crossing-distance provenance: haversine + nm/sm conversions (§1a)
 render_model.py        render the real X8 scan + fitted hardware (OpenSCAD); export OBJ
 scan_to_model.py       one-time: orient + scale a community X8 EPO scan -> assets/x8_airframe.obj
@@ -901,8 +944,8 @@ run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, verdict.csv, distances.csv, reachability.csv, pl_{base,half,full}.csv
-plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, GIFs (south + _north), MP4s, arrival stills
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, distances.csv, reachability.csv, flight_stats.csv, pl_{base,half,full}.csv
+plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, seasonal_monthly.png, icing_margin.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 
 ---

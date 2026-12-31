@@ -1,0 +1,5 @@
+scenario,surf_air_C,lapse_C_km,freezing_level_m,cruise_m,air_T_C,margin_above_0C,ice_possible
+winter mean,21.0,6.5,3231,120,20.2,20.2,no
+winter mean,21.0,6.5,3231,300,19.1,19.1,no
+severe cold outbreak,10.0,9.8,1020,120,8.8,8.8,no
+severe cold outbreak,10.0,9.8,1020,300,7.1,7.1,no
