@@ -10,6 +10,12 @@ This is a best‑effort, fully‑sourced physics study — assumptions and all. 
 source, the aerodynamics, or the weather looks off, **[open an issue](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues)**.
 Corrections are welcome and make it better.
 
+> **🚧 W.I.P. — Work In Progress.** This study is **actively being revised** in response to
+> community suggestions and corrections. Sections are re-run as fixes land, so some figures,
+> flight logs, and tables may be **stale at any given moment** — treat the current outputs as
+> **provisional, not final**. In particular, the Gazebo flight section (§8) is being re-flown
+> on a real flight-controller autopilot (SITL), which will supersede the earlier hand-flown runs.
+
 <br clear="right"/>
 
 > **Short answer — yes, with caveats that matter.** A *calm-air* 150 km crossing is
