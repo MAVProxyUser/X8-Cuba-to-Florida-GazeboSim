@@ -679,6 +679,75 @@ pack** ([`chemistry.py`](chemistry.py) → [`logs/chemistry.csv`](logs/chemistry
 **Bottom line:** of what you can buy and bolt on today, **Li-ion is the crossing battery**; LiPo
 works only heavy; **LiFePO4 is the wrong tool despite its virtues**; silicon-anode is the one to watch.
 
+### 6b. Silicon-anode for real — specs, competition, and a DIY pack
+
+The table above collapses silicon into one round **400 Wh/kg** bar. In reality silicon is now a
+*ladder* of shipping products, so [`si_anode.py`](si_anode.py) opens that bar up and runs each
+real cell through the same oracle → [`logs/si_anode.csv`](logs/si_anode.csv),
+[`plots/si_anode.png`](plots/si_anode.png). Vendor headline Wh/kg are **cell-level**; the crossing
+flies a **pack** (cells + BMS + wiring + holder), which always derates. This study's own Li-ion
+anchor is cell 265 → pack 225 = **0.85**; silicon cells carry thicker electrodes/packaging, so
+every silicon row below takes a slightly harder **×0.82 cell→pack derate** (stated in the code).
+
+| Variant | Cell Wh/kg | Pack (×0.82) | Range on 2.0 kg | Min pack, calm | Min pack, ESE trade | Max payload @ 6 kg | Availability |
+|---|---|---|---|---|---|---|---|
+| LiPo *(ref)* | 150 | 150 | 133 km | 2.80 kg | never | 0.60 kg | off-the-shelf |
+| Li-ion *(ref)* | 225 | 225 | 200 km | 1.15 kg | 2.05 kg | 1.91 kg | off-the-shelf |
+| **DIY NanoGraf 18650** | ~300\* | 246 | 219 km | 1.00 kg | 1.75 kg | 2.00 kg | **buyable (DIY)** |
+| Amprius SiCore (3C pouch) | 346 | 284 | 252 km | 0.80 kg | 1.40 kg | 2.00 kg | commercial |
+| Amprius SiCore 450 | 450 | 369 | 328 km | 0.55 kg | 1.00 kg | 2.00 kg | commercial |
+| Amprius SiMaxx | 500 | 410 | 365 km | 0.50 kg | 0.85 kg | 2.00 kg | allocation-limited |
+| Amprius (CES '26) | 520 | 426 | 379 km | 0.50 kg | 0.80 kg | 2.00 kg | flagship |
+
+<sub>\* NanoGraf publishes **4.0 Ah / 810 Wh/L** for its silicon-graphene 18650; the ~300 Wh/kg
+gravimetric is *derived* (4.0 Ah × 3.6 V ÷ 48 g), not a vendor spec.</sub>
+
+![Silicon-anode landscape on the X8 crossing: still-air range on a 2.0 kg pack, and the smallest pack that crosses calm vs in the ESE trade](plots/si_anode.png)
+
+- **Every silicon cell flips the binding limit at MTOW from *energy* to the airframe's payload
+  rating.** On Li-ion a 6 kg X8 needs a **2.63 kg** pack just for the *energy* to cross, so payload
+  tops out at **1.91 kg** — energy-limited (§7). On any silicon cell a far smaller pack carries that
+  energy, so you hit the X8 Pro's **2.0 kg rated payload** first. Silicon buys *payload headroom*,
+  not just range.
+- **The frontier is real but not buyable.** Amprius's
+  [500 Wh/kg / 1,300 Wh/L cell is third-party-validated](https://www.businesswire.com/news/home/20250722309461/en/)
+  and its [520 Wh/kg CES-2026 cell](https://www.ces.tech/ces-innovation-awards/2026/amprius-520-whkg-cell/)
+  is billed as "the highest known of any commercial battery" — ~410–426 Wh/kg at pack (**~2.7× LiPo**),
+  a 2.0 kg pack crossing **~2.4× over**. But the ultra-dense
+  [SiMaxx nanowire line is allocation-limited aerospace/defense](https://www.businesswire.com/news/home/20240318850326/en/),
+  not a hobby-shop part.
+- **What you can actually buy** is Amprius's lower-density
+  [SiCore line (silicon-carbon, 346–450 Wh/kg cell)](https://electrek.co/2025/01/14/amprius-unveils-high-power-sicore-cell-for-evs-drones-more/),
+  now [launched at 450 Wh/kg](https://www.businesswire.com/news/home/20250424560971/en/) and
+  shipping to multiple drone customers, and NanoGraf's
+  [silicon-graphene 18650 (4.0 Ah, 810 Wh/L)](https://electrek.co/2022/10/20/nanograf-battery/) —
+  a buyable finished cell at ~300 Wh/kg, **~246 at pack**.
+
+**Who is Amprius's competition?** The split that matters is **cell-makers vs material-makers**:
+
+| Maker | Approach | Sells | Relevance to a DIY pack |
+|---|---|---|---|
+| **Amprius SiMaxx** | Si nanowire (99.5–99.9 % Si) | finished **cells** | frontier density, allocation-limited → not buyable in qty |
+| **Amprius SiCore** | Si-carbon ([Group14 SCC55](https://theevreport.com/group14-amprius-silicon-anode-supply-agreement)) | finished **cells** | SiCore pouch is buyable; SiMaxx Gen-1 users migrated here by end-2025 |
+| **Enovix** | [3D 100 %-silicon architecture](https://www.sec.gov/Archives/edgar/data/1828318/000182831825000057/envx-20241229.htm) | finished **cells** | Amprius's primary named rival; smartphone-first form factors |
+| **Sila** | Si-composite anode **material** | anode **powder** | [Mercedes G-Class design win](https://electrek.co/2023/04/04/mercedes-electric-g-wagon-will-feature-range-boosting-ev-battery/); sells powder, not cells |
+| **Group14** | Si-carbon SCC55 **material** | anode **powder** | [supplies Amprius its SCC55](https://theevreport.com/group14-amprius-silicon-anode-supply-agreement) — a supplier to a rival |
+| **NanoGraf** | Si-graphene 18650 | finished **cells** | the realistic DIY-buyable cell (military/wearable 18650s) |
+
+(Enevate, Nexeon, StoreDot and EnPower are mostly at the material/licensing stage — not buyable
+finished cells today.)
+
+**Could we source cells and build our own Si-anode pack?** Yes — but only by buying finished Si-anode
+**cells**, never by "rolling" one. Cell-makers (Amprius, Enovix, NanoGraf) sell finished cells;
+material-makers (Sila, Group14) sell anode **powder** to cell factories, and you cannot turn powder
+into a cell at home. So a DIY Si-anode pack means buying Si-anode cells and spot-welding + BMS-ing
+them like any RC pack — the binding constraint is **cell availability/cost, not pack assembly**. The
+buyable cell is NanoGraf's 18650, not Amprius SiMaxx. [`si_anode.py`](si_anode.py) sizes a concrete
+one: a **6S3P pack of 18 NanoGraf cells** (≈ 259 Wh, ≈ 1.05 kg at ~246 Wh/kg pack) crosses 150 km
+calm with the 20 % reserve intact; a **6S5P / 30-cell, ~1.76 kg pack** also clears the typical ESE
+trade. That lands at **~1.6× LiPo** — a modest step over Li-ion, **not** the ~2.7× of an Amprius
+SiMaxx pack you can't source. Roll-your-own silicon is feasible and buyable; it just isn't the frontier.
+
 ## 7. Mass & payload budget
 
 **Dry mass** (everything that is *not* battery or mission payload):
@@ -711,6 +780,17 @@ reserve intact — and bank the freed weight as payload** ([`payload_plan.py`](p
 - Even the **base** crossing (no payload) needs **AUW ≥ 2.6 kg** of airframe-plus-battery,
   and the flown demo sits at 3.66 kg — a crossing X8 is a reinforced (Pro-class) machine no
   matter what; the *stock* 3.5 kg airframe is already below the flown loadings.
+
+> **Shaving grams trades away bad-weather margin.** The flown crossings (§8) land with
+> **19–42 % battery in hand** ([`logs/flight_stats.csv`](logs/flight_stats.csv)) — which looks
+> like weight to cut. In *calm* air you can: the smallest Li-ion pack that still crosses 150 km
+> with the 20 % reserve intact is just **1.15 kg** ([`logs/chemistry.csv`](logs/chemistry.csv)),
+> about **1 kg** under the flown 2.2 kg pack, and right-sizing banks that kilogram as payload
+> (above). **But that leftover margin *is* the wind buffer.** In the typical ESE trade (7 m/s)
+> the minimum Li-ion pack jumps to **2.05 kg** — essentially the whole flown pack. So the "~25 %
+> spare" you see on a calm day is exactly what the crossing *spends* on a normal winter
+> trade-wind day (§9–§10). Right-sizing is real, but every gram you shave comes straight out of
+> your ability to finish the crossing in weather — size for the trade, not the calm.
 
 ## 8. The three crossings, flown in Gazebo
 
