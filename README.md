@@ -216,10 +216,10 @@ is laid out honestly rather than asserted:
   "1.5 kg" number, so we **simulate 1.5 kg as a mid-range, conservative value** (clear of
   the 2.0 kg ceiling) and label it as a choice.
 - **The X8 Pro's own weight envelope spans a wide range** — **3.5–4.5 kg normal** takeoff
-  weight, **6–8 kg structural max** ([UAVModel X8 Pro guide](https://web.archive.org/web/20260409135146/https://www.uavmodel.com/blogs/news/the-ultimate-guide-to-skywalker-x8-pro-upgraded-version-the-best-fixed-wing-uav-for-long-range-missions)).
-  That reconciles the earlier "4.5 vs 8 kg" confusion (they're the *normal* vs *max* of one
-  airframe), and it means **all three flown loadings (AUW 3.66 / 4.41 / 5.16 kg) fall inside
-  the X8 Pro's own envelope** — base and half within normal, full within max. The guide's
+  weight, **6–8 kg structural max** ([UAVModel X8 Pro guide](https://web.archive.org/web/20260409135146/https://www.uavmodel.com/blogs/news/the-ultimate-guide-to-skywalker-x8-pro-upgraded-version-the-best-fixed-wing-uav-for-long-range-missions)) —
+  the *normal* and *max* ratings of one airframe. **All three flown loadings (AUW 3.66 /
+  4.41 / 5.16 kg) fall inside the X8 Pro's own envelope** — base and half within normal,
+  full within max. The guide's
   recommended power system (4255 KV500‑600, 6S 16–22 Ah Li‑Po/Li‑Ion, 15×10/16×8 folder)
   also matches the propulsion this study assumes.
 
@@ -245,10 +245,8 @@ Two honest points about how we use it:
 2. [`aero_model_check.py`](aero_model_check.py) does that fit: over the cruise band the
    NTNU-implied effective Oswald is **e ≈ 0.61**, and that is the value the oracle uses.
    At e = 0.61 the parabola tracks the NTNU polynomial to a **mean ~2 %** — so the drag
-   model is the wind tunnel, not a guess. (An earlier draft *assumed* e = 0.70; it was
-   retired because it under-counted induced drag by ~6 %, i.e. it was optimistic.) The
-   polar is then independently cross-checked by Gazebo (below), by an OpenFOAM RANS, and
-   by a first-principles drag buildup (both in §4c):
+   model is the wind tunnel, not a guess. The polar is then independently cross-checked by
+   Gazebo (below), by an OpenFOAM RANS, and by a first-principles drag buildup (both in §4c):
 
 ![Drag-polar validation: oracle parabola and Gazebo cruise points vs the NTNU Gryte/Reinhardt polynomial models](plots/polar_validation.png)
 
@@ -404,10 +402,10 @@ well below the cell-level numbers often quoted:
 | **LiPo** | **150 Wh/kg** | the real X8 pack (Turnigy nano-tech 8400 3S, 615 g, 93.2 Wh) = **152 Wh/kg** — [HobbyKing](https://hobbyking.com/turnigy-nano-tech-8400mah-3s-30c-lipoly-battery-w-traxxas-connector.html); mainstream 6S packs 140–160 |
 | **Li-ion** | **225 Wh/kg** | best 21700 **cells** are ~260–270 Wh/kg ([LG M50](https://www.batterydesign.net/lg-21700-m50/), [Molicel P50B 260 Wh/kg](https://www.fsaeonline.com/content/Molicel-TDS--INR-21700-P50B-80122.pdf)) but a real **pack** derates ~15–25 % → a [measured P50B 6S UAV build = **206 Wh/kg**](https://blog.uavmodel.com/6016-2/). 210–235 is the realistic pack range; **250 is cell-level and is *not* used.** |
 
-> **This correction matters.** An earlier draft used 250 Wh/kg (cell-level) for Li-ion.
-> Dropping to the honest **225 Wh/kg** — together with the wind-tunnel drag polar (§4) —
-> is what tips the full-payload crossing on a fixed 2.2 kg pack from "comfortably clear"
-> to **landing ~7 Wh inside the 20 % reserve** (§8): the kind of optimism worth catching.
+> **This choice matters.** Using the honest **pack-level 225 Wh/kg** rather than a
+> cell-level 250 — together with the wind-tunnel drag polar (§4) — is what puts the
+> full-payload crossing on a fixed 2.2 kg pack at **~7 Wh inside the 20 % reserve** (§8)
+> rather than comfortably clear. A ~10 % swing in assumed pack density flips that verdict.
 
 Same pack mass, still-air range (oracle, [`logs/battery.csv`](logs/battery.csv)) — Li-ion
 carries **~50 % more range per kg**, which is what unlocks wind and Havana:
@@ -499,14 +497,13 @@ reserve intact — and bank the freed weight as payload** ([`payload_plan.py`](p
 Three **full 150 km calm crossings** were flown on the **same 2.2 kg Li-ion pack**
 (495 Wh pack / 396 Wh usable at the honest 225 Wh/kg, 20 % reserve), at three payloads.
 Each GIF is the actual flight; both coastlines, the path, the clock, airspeed, power and
-the draining battery are on-screen. **All three reached Cuba.** These are **three Gazebo
-flights shown as six panels** — each crossing appears both ways. To be explicit: we did
-**not** separately simulate a northbound flight. A *calm* crossing is **direction-symmetric**
-(identical energy, time and airspeed whichever way it is pointed), so the **Cuba → Key West**
-panel is the *same* flight data re-projected on a flipped map — an **exact** equivalence for
-calm air, not a stand-in for a real northbound sim. The directions only genuinely **diverge
-in wind**, and those cases are oracle-computed (§10–§11); a wind-affected Gazebo *launch* is
-beyond the minimal pilot (§12), which is stated there, not hidden.
+the draining battery are on-screen. **All three reached Cuba.** Each crossing is shown as
+two panels — southbound and northbound — from **one** Gazebo flight: a *calm* crossing is
+**direction-symmetric** (identical energy, time and airspeed whichever way it points), so
+the **Cuba → Key West** panel is that flight's data on a flipped map, an **exact**
+equivalence for calm air. The two directions diverge **only in wind**, and those cases are
+oracle-computed (§10–§11) because a wind-affected Gazebo *launch* is beyond the current
+minimal pilot (§12).
 
 ### BASE — 0 kg payload, AUW 3.66 kg → **REACHED, 286 Wh, 42 % left**
 | Key West → Cuba (southbound) | Cuba → Key West (northbound) |
@@ -626,9 +623,8 @@ directions split.** Two things to read correctly:
   table answers *"what is the least battery that makes it,"* not *"how much can it haul"* —
   that is the payload budget in §7 (up to ~1.9 kg).
 - **The calm row is Gazebo-proven (§8); the wind rows are the oracle's exact wind-triangle
-  kinematics**, by design — a wind-affected Gazebo crossing is beyond the minimal pilot
-  (§12), so the wind figures are analytic, not sim output. Nothing here is a flown-in-wind
-  claim.
+  kinematics** — a wind-affected Gazebo crossing is beyond the current minimal pilot (§12),
+  so the wind figures are analytic, not sim output.
 
 | Chemistry | Condition | **KW → Cuba (south)** | **Cuba → KW (north)** |
 |---|---|---|---|
@@ -659,14 +655,16 @@ directions split.** Two things to read correctly:
 ## 12. Honest limits
 
 - **The wind cases are oracle-only** (exact wind triangle — pure kinematics, no sim
-  needed). A full Gazebo crossing *in* wind was attempted, but the throwaway autopilot
-  cannot establish cruise through a wind-affected **launch** (headwind launch stalls,
-  crosswind launch weathervanes). That is a limitation of the minimal pilot, **not**
-  the airframe physics — flying it properly is a fixed-wing-firmware job.
+  needed). The throwaway autopilot that flies the calm Gazebo crossings is too fragile to
+  hold cruise through a wind-affected launch, so wind crossings are not yet flown in
+  Gazebo. This is a limitation of that minimal pilot, **not** the airframe physics (a real
+  launch reaches flying speed regardless of wind, and a headwind only raises airspeed). The
+  proper fix — flying the mission on the real fixed-wing flight controller in SITL — is in
+  progress.
 - **The drag polar is fit to the NTNU wind tunnel** (e = 0.61, ~2 % at cruise, §4) — tight,
   but still a parabola standing in for a polynomial, and the installed η = 0.48 carries its
   own ±few-% uncertainty from the single logged flight. The reinforced **MTOW/payload spec is
-  genuinely uncertain** (§3). All are shown, not hidden.
+  genuinely uncertain** (§3).
 - **Thermals net ~0 but add variance** (§9); a full gust/sea-state Monte-Carlo is not run.
 - **External-hardware drag and density-altitude are modelled, not ignored** (§4a / §4b):
   the dirty-airframe ΔCD0 (+24 % CD0, upper bound) and the realistic Straits density band
@@ -769,7 +767,7 @@ distances.py           crossing-distance provenance: haversine + nm/sm conversio
 render_model.py        render the real X8 scan + fitted hardware (OpenSCAD); export OBJ
 scan_to_model.py       one-time: orient + scale a community X8 EPO scan -> assets/x8_airframe.obj
 assets/x8_airframe.obj real X8 airframe (3D scan of the EPO parts), scaled to 2120 mm span
-x8_planform.json       (superseded by the scan) X8 outline measured from a photo; kept for reference
+x8_planform.json       X8 outline measured from a photo; reference only — the 3D scan (x8_airframe.obj) is the model source
 x8_build.py            parametric Gazebo world+model (SDF) generator (--dirty, --rho, --mesh-visual)
 x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
 run_x8.sh              headless accelerated Gazebo run harness
