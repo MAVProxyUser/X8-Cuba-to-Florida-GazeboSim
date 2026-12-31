@@ -146,13 +146,15 @@ AUW_REINF = 6.0     # X8 Pro (carbon): 3.5-4.5 kg NORMAL takeoff, 6-8 kg MAX
 #   Li-ion   ~225  NMC/NCA 21700; best cells 260-270, a real pack derates ~15-25%.
 #   LiFePO4  ~105  LFP cell 90-120 Wh/kg -> LOWER than LiPo. Safer + 2000-7000 cycles,
 #                  but the WRONG trade for a one-shot weight-limited flight (worse range).
-#   Si-anode ~400  Amprius SiCore cell 450-500 Wh/kg (shipping to AALTO/Airbus Zephyr),
-#                  ~400 at pack; the real range step-up but allocation-limited/costly.
+#   Si-anode ~400  Amprius silicon: SiCore 450 Wh/kg cell (Apr-2025 launch) and 500 Wh/kg /
+#                  1300 Wh/L 3rd-party-validated (Jul-2025); at ~0.82 cell->pack that is
+#                  ~370-410 pack, so 400 represents the 500-validated commercial class. The
+#                  real range step-up, allocation-limited. Full variant landscape: si_anode.py.
 CHEM = {
     'LiPo':    dict(whkg=150.0, vnom=22.2),  # real X8 nano-tech 8400 3S pack = 152 Wh/kg
     'Li-ion':  dict(whkg=225.0, vnom=21.6),  # NMC/NCA 21700 pack (cell ~265; 250 is cell-level)
     'LiFePO4': dict(whkg=105.0, vnom=22.4),  # LFP pack (7S ~22.4 V); cell 90-120 -> worse for flight
-    'Si-anode':dict(whkg=400.0, vnom=22.2),  # Amprius SiCore ~450-500 cell -> ~400 pack; scarce
+    'Si-anode':dict(whkg=400.0, vnom=22.2),  # Amprius 500-validated cell x ~0.82 -> ~400 pack; see si_anode.py
 }
 
 def usable_wh(pack_kg, whkg): return pack_kg*whkg*(1-RESERVE)

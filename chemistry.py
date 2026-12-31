@@ -16,9 +16,11 @@ PACK-level Wh/kg (sourced; see README "Battery options" for links):
   LiFePO4   ~105   LFP cell 90-120 Wh/kg -> LOWER than LiPo. Safest chemistry and
                    2000-7000 cycles, but the WRONG trade for a one-shot weight-limited
                    flight: ~30% less range for safety/longevity you don't need here.
-  Si-anode  ~400   Amprius SiCore cell 450-500 Wh/kg (shipping to AALTO / Airbus
-                   Zephyr); ~400 at pack. The real range step-up, but allocation-
-                   limited aerospace/defense stock, costly, cycle life unproven.
+  Si-anode  ~400   Amprius silicon: SiCore 450 Wh/kg cell (Apr-2025) and 500 Wh/kg /
+                   1300 Wh/L 3rd-party-validated (Jul-2025, CES-2026 award 520); at a
+                   ~0.82 cell->pack derate that is ~400 at pack. The real range step-up,
+                   but allocation-limited. This script keeps Si-anode as one round 400
+                   bar; si_anode.py opens up the full commercial variant landscape.
 
 Shown for context but NOT propulsion-viable (so they are left OUT of the cross math):
   Li primary (Li-SOCl2) ~500-700 Wh/kg but milliamp-class current + single-use.
@@ -37,7 +39,7 @@ NOTES = {
     'LiPo':    ("off-the-shelf", "hobby default; cheap, high C-rate"),
     'Li-ion':  ("off-the-shelf", "best mass-market range; 21700 cells everywhere"),
     'LiFePO4': ("off-the-shelf", "safest + longest life, but ~1/3 less energy -> worse here"),
-    'Si-anode':("allocation-ltd", "Amprius-class HAPS/UAV frontier; scarce, expensive"),
+    'Si-anode':("allocation-ltd", "Amprius SiCore/SiMaxx frontier; scarce (see si_anode.py)"),
 }
 
 def still_air_range_km(pack_kg, whkg):

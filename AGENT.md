@@ -74,6 +74,7 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `scan_to_model.py` | one-time: orient + scale a community X8 EPO scan to 2120 mm span | `assets/x8_airframe.obj` |
 | `payload_plan.py` | right-size battery → max payload at each AUW | `logs/payload_plan.csv` |
 | `chemistry.py`, `seasonal.py`, `verdict.py` | chemistry/season/verdict tables | `logs/*.csv` |
+| `si_anode.py` | silicon-anode landscape: real Amprius/NanoGraf specs vs oracle (§6b) | `logs/si_anode.csv`, `plots/si_anode.png` |
 | `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2) | `logs/powertrain_vs_speed.csv` |
 | `powertrain_plot.py` | powertrain figure (thrust/eff/range vs velocity) | `plots/powertrain.png` |
 | `analysis_plots.py` | static README figures | `plots/*.png` |
@@ -129,6 +130,7 @@ python3 distances.py            # crossing-distance provenance (haversine; nm/sm
 python3 reachability.py         # which named towns are in range (§1b)
 python3 payload_plan.py         # right-sized max payload
 python3 chemistry.py; python3 seasonal.py; python3 seasonal_monthly.py; python3 verdict.py
+python3 si_anode.py             # silicon-anode variant landscape + competition/DIY (§6b)
 python3 flight_stats.py         # per-flight stats from the Gazebo logs (§8; needs pl_*.csv)
 python3 analysis_plots.py       # README figures
 python3 render_model.py         # X8 model render + OBJ
