@@ -29,15 +29,18 @@ import cross_sim as cs
 from distances import haversine_km, KM_PER_NM, KM_PER_SM
 
 # ---- launch points & named destinations (decimal degrees) --------------------
-# Cuban launch: Havana city, plus the closest north-coast point to the Keys (the
-# Hicacos/Matanzas shoulder) that gives Gary's ~153 km "closest crossing".
+# Cuban launch: Havana city, plus the TRUE closest north-coast point to Key West.
+# Havana is NOT the shortest launch -- it sits ~45 km west of the nearest coast, so
+# the Havana leg is ~170 km while the nearest-coast point is ~153 km (Gary's "closest
+# crossing", issue #1).  That point is the north-central coast at Playa Jibacoa /
+# Santa Cruz del Norte -- the same NEAREST_COAST used in distances.py.
 HAVANA        = (23.1136, -82.3666)
-CUBA_COAST    = (23.2000, -82.5300)     # NW of Havana; ~closest Cuban landfall to Key West
-KEY_WEST      = (24.5551, -81.8000)
+CUBA_COAST    = (23.1700, -81.8300)     # Playa Jibacoa, Mayabeque: nearest Cuban land to Key West (~153 km)
+KEY_WEST      = (24.5465, -81.7975)     # Southernmost Point buoy (same coordinate as distances.py)
 
-# Florida targets, south -> north (Keys, then the mainland).
+# Florida targets, south -> north (the Keys, then Homestead / Miami).
 FL_TOWNS = [
-    ("Key West, FL",        24.5551, -81.8000),
+    ("Key West, FL",        24.5465, -81.7975),
     ("Big Pine Key, FL",    24.6698, -81.3531),
     ("Marathon, FL",        24.7137, -81.0905),
     ("Islamorada, FL",      24.9243, -80.6276),
@@ -68,7 +71,7 @@ CONFIGS = [
     ("half  (payload 0.75 kg)",4.41, USABLE, "half payload"),
     ("full  (payload 1.5 kg)", 5.16, USABLE, "full payload"),
 ]
-# Frontier configs: what it takes to reach the mainland.
+# Frontier configs: what it takes to reach Homestead / Miami.
 SI_WHKG = cs.CHEM['Si-anode']['whkg']
 FRONTIER = [
     ("MAX Li-ion pack (AUW 6.0, no payload)", 6.00,

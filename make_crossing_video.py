@@ -155,7 +155,7 @@ keys=[(-81.84,24.60),(-81.4,24.66),(-80.95,24.74),(-80.82,24.80),
 axm.add_patch(Polygon(keys,closed=True,facecolor=TAN,edgecolor=TANE,lw=1.4,zorder=3))
 for lo,la in [(-81.55,24.63),(-81.25,24.66),(-80.98,24.70)]:
     axm.add_patch(Circle((lo,la),0.018,facecolor=TAN,edgecolor=TANE,lw=1,zorder=3))
-# mainland hint (top-right)
+# Florida peninsula hint (top-right): Homestead / Miami side
 fl=[(-80.95,25.03),(-80.82,25.03),(-80.82,24.82),(-80.95,24.88)]
 axm.add_patch(Polygon(fl,closed=True,facecolor=TAN,edgecolor=TANE,lw=1.2,zorder=3))
 axm.text(-81.2,24.93,"FLORIDA  KEYS",color="#f0e6c8",

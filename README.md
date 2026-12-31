@@ -68,10 +68,22 @@ energy budget — so the study pins the distance down with actual coordinates
 | measurement | km | n.mi | st.mi |
 |---|---|---|---|
 | "90 miles" Key West landmark (statute) | 144.8 | 78 | 90 |
-| nearest Cuban coast — study `LEG_COAST` | 150 | 81 | 93 |
+| **shortest launch — nearest coast → Key West** | **153.1** | **83** | **95** |
+| nearest Cuban coast — study `LEG_COAST` (round) | 150 | 81 | 93 |
 | **90 nautical miles** | **166.7** | **90** | 104 |
 | Key West → Havana (great-circle) | 169.5 | 92 | 105 |
 | Havana — study `LEG_HAVANA` | 170 | 92 | 106 |
+
+**The shortest launch point is *not* Havana.** Havana sits ~45 km *west* of the nearest
+Cuban coast, which is exactly why the Havana leg (170 km) is the **long** end of the
+bracket, not the short one. The shortest realistic crossing runs from the north-central
+Cuban coast near **Playa Jibacoa / Santa Cruz del Norte (23.170°N, 81.830°W)** to the
+**Key West Southernmost Point buoy (24.5465°N, 81.7975°W)** — a great-circle of **153 km**
+(matching the ~153 km in [issue #1](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/1);
+the study's round `LEG_COAST = 150 km` is ~3 km / 2 % under it). Measured from **Sand Key
+Light (24.4536°N, 81.8775°W)** — the southernmost US land here — it drops to ~143 km, i.e.
+essentially the 90-*statute*-mile figure. All of these are `haversine` great-circles in
+[`distances.py`](distances.py), auditable from the coordinates above.
 
 The famous "90 miles" is **90 *statute* miles = 145 km** to the nearest point of Cuba
 (≈ the study's 150 km coast leg); sailors' **"90 *nautical* miles" = 167 km** is
@@ -96,44 +108,50 @@ not LiPo, for anything past the nearest-coast crossing.
 
 This matches the field measurements in [issue #1](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/1):
 the **closest Cuba→Florida crossing measures ~153 km** (≈ the study's 150 km coast leg),
-**90 nautical miles = 166 km** is the right reading (not 90 statute), and reaching the
-Florida *mainland* (e.g. **~304 km to Homestead**) is a different, much harder question —
-answered next.
+**90 nautical miles = 166 km** is the right reading (not 90 statute), and reaching
+**Homestead (~304 km)** or Miami, well up the Florida peninsula, is a different, much
+harder question — answered next.
 
 ## 1b. Which named towns can it reach? (issue #1)
 
 "Closest point in Florida" is one number; *named* destinations are another. From a Cuban
 north-coast launch, the **still-air safe reach** of each configuration (best-range speed,
 keeping the 20 % reserve) lands exactly where an energy-limited flying wing should — the
-**Keys, not the mainland** ([`reachability.py`](reachability.py) →
+**Keys, not Homestead or Miami** ([`reachability.py`](reachability.py) →
 [`logs/reachability.csv`](logs/reachability.csv)):
 
-| configuration | pack (usable Wh) | still-air reach | newly in range |
+| configuration | pack (usable Wh) | still-air reach | named towns in reach |
 |---|---|---|---|
-| **base** — 0 kg payload | 2.2 kg Li-ion (396) | **207 km** | Key West (168), Big Pine Key (203) |
-| **half** — 0.75 kg | 2.2 kg Li-ion (396) | 171 km | Key West (marginal) |
-| **full** — 1.5 kg | 2.2 kg Li-ion (396) | 146 km | — (crosses 150 km only *into the reserve*, §8) |
-| MAX Li-ion pack, no payload | AUW 6.0 kg (817) | 261 km | + Marathon (223) |
-| Si-anode MAX pack, no payload | AUW 6.0 kg (1453) | **465 km** | + the mainland: Homestead, Miami |
+| **base** — 0 kg payload | 2.2 kg Li-ion (396) | **207 km** | Key West (153), Big Pine Key (174), Marathon (187) |
+| **half** — 0.75 kg | 2.2 kg Li-ion (396) | 171 km | Key West (153) |
+| **full** — 1.5 kg | 2.2 kg Li-ion (396) | 146 km | — (crosses 153 km only *into the reserve*, §8) |
+| MAX Li-ion pack, no payload | AUW 6.0 kg (817) | 261 km | + Islamorada (230), Key Largo (255) |
+| Si-anode MAX pack, no payload | AUW 6.0 kg (1453) | **465 km** | + Homestead, Miami |
+
+(Distances are great-circle from the nearest-coast launch point, Playa Jibacoa 23.170°N /
+81.830°W, §1a. From Havana every figure is ~15–35 km longer — e.g. Key West 170 km,
+Homestead 324 km — which is why the nearest coast, not Havana, is the launch to beat.)
 
 ![X8 reachability across the Straits of Florida, OSM basemap with still-air range rings from the Cuban north coast](plots/reachability_map.png)
 
-Named destinations, great-circle from the Cuban north coast:
+Named destinations, great-circle from the nearest-coast launch (Playa Jibacoa, §1a):
 
 | destination | km | n.mi | reachable with a real 2.2 kg Li-ion pack? |
 |---|---|---|---|
-| Key West, FL | 168 | 91 | ✅ base / half |
-| Big Pine Key, FL | 203 | 109 | ✅ base (no payload) |
-| Marathon, FL | 223 | 120 | ⚠️ only a max pack, no payload |
-| Islamorada → Key Largo, FL | 272–298 | 147–161 | ❌ |
-| **Homestead / Florida City, FL** | **323** | **175** | ❌ — Gary's "304 to Homestead"; beyond every Li-ion config |
-| Miami, FL | 370 | 200 | ❌ |
+| Key West, FL | 153 | 83 | ✅ base / half |
+| Big Pine Key, FL | 174 | 94 | ✅ base (no payload) |
+| Marathon, FL | 187 | 101 | ✅ base (no payload) |
+| Islamorada → Key Largo, FL | 230–255 | 124–138 | ⚠️ only a max pack, no payload |
+| **Homestead / Florida City, FL** | **288–290** | **156–157** | ❌ — Gary's "304 to Homestead"; beyond every Li-ion config |
+| Miami, FL | 332 | 180 | ❌ |
 
 **Bottom line:** on a real 2.2 kg Li-ion pack the X8 reaches the **Lower/Middle Keys**
-(Key West, Big Pine, Marathon with a max pack) — the **Florida mainland is out of reach**.
-Homestead would need roughly **twice** the range: a max-size pack *and* next-gen Si-anode
-chemistry (465 km). A 7 m/s headwind roughly **halves** every figure above, so these are
-optimistic ceilings, not promises.
+(Key West, Big Pine, and now **Marathon** on the base config — the gain over the earlier
+table is purely from launching at the *true* nearest coast, 15 km closer than a
+Havana-side launch) — **Homestead and Miami are out of reach**. Homestead would need
+roughly **twice** the range: a max-size pack *and* next-gen Si-anode chemistry (465 km). A
+7 m/s headwind roughly **halves** every figure above, so these are optimistic ceilings,
+not promises.
 
 ## 1c. A public "200-mile" claim — where it lands on these numbers
 
@@ -152,8 +170,9 @@ place on this study's own anchors:
   per Wh rather than extending it; carrying that much airspeed pays only when there is a
   headwind to punch through (§9–§11) — and the oracle already flies faster-than-best-range
   when wind demands it.
-- **"over 200 miles" (≈ 322 km)** — this is the number that bites, and it lands almost
-  exactly on the **Homestead mainland distance (323 km, §1b)**, i.e. ≈ 200 *statute* miles.
+- **"over 200 miles" (≈ 322 km)** — this is the number that bites, and it lands in the
+  **Homestead-to-Miami band** (288–332 km from the nearest coast, §1b; ~324 km to Homestead
+  from Havana), i.e. ≈ 200 *statute* miles up the Florida peninsula.
   On this study's still-air reach table that sits **above a maxed-out, no-payload Li-ion
   build (261 km at the 6 kg structural ceiling)** and is cleared only by the **next-gen
   Si-anode pack (465 km)** — the cell this study flags as allocation-limited, *not* a
@@ -388,6 +407,80 @@ drag-due-to-lift). All three in the physically expected direction: the polar is 
 airplane, not an optimistic one. Reproduce with `python3 cfd_crosscheck.py` (analytical,
 instant) and the `cfd/` case (see [`cfd/README.md`](cfd/README.md)).
 
+### 4d. "But it ignores leading-edge icing!" — the rime-ice drag penalty
+
+A newer critique points to a UAV-icing study (system-identification of **leading-edge
+rime-ice** effects on a small fixed-wing drone) and argues the crossing ignores the drag
+and lift penalty ice would add. That study is sound — **for the environment it was flown
+in.** Icing is not an airframe property; it is a *weather* property, and it requires two
+things at once: **supercooled liquid cloud** and an **airframe surface at or below 0 °C**.
+The Straits crossing cannot supply either at cruise altitude.
+
+[`icing_margin.py`](icing_margin.py) → [`logs/icing_margin.csv`](logs/icing_margin.csv)
+makes the margin explicit. The Gulf Stream core holds **~25 °C even in winter** (it is the
+warmest western-boundary current and barely cools Dec–Feb); the marine air sitting on it is
+heated from below. The X8 cruises at **120–300 m**.
+
+![Why the Straits crossing cannot ice: the cruise band is kilometres below the freezing level](plots/icing_margin.png)
+
+| Scenario | surface air | lapse | air T @ 300 m | freezing level |
+|---|---|---|---|---|
+| Winter mean (Key West Jan ~21 °C) | 21 °C | 6.5 °C/km | **+19 °C** | 3231 m |
+| Severe cold-air outbreak | 10 °C | 9.8 °C/km (dry) | **+7 °C** | 1020 m |
+
+Even in a **severe cold outbreak** — colder than the Key West land-station *record* low of
+5 °C / 41 °F, and the open Stream runs warmer than the Keys — the air at the X8's ceiling is
+**+7 °C**, and the freezing level never descends below **~1 km, over 3× the cruise ceiling.**
+The aircraft skin never reaches 0 °C, so impinging droplets cannot freeze. Icing on this
+route is not "low-risk"; it is **thermodynamically precluded.**
+
+The icing study's own context makes the point: the **same Skywalker X8** surveying Greenland
+glaciers ([Jouvet et al. 2019](https://doi.org/10.3389/feart.2019.00206)) flies in air
+*near or below 0 °C* — **that** environment ices; the warm Gulf Stream at 300 m is the
+opposite extreme. And even if one *granted* some hypothetical ice roughness here, the
+dirty-airframe sensitivity in **§4a** already stress-tests a far draggier airframe
+(`CD0` +23 %) and the verdict still holds on the clean baseline — so a drag source that
+*cannot physically occur* is already inside the explored envelope. Reproduce with
+`python3 icing_margin.py`.
+
+### 4e. Independent cross-check: the DLR/NTNU 2025 flight-ID
+
+A **2025** paper re-identifies the *same* X8 from flight data —
+[Løw-Hansen, Hann, Gryte, Johansen & Deiler, *CEAS Aeronautical Journal* 16:501–523](https://doi.org/10.1007/s13272-025-00816-3)
+— by the same group whose wind-tunnel (Gryte 2018) and inertia (Reinhardt 2022) work this
+study already uses. [`dlr_crosscheck.py`](dlr_crosscheck.py) →
+[`logs/dlr_crosscheck.csv`](logs/dlr_crosscheck.csv) tests our inputs against it.
+
+**Mass & geometry — independently confirmed to the digit** (their Table 1):
+
+| quantity | DLR 2025 | this study |
+|---|---|---|
+| wing area S | 0.75 m² | 0.75 m² |
+| wingspan b | 2.10 m | 2.10 m |
+| mean chord c̄ | 0.36 m | 0.357 m |
+| aspect ratio AR | 5.88 | 5.88 |
+| mass | 3.364 kg | ~3.2–3.4 kg standard X8 (§3) |
+
+**Drag — not the same quantity, and the real flight arbitrates.** Their drag (Table 8,
+Eq. 17b) is a **stability-frame dynamics model**, `C_D = C_D0 + C_Dq·q̂ + C_DCT·C_T +
+C_Dk1·C_L + C_Dk2·C_L²`, identified at a **single airspeed (18 m/s)** around a **high trim
+angle (α = 8°)** for control/wind-estimation — with a pitch-rate term and a propeller
+**thrust-coupling** term (`C_DCT·C_T`, negative: a pusher's slipstream cuts base drag), and
+the paper reports **no L/D.** So their `C_D0 = 0.058` is *not* a standalone cruise-drag
+constant to set beside our wind-tunnel `C_D0 = 0.0236`. Read naively as a glide polar it
+implies **L/Dmax ≈ 5** — which the logged **Icarus** flight (113 km on ~280 Wh, §5)
+physically refutes: that flight *requires* **L/D ≈ 8.7**, so the arbiter of cruise drag is
+the real flight, not an extrapolated dynamics model.
+
+![The real flight sits on the study's polar band, far from the DLR dynamics-ID drag curve](plots/dlr_crosscheck.png)
+
+The real-flight operating point lands inside our **clean→dirty polar band (L/Dmax
+10.9 → 9.9)**, far to the left of the DLR dynamics curve. So the 2025 paper **reinforces**
+the study (mass + geometry, independently) and does **not** challenge the drag, which stays
+anchored where a range study should anchor it — the Gryte wind tunnel and the real flight,
+both higher in the reality hierarchy than a single-speed dynamics ID. Reproduce with
+`python3 dlr_crosscheck.py`.
+
 ## 5. Calibrated to a real flight: the logged 113 km X8 crossing
 
 A [diydrones X8 distance/endurance thread](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
@@ -405,6 +498,57 @@ propulsion efficiency**:
 The thread's "with li-ion cells, 150 km should be no problem" is exactly what this
 study finds — see §6 and §10. (The "113 km" is the only *logged* figure on the page;
 the "150 km no problem" is Icarus's own Li-ion extrapolation, consistent with ours.)
+
+### 5a. "Your ~91 W cruise is lower than any published X8 — the glacier study said 100 W, others 170 W"
+
+A fair challenge, and it has a clean answer: **cruise power scales with weight, so you
+have to compare at equal mass.** Minimum-power cruise goes roughly as `W^1.5`; a lighter
+aircraft *must* draw less.
+
+The "glacier study" is **Jouvet et al. 2019** ([*Front. Earth Sci.* 7:206](https://www.frontiersin.org/articles/10.3389/feart.2019.00206/full)) —
+and it flies the **same Skywalker X8 airframe**, so it is a welcome **second, fully
+independent real-world anchor** (we did not use it to set any parameter). Its numbers:
+**AUW ≈ 4.75 kg** (two 4S5P 16 Ah Li-ion ≈ 500 Wh plus a camera, "close to the upper
+limit"), a motor/prop chosen *for climb rate and katabatic wind, not efficiency*, and
+**"≈ 100 W during level flight in calm conditions."**
+
+![Cruise power vs weight: our model brackets the real X8 flights](plots/power_validation.png)
+
+Put the two real flights on our own curve ([`power_validation.py`](power_validation.py)):
+
+| aircraft (same X8) | AUW | real power | our model at that mass |
+|---|---|---|---|
+| **this study, BASE** | 3.66 kg | ~91 W (cruise, 13 m/s) | 74–84 W (floor) |
+| **Jouvet 2019 glacier** | 4.75 kg | **~100 W (cruise)** | **109–124 W** |
+| **Icarus 2014** | 3.8 kg | 129 W (**flight average**) | 78–89 W (cruise floor) |
+
+Three things fall out, every one of them *against* the objection:
+
+- **At the glacier's 4.75 kg our model predicts 109–124 W — *more* than their measured
+  100 W.** So compared like-for-like the model is **mildly conservative, not optimistic.**
+  Our ~91 W is simply the **lighter 3.66 kg** base config; the ~9 W "gap" to the glacier's
+  100 W is the 3.66 kg → 4.75 kg weight difference, nothing else. (Our own HALF config,
+  4.41 kg, sits at ~96–111 W — right next to the glacier aircraft, as it should.)
+- **Back η out of the glacier's own 100 W** through our drag polar and you get a powertrain
+  **η ≈ 0.52–0.60 — above our 0.48.** Our efficiency assumption is on the *conservative*
+  side of an independent measurement, and this is an aircraft whose motor was picked for
+  climb, not cruise efficiency.
+- **~91 W is steady level cruise — the minimum-power condition.** A real mission also
+  climbs to altitude, loiters, maneuvers and holds reserve, so its **flight-average** power
+  is always higher. Icarus's 129 W average at 3.8 kg sits *above* our 78–89 W cruise floor
+  for exactly that reason; so does the glacier study's own ~500 Wh / up-to-3 h ≈ 150–167 W
+  *mission average* vs its ~100 W cruise. Comparing a cruise number to someone else's
+  mission-average number is the apples-to-oranges at the root of the "170 W" figure.
+
+**The "≈ 170 W" other studies** are not a contradiction either — they are *heavier and/or
+faster* configurations (full science payloads at 5.5–6 kg, higher survey airspeeds). Our
+model reaches that band at ~6 kg or at 16–18 m/s cruise (the red zone in the figure); it is
+a different operating point, not the 3.66 kg best-range crossing config. If you have the
+specific efficiency study in mind, share it and we will drop its exact mass/speed point onto
+this same plot.
+
+**Net:** the external X8 data *confirms* the model. η = 0.48 stays — if anything it is
+conservative — and nothing downstream changes.
 
 ## 6. Battery reality: pack-level, not cell-level
 
@@ -561,6 +705,28 @@ optimism, not spare margin**: the reality-anchored oracle (wind-tunnel e = 0.61 
 flight's η) is the honest number, so the **Battery left** column — and the verdict in §11 —
 uses it, not the sim's.
 
+**Per-flight flight-log stats.** Pulled straight from each simulator run's telemetry
+(`logs/pl_{base,half,full}.csv`, columns `t,x,y,z,Va,Vg,…,thrust,P,E_Wh`) by
+[`flight_stats.py`](flight_stats.py) → [`logs/flight_stats.csv`](logs/flight_stats.csv):
+
+| Run | AUW | Distance | Duration | Cruise Va | Cruise thrust (= drag) | Cruise pitch | Cruise power (sim) | Peak power | Energy sim → real | Reserve margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **BASE** | 3.66 kg | 150 km | 208 min (3.47 h) | 12.0 m/s | 2.91 N | 8.1° | 73 W | 133 W | 252 → 286 Wh | **+110 Wh** |
+| **HALF** | 4.41 kg | 150 km | 189 min (3.15 h) | 13.2 m/s | 3.50 N | 8.1° | 96 W | 179 W | 304 → 344 Wh | **+52 Wh** |
+| **FULL** | 5.16 kg | 150 km | 176 min (2.93 h) | 14.2 m/s | 4.09 N | 8.2° | 121 W | 233 W | 355 → 403 Wh | **−7 Wh** |
+
+(Cruise stats skip the first 120 s of launch/climb. **Reserve margin** is Wh left above the
+usable/reserve line — positive is spare, negative is into the 20 % reserve, so FULL's **−7 Wh**
+is the "lands just inside the reserve" result. Peak power is a brief launch/climb transient,
+not a cruise load — and it is sample-rate-dependent (the full-rate re-fly below resolves a
+sub-second ~0.8 kW catapult surge that the committed log's ~1 Hz telemetry steps over). The
+**sim cruise power** is the sim's own leaner e = 0.70 integration — e.g. BASE's 73 W at 12 m/s
+equals the oracle's min-power point for 3.66 kg, §5a; the real-world figures scale up ~12 %.)
+The committed logs are faithful simulator output: a fresh headless re-fly of each leg at
+rtf = 10 retraces the **cruise airspeed, thrust and power to ≤ 0.1 %** (BASE: 208.1→208.1 min,
+252.3→252.6 Wh, 72.7→72.7 W cruise), differing only in log density
+(`run_x8.sh <label> <mass> <vtas> 0 110 150000 10`).
+
 ## 9. Weather: winter winds, and the thermal correction
 
 **Winds (Dec–Feb), sourced.** Two alternating regimes over the Straits:
@@ -624,6 +790,31 @@ and the trades ~E–W, so the trade is almost pure **crosswind (~5.7 m/s even in
 fly in **summer** for the lightest wind (mind the storms); go **Cuba → Key West** on a
 trade-wind day or **Key West → Cuba** behind a front. The energy answer is the same order
 of magnitude both ways — **wind regime moves it far more than compass heading.**
+
+### 10a. Month by month — the full grid
+
+Four seasons smooth the shape. [`seasonal_monthly.py`](seasonal_monthly.py) →
+[`logs/seasonal_monthly.csv`](logs/seasonal_monthly.csv) flies **all 12 months × both crossing
+directions × both chemistries**, so the "~8 m/s winter trade" the study headlines is just **one
+cell** — essentially the **November** peak; Jul–Aug sit ~2 m/s lower.
+
+![Month-by-month wind and the minimum Li-ion pack to cross 150 km, by direction](plots/seasonal_monthly.png)
+
+- **On Li-ion the crossing is feasible every month, both directions.** Northbound (Cuba → Key
+  West) rides the ESE trade's slight tailwind and needs only ~1.3–1.5 kg of pack year-round;
+  southbound (Key West → Cuba) needs ~1.75 kg in the calm summer, rising to ~2.3 kg in the two
+  windiest months (Nov–Dec) — just over the 2.2 kg reference pack, i.e. a right-size-the-pack
+  nudge (§7), not a wall.
+- **LiPo stays wind-limited and direction-split all year:** it crosses northbound every month (on
+  a heavy ~3 kg pack) but **southbound only in the calm summer window (May–Sep), never in the
+  windy half** — exactly the §11 picture, resolved to the calendar.
+- **Direction note.** The grid holds the trade at the study's canonical **E/ESE** heading, so it
+  stays comparable to the §11 verdict table. The Key West station climatology shows the *winter*
+  trade actually backs toward **NE/ENE** ([USDA wind-frequency file](https://infosys.ars.usda.gov/svn/code/third_party/climate/dat2par/fl/fl1283648.par);
+  NE most frequent Oct–Dec), which would make winter favor **southbound** — the same way the NW
+  cold fronts already do. That is **flagged, not applied**: propagating season-accurate wind
+  direction into §10/§11 is an open refinement, since it would only strengthen the "winter favors
+  Key West → Cuba" asymmetry the verdict already records.
 
 ## 11. The verdict, by condition — both directions
 
@@ -739,6 +930,7 @@ Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/
 **Aerodynamics:** [Gryte 2018 (DOI)](https://doi.org/10.1109/ICUAS.2018.8453370) ·
 [PDF](https://folk.ntnu.no/torarnj/icuasX8.pdf) ·
 [Reinhardt 2022](https://hdl.handle.net/11250/3052344) ·
+[Løw-Hansen 2025 flight-ID (CEAS, §4e)](https://doi.org/10.1007/s13272-025-00816-3) ·
 [github.com/krisgry/x8](https://github.com/krisgry/x8)
 **Real flight:** [diydrones X8 distance/endurance records](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
 **Public claims (§1c):** [Palmer Luckey on the orange X8's endurance/range (X, 28 Dec 2026)](https://x.com/PalmerLuckey/status/2137694340617257270)
@@ -762,6 +954,10 @@ Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/
 [Gulf Stream VMM](https://link.springer.com/article/10.1007/s00382-021-06098-9) ·
 [Duscha 2022](https://ueaeprints.uea.ac.uk/id/eprint/82487/) ·
 [convective rolls](https://en.wikipedia.org/wiki/Horizontal_convective_rolls)
+**Icing (§4d):** [UAV icing: leading-edge rime-ice system ID on a small fixed-wing drone (Aeronautical Journal)](https://www.cambridge.org/core/journals/aeronautical-journal/article/uav-icing-system-identification-of-leadingedge-rimeice-effects-on-a-small-fixedwing-drone/AD3B5D4E758CCF5A87B07ECF1C23EA0A) ·
+[Jouvet 2019 (same X8, Greenland — an environment that *does* ice)](https://doi.org/10.3389/feart.2019.00206) ·
+[NOAA Gulf Stream SST (warmest western-boundary current)](https://oceanservice.noaa.gov/facts/gulfstreamspeed.html) ·
+[Key West climate normals + record lows](https://www.weather.gov/key/climate)
 
 ## 15. Repo layout
 
@@ -772,11 +968,15 @@ chemistry.py           battery-chemistry options (LiPo/Li-ion/LiFePO4/Si-anode)
 aero_model_check.py    parabolic polar vs the NTNU polynomial model
 cfd_crosscheck.py      first-principles drag buildup vs the wind-tunnel polar (§4c)
 cfd/                   runnable OpenFOAM RANS case: 3-D drag cross-check on the scan (§4c)
+dlr_crosscheck.py      independent DLR/NTNU 2025 flight-ID: mass/geometry + drag note (§4e)
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep
+seasonal_monthly.py    12-month x direction x chemistry min-pack sweep (§10a)
 verdict.py             min-pack by condition x direction (both ways)
 excrescence_drag.py    dirty-airframe parasite-drag buildup + clean/dirty re-run (§4a)
 density_altitude.py    density-altitude sensitivity: range is ~ρ-independent (§4b)
+icing_margin.py        leading-edge-icing rebuttal: freezing-level margin on the route (§4d)
+flight_stats.py        per-flight stats from the Gazebo crossing logs (§8)
 distances.py           crossing-distance provenance: haversine + nm/sm conversions (§1a)
 render_model.py        render the real X8 scan + fitted hardware (OpenSCAD); export OBJ
 scan_to_model.py       one-time: orient + scale a community X8 EPO scan -> assets/x8_airframe.obj
@@ -788,8 +988,8 @@ run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, verdict.csv, distances.csv, reachability.csv, pl_{base,half,full}.csv
-plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, GIFs (south + _north), MP4s, arrival stills
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability.csv, flight_stats.csv, pl_{base,half,full}.csv
+plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 
 ---

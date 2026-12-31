@@ -21,6 +21,12 @@ KM_PER_NM  = 1.852         # nautical mile
 # Endpoints (decimal degrees).  Key West Southernmost Point buoy; Havana city.
 KEY_WEST = (24.5465, -81.7975)
 HAVANA   = (23.1136, -82.3666)
+# Shortest crossing: the nearest point of Cuba to Key West is NOT Havana -- Havana
+# sits ~45 km WEST of it, which is why the Havana leg (170 km) is the LONG end of
+# the bracket.  The closest Cuban landfall is the north-central coast near Santa
+# Cruz del Norte / Playa Jibacoa; great-circle to Key West ~153 km (matches issue #1).
+NEAREST_COAST = (23.170, -81.830)   # Playa Jibacoa headland, Mayabeque, Cuba
+SAND_KEY      = (24.4536, -81.8775) # Sand Key Light: the true southernmost US land here
 
 def haversine_km(a, b):
     (la1, lo1), (la2, lo2) = map(lambda p: (math.radians(p[0]), math.radians(p[1])), (a, b))
@@ -33,17 +39,22 @@ def km_to(nm_sm_km):
     return km, km/KM_PER_NM, km/KM_PER_SM     # km, nautical mi, statute mi
 
 def main():
-    kw_hav = haversine_km(KEY_WEST, HAVANA)
-    # measurement -> km (some are definitions, one is the computed great-circle)
+    kw_hav   = haversine_km(KEY_WEST, HAVANA)
+    kw_coast = haversine_km(KEY_WEST, NEAREST_COAST)    # shortest realistic crossing
+    sk_coast = haversine_km(SAND_KEY, NEAREST_COAST)    # from the southernmost US land
+    # measurement -> km (some are definitions, two are computed great-circles)
     rows = [
         ('"90 miles" Key West landmark (statute)', 90*KM_PER_SM, 'statute-mile reading of the famous sign'),
-        ('nearest Cuban coast (study LEG_COAST)',  150.0,        'nearest Cuban landfall; study baseline'),
+        ('SHORTEST: nearest coast -> Key West',    kw_coast,     'Playa Jibacoa (23.170,-81.830) great-circle'),
+        ('nearest Cuban coast (study LEG_COAST)',  150.0,        'round modeled baseline (~3 km under the GC)'),
         ('90 nautical miles',                      90*KM_PER_NM, 'nautical-mile reading; ~the Havana run'),
-        ('Key West -> Havana (great-circle)',      kw_hav,       'haversine of the two coordinates below'),
+        ('LONGEST: Key West -> Havana (GC)',       kw_hav,       'Havana is ~45 km W of the nearest coast'),
         ('Key West -> Havana (study LEG_HAVANA)',  170.0,        'study Havana leg'),
     ]
     print("Straits-of-Florida crossing distances")
-    print(f"  Key West {KEY_WEST}  ->  Havana {HAVANA}   (great-circle = {kw_hav:.1f} km)\n")
+    print(f"  SHORTEST launch: nearest Cuban coast {NEAREST_COAST} -> Key West {KEY_WEST} = {kw_coast:.1f} km")
+    print(f"  (from Sand Key {SAND_KEY}, the southernmost US land, it is {sk_coast:.1f} km)")
+    print(f"  LONGEST   bracket end: Key West -> Havana {HAVANA} = {kw_hav:.1f} km  (Havana is NOT the shortest)\n")
     print(f"  {'measurement':42s} {'km':>7} {'nmi':>7} {'smi':>7}   note")
     out = []
     for name, km, note in rows:
