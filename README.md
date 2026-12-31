@@ -129,7 +129,39 @@ Homestead would need roughly **twice** the range: a max-size pack *and* next-gen
 chemistry (465 km). A 7 m/s headwind roughly **halves** every figure above, so these are
 optimistic ceilings, not promises.
 
-## 1c. Launch method (issue #1)
+## 1c. A public "200-mile" claim — where it lands on these numbers
+
+A widely-shared December 2026 post by Palmer Luckey (Anduril) about *this exact aircraft* —
+the bright-orange Skywalker X8 — put its envelope at a **rated ~120 min at "a speed of one
+mile per minute"** (≈ 27 m/s), with **"180+ minutes"** reported and a wager that a build
+could be rigged for **"over 200 miles"**
+([X, 28 Dec 2026](https://x.com/PalmerLuckey/status/2137694340617257270)). Setting the
+rhetorical payload example aside and keeping only the flight params, each number has a
+place on this study's own anchors:
+
+- **180+ min endurance** — consistent. The logged anchor (§5) is **130 min on ~280 Wh**;
+  180+ min is simply a larger pack or a slower cruise. No quarrel there.
+- **~1 mile/min cruise (27 m/s)** — that is **~2× the X8's *measured* best-range cruise of
+  14.5 m/s** (§5). In still air that speed is well past best-range, so it *shortens* range
+  per Wh rather than extending it; carrying that much airspeed pays only when there is a
+  headwind to punch through (§9–§11) — and the oracle already flies faster-than-best-range
+  when wind demands it.
+- **"over 200 miles" (≈ 322 km)** — this is the number that bites, and it lands almost
+  exactly on the **Homestead mainland distance (323 km, §1b)**, i.e. ≈ 200 *statute* miles.
+  On this study's still-air reach table that sits **above a maxed-out, no-payload Li-ion
+  build (261 km at the 6 kg structural ceiling)** and is cleared only by the **next-gen
+  Si-anode pack (465 km)** — the cell this study flags as allocation-limited, *not* a
+  hobby-shop part (§6). On buyable Li-ion a sane 2.0 kg pack reaches ~200 km (124 st.mi);
+  322 km needs the frontier chemistry.
+
+So the claim and this study do not actually disagree about whether an X8 can *cross* — the
+short routes are only ~95–120 st.mi of water (§1a/§1b), well inside even off-the-shelf
+Li-ion. They differ on the headline *range*: **"200+ miles" is this study's next-gen-battery
+frontier, not today's Li-ion**, and it is a still-air, best-case ceiling — a 7 m/s headwind
+roughly halves it (§1b). A genuine 200-mile-range X8 would indeed cross any of these routes
+wind-and-all; the physics just pins down what it takes to *build* one.
+
+## 1d. Launch method (issue #1)
 
 The reference aircraft is **catapult-launched** — the photo shows the X8 on a
 pneumatic/bungee catapult cradle, the standard way to get a heavily-loaded flying wing to
@@ -423,38 +455,6 @@ pack** ([`chemistry.py`](chemistry.py) → [`logs/chemistry.csv`](logs/chemistry
 **Bottom line:** of what you can buy and bolt on today, **Li-ion is the crossing battery**; LiPo
 works only heavy; **LiFePO4 is the wrong tool despite its virtues**; silicon-anode is the one to watch.
 
-### 6a. A public "200-mile" claim — where it lands on these numbers
-
-A widely-shared December 2026 post by Palmer Luckey (Anduril) about *this exact aircraft* —
-the bright-orange Skywalker X8 — put its envelope at a **rated ~120 min at "a speed of one
-mile per minute"** (≈ 27 m/s), with **"180+ minutes"** reported and a wager that a build
-could be rigged for **"over 200 miles"**
-([X, 28 Dec 2026](https://x.com/PalmerLuckey/status/2137694340617257270)). Setting the
-rhetorical payload example aside and keeping only the flight params, each number has a
-place on this study's own anchors:
-
-- **180+ min endurance** — consistent. The logged anchor (§5) is **130 min on ~280 Wh**;
-  180+ min is simply a larger pack or a slower cruise. No quarrel there.
-- **~1 mile/min cruise (27 m/s)** — that is **~2× the X8's *measured* best-range cruise of
-  14.5 m/s** (§5). In still air that speed is well past best-range, so it *shortens* range
-  per Wh rather than extending it; carrying that much airspeed pays only when there is a
-  headwind to punch through (§9–§11) — and the oracle already flies faster-than-best-range
-  when wind demands it.
-- **"over 200 miles" (≈ 322 km)** — this is the number that bites, and it lands almost
-  exactly on the **Homestead mainland distance (323 km, §1b)**, i.e. ≈ 200 *statute* miles.
-  On this study's still-air reach table that sits **above a maxed-out, no-payload Li-ion
-  build (261 km at the 6 kg structural ceiling)** and is cleared only by the **next-gen
-  Si-anode pack (465 km)** — the cell this study flags as allocation-limited, *not* a
-  hobby-shop part (§6). On buyable Li-ion a sane 2.0 kg pack reaches ~200 km (124 st.mi);
-  322 km needs the frontier chemistry.
-
-So the claim and this study do not actually disagree about whether an X8 can *cross* — the
-short routes are only ~95–120 st.mi of water (§1a/§1b), well inside even off-the-shelf
-Li-ion. They differ on the headline *range*: **"200+ miles" is this study's next-gen-battery
-frontier, not today's Li-ion**, and it is a still-air, best-case ceiling — a 7 m/s headwind
-roughly halves it (§1b). A genuine 200-mile-range X8 would indeed cross any of these routes
-wind-and-all; the physics just pins down what it takes to *build* one.
-
 ## 7. Mass & payload budget
 
 **Dry mass** (everything that is *not* battery or mission payload):
@@ -710,7 +710,7 @@ Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/
 [Reinhardt 2022](https://hdl.handle.net/11250/3052344) ·
 [github.com/krisgry/x8](https://github.com/krisgry/x8)
 **Real flight:** [diydrones X8 distance/endurance records](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
-**Public claims (§6a):** [Palmer Luckey on the orange X8's endurance/range (X, 28 Dec 2026)](https://x.com/PalmerLuckey/status/2137694340617257270)
+**Public claims (§1c):** [Palmer Luckey on the orange X8's endurance/range (X, 28 Dec 2026)](https://x.com/PalmerLuckey/status/2137694340617257270)
 **Batteries:** [Molicel P50B TDS](https://www.fsaeonline.com/content/Molicel-TDS--INR-21700-P50B-80122.pdf) ·
 [LG M50](https://www.batterydesign.net/lg-21700-m50/) ·
 [real P50B 6S pack 206 Wh/kg](https://blog.uavmodel.com/6016-2/) ·
