@@ -443,6 +443,44 @@ dirty-airframe sensitivity in **§4a** already stress-tests a far draggier airfr
 *cannot physically occur* is already inside the explored envelope. Reproduce with
 `python3 icing_margin.py`.
 
+### 4e. Independent cross-check: the DLR/NTNU 2025 flight-ID
+
+A **2025** paper re-identifies the *same* X8 from flight data —
+[Løw-Hansen, Hann, Gryte, Johansen & Deiler, *CEAS Aeronautical Journal* 16:501–523](https://doi.org/10.1007/s13272-025-00816-3)
+— by the same group whose wind-tunnel (Gryte 2018) and inertia (Reinhardt 2022) work this
+study already uses. [`dlr_crosscheck.py`](dlr_crosscheck.py) →
+[`logs/dlr_crosscheck.csv`](logs/dlr_crosscheck.csv) tests our inputs against it.
+
+**Mass & geometry — independently confirmed to the digit** (their Table 1):
+
+| quantity | DLR 2025 | this study |
+|---|---|---|
+| wing area S | 0.75 m² | 0.75 m² |
+| wingspan b | 2.10 m | 2.10 m |
+| mean chord c̄ | 0.36 m | 0.357 m |
+| aspect ratio AR | 5.88 | 5.88 |
+| mass | 3.364 kg | ~3.2–3.4 kg standard X8 (§3) |
+
+**Drag — not the same quantity, and the real flight arbitrates.** Their drag (Table 8,
+Eq. 17b) is a **stability-frame dynamics model**, `C_D = C_D0 + C_Dq·q̂ + C_DCT·C_T +
+C_Dk1·C_L + C_Dk2·C_L²`, identified at a **single airspeed (18 m/s)** around a **high trim
+angle (α = 8°)** for control/wind-estimation — with a pitch-rate term and a propeller
+**thrust-coupling** term (`C_DCT·C_T`, negative: a pusher's slipstream cuts base drag), and
+the paper reports **no L/D.** So their `C_D0 = 0.058` is *not* a standalone cruise-drag
+constant to set beside our wind-tunnel `C_D0 = 0.0236`. Read naively as a glide polar it
+implies **L/Dmax ≈ 5** — which the logged **Icarus** flight (113 km on ~280 Wh, §5)
+physically refutes: that flight *requires* **L/D ≈ 8.7**, so the arbiter of cruise drag is
+the real flight, not an extrapolated dynamics model.
+
+![The real flight sits on the study's polar band, far from the DLR dynamics-ID drag curve](plots/dlr_crosscheck.png)
+
+The real-flight operating point lands inside our **clean→dirty polar band (L/Dmax
+10.9 → 9.9)**, far to the left of the DLR dynamics curve. So the 2025 paper **reinforces**
+the study (mass + geometry, independently) and does **not** challenge the drag, which stays
+anchored where a range study should anchor it — the Gryte wind tunnel and the real flight,
+both higher in the reality hierarchy than a single-speed dynamics ID. Reproduce with
+`python3 dlr_crosscheck.py`.
+
 ## 5. Calibrated to a real flight: the logged 113 km X8 crossing
 
 A [diydrones X8 distance/endurance thread](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
@@ -888,6 +926,7 @@ Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/
 **Aerodynamics:** [Gryte 2018 (DOI)](https://doi.org/10.1109/ICUAS.2018.8453370) ·
 [PDF](https://folk.ntnu.no/torarnj/icuasX8.pdf) ·
 [Reinhardt 2022](https://hdl.handle.net/11250/3052344) ·
+[Løw-Hansen 2025 flight-ID (CEAS, §4e)](https://doi.org/10.1007/s13272-025-00816-3) ·
 [github.com/krisgry/x8](https://github.com/krisgry/x8)
 **Real flight:** [diydrones X8 distance/endurance records](https://diydrones.com/group/x8/forum/x8-distance-endurance-records)
 **Public claims (§1c):** [Palmer Luckey on the orange X8's endurance/range (X, 28 Dec 2026)](https://x.com/PalmerLuckey/status/2137694340617257270)
@@ -925,6 +964,7 @@ chemistry.py           battery-chemistry options (LiPo/Li-ion/LiFePO4/Si-anode)
 aero_model_check.py    parabolic polar vs the NTNU polynomial model
 cfd_crosscheck.py      first-principles drag buildup vs the wind-tunnel polar (§4c)
 cfd/                   runnable OpenFOAM RANS case: 3-D drag cross-check on the scan (§4c)
+dlr_crosscheck.py      independent DLR/NTNU 2025 flight-ID: mass/geometry + drag note (§4e)
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep
 seasonal_monthly.py    12-month x direction x chemistry min-pack sweep (§10a)
@@ -944,8 +984,8 @@ run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, distances.csv, reachability.csv, flight_stats.csv, pl_{base,half,full}.csv
-plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, seasonal_monthly.png, icing_margin.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability.csv, flight_stats.csv, pl_{base,half,full}.csv
+plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 
 ---
