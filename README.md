@@ -88,6 +88,62 @@ So at the **90-nm / Havana** distance the mid-payload X8 is right at the edge of
 right-sized 2.2 kg Li-ion pack — which is exactly why the verdict (§11) calls for Li-ion,
 not LiPo, for anything past the nearest-coast crossing.
 
+This matches the field measurements in [issue #1](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/1):
+the **closest Cuba→Florida crossing measures ~153 km** (≈ the study's 150 km coast leg),
+**90 nautical miles = 166 km** is the right reading (not 90 statute), and reaching the
+Florida *mainland* (e.g. **~304 km to Homestead**) is a different, much harder question —
+answered next.
+
+## 1b. Which named towns can it reach? (issue #1)
+
+"Closest point in Florida" is one number; *named* destinations are another. From a Cuban
+north-coast launch, the **still-air safe reach** of each configuration (best-range speed,
+keeping the 20 % reserve) lands exactly where an energy-limited flying wing should — the
+**Keys, not the mainland** ([`reachability.py`](reachability.py) →
+[`logs/reachability.csv`](logs/reachability.csv)):
+
+| configuration | pack (usable Wh) | still-air reach | newly in range |
+|---|---|---|---|
+| **base** — 0 kg payload | 2.2 kg Li-ion (396) | **207 km** | Key West (168), Big Pine Key (203) |
+| **half** — 0.75 kg | 2.2 kg Li-ion (396) | 171 km | Key West (marginal) |
+| **full** — 1.5 kg | 2.2 kg Li-ion (396) | 146 km | — (crosses 150 km only *into the reserve*, §8) |
+| MAX Li-ion pack, no payload | AUW 6.0 kg (817) | 261 km | + Marathon (223) |
+| Si-anode MAX pack, no payload | AUW 6.0 kg (1453) | **465 km** | + the mainland: Homestead, Miami |
+
+![X8 reachability across the Straits of Florida, OSM basemap with still-air range rings from the Cuban north coast](plots/reachability_map.png)
+
+Named destinations, great-circle from the Cuban north coast:
+
+| destination | km | n.mi | reachable with a real 2.2 kg Li-ion pack? |
+|---|---|---|---|
+| Key West, FL | 168 | 91 | ✅ base / half |
+| Big Pine Key, FL | 203 | 109 | ✅ base (no payload) |
+| Marathon, FL | 223 | 120 | ⚠️ only a max pack, no payload |
+| Islamorada → Key Largo, FL | 272–298 | 147–161 | ❌ |
+| **Homestead / Florida City, FL** | **323** | **175** | ❌ — Gary's "304 to Homestead"; beyond every Li-ion config |
+| Miami, FL | 370 | 200 | ❌ |
+
+**Bottom line:** on a real 2.2 kg Li-ion pack the X8 reaches the **Lower/Middle Keys**
+(Key West, Big Pine, Marathon with a max pack) — the **Florida mainland is out of reach**.
+Homestead would need roughly **twice** the range: a max-size pack *and* next-gen Si-anode
+chemistry (465 km). A 7 m/s headwind roughly **halves** every figure above, so these are
+optimistic ceilings, not promises.
+
+## 1c. Launch method (issue #1)
+
+The reference aircraft is **catapult-launched** — the photo shows the X8 on a
+pneumatic/bungee catapult cradle, the standard way to get a heavily-loaded flying wing to
+flying speed off a boat or a short beach. The logged 113 km *Icarus* X8 (§5) used a
+**full-auto bungee launch** likewise.
+
+For the energy budget the launch matters only at the margin: the catapult supplies the
+initial kinetic energy and a few metres of height, after which the flight is the modelled
+level cruise. The oracle already charges a **one-time climb to cruise altitude** up front
+(`fly_leg`, ~3–4 Wh), so a catapult — which front-loads that energy mechanically — makes
+these numbers *slightly conservative*, not optimistic. The minimal Gazebo pilot does
+**not** model the launch transient itself (headwind/crosswind launch dynamics); that
+limitation is stated in §12.
+
 ## 2. Two independent models (the "never trust one model" rule)
 
 - **The oracle** — [`cross_sim.py`](cross_sim.py): a point-mass energy balance + exact
@@ -543,6 +599,7 @@ python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~2% wind-tunnel
 python3 excrescence_drag.py   # dirty-airframe parasite drag (§4a) -> logs/excrescence.csv
 python3 density_altitude.py   # density-altitude sensitivity (§4b) -> logs/density.csv
 python3 distances.py          # crossing-distance provenance: haversine, nm/sm (§1a) -> logs/distances.csv
+python3 reachability.py       # named-town reach + OSM map (§1b) -> logs/reachability.csv, plots/reachability_map.png
 python3 render_model.py       # render the real X8 scan + hardware -> plots/x8_model_dirty.png, .obj (needs openscad)
 python3 weather_model.py      # winter winds + Gulf Stream convection
 python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
@@ -619,8 +676,8 @@ run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, verdict.csv, pl_{base,half,full}.csv
-plots/                 figures, x8_model_dirty.png, x8_model.obj, GIFs (south + _north), MP4s, arrival stills
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, verdict.csv, distances.csv, reachability.csv, pl_{base,half,full}.csv
+plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, GIFs (south + _north), MP4s, arrival stills
 ```
 
 ---

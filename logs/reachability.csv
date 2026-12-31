@@ -1,0 +1,28 @@
+launch,town,km,nmi,smi,reachable_calm
+Cuban N coast,"Key West, FL",168.0,90.7,104.4,"base, half, MAX, Si-anode, Si-anode"
+Cuban N coast,"Big Pine Key, FL",202.5,109.4,125.8,"base, MAX, Si-anode, Si-anode"
+Cuban N coast,"Marathon, FL",223.0,120.4,138.6,"MAX, Si-anode, Si-anode"
+Cuban N coast,"Islamorada, FL",272.2,146.9,169.1,Si-anode
+Cuban N coast,"Key Largo, FL",297.8,160.8,185.0,Si-anode
+Cuban N coast,"Homestead, FL",326.9,176.5,203.1,Si-anode
+Cuban N coast,"Florida City, FL",325.0,175.5,202.0,Si-anode
+Cuban N coast,"Key Biscayne, FL",366.5,197.9,227.7,Si-anode
+Cuban N coast,"Miami, FL",370.3,199.9,230.1,Si-anode
+Cuban N coast,"Marco Island, FL",315.7,170.4,196.1,Si-anode
+Cuban N coast,"Naples, FL",335.5,181.1,208.4,Si-anode
+Havana,"Key West, FL",170.3,92.0,105.8,"base, half, MAX, Si-anode, Si-anode"
+Havana,"Big Pine Key, FL",201.4,108.7,125.1,"base, MAX, Si-anode, Si-anode"
+Havana,"Marathon, FL",220.2,118.9,136.8,"MAX, Si-anode, Si-anode"
+Havana,"Islamorada, FL",267.8,144.6,166.4,Si-anode
+Havana,"Key Largo, FL",293.4,158.4,182.3,Si-anode
+Havana,"Homestead, FL",324.4,175.2,201.6,Si-anode
+Havana,"Florida City, FL",322.4,174.1,200.3,Si-anode
+Havana,"Key Biscayne, FL",363.5,196.3,225.8,Si-anode
+Havana,"Miami, FL",367.6,198.5,228.4,Si-anode
+Havana,"Marco Island, FL",321.2,173.4,199.6,Si-anode
+Havana,"Naples, FL",341.7,184.5,212.3,Si-anode
+Key West,Santa Cruz del Norte,156.2,84.4,97.1,"base, half, MAX, Si-anode, Si-anode"
+Key West,"Havana, Cuba",170.3,92.0,105.8,"base, half, MAX, Si-anode, Si-anode"
+Key West,"Mariel, Cuba",198.1,107.0,123.1,"base, MAX, Si-anode, Si-anode"
+Key West,"Matanzas, Cuba",169.9,91.7,105.5,"base, half, MAX, Si-anode, Si-anode"
+Key West,"Varadero, Cuba",165.8,89.5,103.0,"base, half, MAX, Si-anode, Si-anode"
