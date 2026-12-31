@@ -670,7 +670,7 @@ render_model.py        render the real X8 scan + fitted hardware (OpenSCAD); exp
 scan_to_model.py       one-time: orient + scale a community X8 EPO scan -> assets/x8_airframe.obj
 assets/x8_airframe.obj real X8 airframe (3D scan of the EPO parts), scaled to 2120 mm span
 x8_planform.json       (superseded by the scan) X8 outline measured from a photo; kept for reference
-x8_build.py            parametric Gazebo world+model (SDF) generator (--dirty, --rho)
+x8_build.py            parametric Gazebo world+model (SDF) generator (--dirty, --rho, --mesh-visual)
 x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
 run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)

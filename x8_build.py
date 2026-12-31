@@ -30,34 +30,40 @@ REF_MASS = 3.36
 REF_I   = (0.335, 0.14, 0.40)   # Ixx,Iyy,Izz at REF_MASS
 REF_IXZ = -0.029                 # product of inertia (eq 15)
 
-# "Dirty airframe": the externally-mounted GPS/FC/antenna/wiring crap in the
-# reference photo adds parasite drag the CLEAN wind-tunnel CD0 ignores. The
-# component drag-area buildup (excrescence_drag.py) puts the extra at
-# dCD0 ~= +0.0049 (+21%), and also models each item as geometry below so the
-# Gazebo airframe is no longer a bare wing. The wind-tunnel Oswald e is NOT
-# touched -- excrescence is additive zero-lift drag, not a change to the polar.
-DCD0_DIRTY = 0.0049
+# "Dirty airframe": the externally-mounted GPS/FC/antenna/wiring in the reference
+# photo adds parasite drag the CLEAN wind-tunnel CD0 ignores. The component
+# drag-area buildup (excrescence_drag.py) is the SINGLE SOURCE OF TRUTH for the
+# extra; pull it here so the SDF can't drift out of sync (re-inventoried from the
+# photo => dCD0 = +0.0058, +24%). The wind-tunnel Oswald e is NOT touched --
+# excrescence is additive zero-lift drag, not a change to the polar.
+try:
+    import excrescence_drag as _ex
+    DCD0_DIRTY = round(_ex.buildup()[2], 4)      # = excrescence_drag.py's dCD0
+except Exception:
+    DCD0_DIRTY = 0.0058                           # fallback: last re-inventoried value
 
-# Externally-mounted hardware, positioned to match the photo (on top of the
-# centre pod, aft of the nose). VISUAL ONLY -- their mass is already inside the
-# lumped DRY/inertia; their DRAG is accounted via the CD0 bump above (the aero
-# is the AdvancedLiftDrag plugin, not these meshes). Single source of truth for
-# both the SDF visuals and render_model.py so the picture == what the sim loads.
+# Externally-mounted hardware for the CRUDE box-mode dirty visual. VISUAL ONLY --
+# their mass is already inside the lumped DRY/inertia; their DRAG is accounted via
+# the CD0 bump above (the aero is the AdvancedLiftDrag plugin, not these meshes).
+# Positioned on the AFT deck over the wing root (x<~0), matching the photo and the
+# high-fidelity render_model.py placement -- NOT on the nose. For an accurate
+# airframe prefer `--mesh-visual assets/x8_airframe.obj` (the real scan); these
+# boxes are the dependency-free fallback.
 #   kind 'box': size=(sx,sy,sz);  kind 'cyl': radius,length,axis in {'x','y','z'}
 HARDWARE = [
-    dict(name="avionics_bay", kind="box", pose=(0.05, 0.0,  0.042),
+    dict(name="avionics_bay", kind="box", pose=(-0.06, 0.0,  0.042),
          size=(0.14,0.075,0.035), color=(0.10,0.10,0.12), label="FC / avionics (shrink-wrapped)"),
-    dict(name="gps_puck", kind="cyl", pose=(-0.02,0.0, 0.067),
+    dict(name="gps_puck", kind="cyl", pose=(-0.12,-0.04, 0.062),
          radius=0.028, length=0.018, axis="z", color=(0.04,0.04,0.04), label="GPS puck"),
-    dict(name="button", kind="cyl", pose=(0.14,0.0, 0.050),
-         radius=0.009, length=0.012, axis="z", color=(0.02,0.02,0.02), label="power button"),
-    dict(name="antenna_l", kind="cyl", pose=(0.0, 0.035, 0.112),
+    dict(name="button", kind="cyl", pose=(0.03,-0.05, 0.048),
+         radius=0.009, length=0.012, axis="z", color=(0.4,0.05,0.05), label="side service port"),
+    dict(name="antenna_l", kind="cyl", pose=(-0.09, 0.030, 0.108),
          radius=0.0015, length=0.13, axis="z", color=(0.9,0.9,0.9), label="antenna whip"),
-    dict(name="antenna_r", kind="cyl", pose=(0.0,-0.035, 0.112),
+    dict(name="antenna_r", kind="cyl", pose=(-0.09,-0.030, 0.108),
          radius=0.0015, length=0.13, axis="z", color=(0.9,0.9,0.9), label="antenna whip"),
-    dict(name="cable_1", kind="cyl", pose=(0.0, 0.012, 0.047),
+    dict(name="cable_1", kind="cyl", pose=(-0.12, 0.010, 0.045),
          radius=0.0025, length=0.26, axis="x", color=(0.15,0.15,0.15), label="wiring loom"),
-    dict(name="cable_2", kind="cyl", pose=(0.02,-0.016,0.046),
+    dict(name="cable_2", kind="cyl", pose=(-0.10,-0.016,0.044),
          radius=0.002, length=0.20, axis="x", color=(0.15,0.15,0.15), label="wiring loom"),
 ]
 
@@ -98,16 +104,33 @@ def inertia(mass):
     s = mass/REF_MASS
     return REF_I[0]*s, REF_I[1]*s, REF_I[2]*s, REF_IXZ*s
 
+def airframe_visual(mesh_visual=None):
+    """The VISUAL for the airframe: either the two orange boxes (default) or the
+    real scan mesh (visual-only -- collision + aero are unchanged). `mesh_visual`
+    is a mesh URI (e.g. assets/x8_airframe.obj, resolved via GZ_SIM_RESOURCE_PATH
+    or an absolute path); the scan frame (+X nose, +Z up, 2.1 m span) matches the
+    base_link frame, so it drops in at pose 0 0 0."""
+    if mesh_visual:
+        return (f'<visual name="airframe_mesh"><geometry>'
+                f'<mesh><uri>{mesh_visual}</uri></mesh></geometry>'
+                f'<material><ambient>0.9 0.38 0.12 1</ambient>'
+                f'<diffuse>0.95 0.45 0.16 1</diffuse></material></visual>')
+    return ('<visual name="wing"><geometry><box><size>0.45 2.1 0.05</size></box></geometry>\n'
+            '      <material><ambient>0.93 0.45 0.13 1</ambient><diffuse>0.95 0.5 0.16 1</diffuse></material></visual>\n'
+            '    <visual name="nose"><pose>0.35 0 0 0 0 0</pose><geometry><box><size>0.35 0.18 0.1</size></box></geometry>\n'
+            '      <material><ambient>0.82 0.33 0.1 1</ambient><diffuse>0.88 0.38 0.12 1</diffuse></material></visual>')
+
 def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
               start_pitch_deg=0.0, start_yaw_deg=0.0, rtf=1000.0,
               step=0.0025, world_name="x8_straits", dirty=False, extra_cd0=None,
-              rho=1.225):
+              rho=1.225, mesh_visual=None):
     ixx,iyy,izz,ixz = inertia(mass)
     # Effective zero-lift drag: clean CD0, plus excrescence if the externally
     # mounted hardware is fitted (dirty airframe). extra_cd0 overrides the default.
     d_cd0 = (extra_cd0 if extra_cd0 is not None else (DCD0_DIRTY if dirty else 0.0))
     eff_cd0 = CD0 + d_cd0
     hw_block = ("\n"+hardware_sdf()) if dirty else ""
+    af_visual = airframe_visual(mesh_visual)
     wx,wy,wz = wind
     use_wind = (abs(wx)+abs(wy)+abs(wz)) > 1e-6
     pitch = math.radians(start_pitch_deg); yaw = math.radians(start_yaw_deg)
@@ -155,10 +178,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
       <ixx>{ixx:.4f}</ixx><iyy>{iyy:.4f}</iyy><izz>{izz:.4f}</izz>
       <ixy>0</ixy><ixz>{ixz:.4f}</ixz><iyz>0</iyz></inertia></inertial>
     <collision name="c"><geometry><box><size>0.6 2.1 0.08</size></box></geometry></collision>
-    <visual name="wing"><geometry><box><size>0.45 2.1 0.05</size></box></geometry>
-      <material><ambient>0.93 0.45 0.13 1</ambient><diffuse>0.95 0.5 0.16 1</diffuse></material></visual>
-    <visual name="nose"><pose>0.35 0 0 0 0 0</pose><geometry><box><size>0.35 0.18 0.1</size></box></geometry>
-      <material><ambient>0.82 0.33 0.1 1</ambient><diffuse>0.88 0.38 0.12 1</diffuse></material></visual>{hw_block}
+    {af_visual}{hw_block}
     <sensor name="imu" type="imu"><always_on>1</always_on><update_rate>200</update_rate>
       <topic>/x8/imu</topic></sensor>
    </link>
@@ -227,12 +247,18 @@ if __name__ == "__main__":
                     help="override the excrescence dCD0 (default %.4f when --dirty)" % DCD0_DIRTY)
     ap.add_argument("--rho", type=float, default=1.225,
                     help="air density (kg/m^3); 1.225=ISA SL, ~1.20=warm winter Straits")
+    ap.add_argument("--mesh-visual", default=None, metavar="URI",
+                    help="VISUAL ONLY: replace the airframe boxes with a mesh (e.g. "
+                         "assets/x8_airframe.obj, the real X8 scan). Collision + aero are "
+                         "unchanged, so flights are identical; the URI resolves via "
+                         "GZ_SIM_RESOURCE_PATH or an absolute path.")
     ap.add_argument("--out", default="/dev/stdout")
     a = ap.parse_args()
     w = tuple(float(x) for x in a.wind.split(","))
     sdf = world_sdf(mass=a.mass, wind=w, start_alt=a.alt,
                     start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf,
-                    dirty=a.dirty, extra_cd0=a.extra_cd0, rho=a.rho)
+                    dirty=a.dirty, extra_cd0=a.extra_cd0, rho=a.rho,
+                    mesh_visual=a.mesh_visual)
     with open(a.out, "w") as f:
         f.write(sdf)
     d_cd0 = (a.extra_cd0 if a.extra_cd0 is not None else (DCD0_DIRTY if a.dirty else 0.0))
