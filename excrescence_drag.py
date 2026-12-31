@@ -42,13 +42,15 @@ HERE        = os.path.dirname(os.path.abspath(__file__))
 
 # ---- component drag-area buildup -------------------------------------------
 # name, count, frontal area each (m^2), CD, note
-# Inventoried from the reference photo of the real orange crossing X8 (dorsal
-# nav/comms suite on the pod spine + a side service port + draped coax):
+# Inventoried from the reference photo of the real orange crossing X8: a dorsal
+# BRS parachute pod on the spine, the nav/comms suite around it, a side service
+# port and draped coax. (A stowed BRS pod is a faired dorsal teardrop of the
+# same size class as a datalink radome, so its parasite drag is the same.)
 COMPONENTS = [
-    ("GNSS/datalink radome",      1, 0.0026,  0.45, "white teardrop fairing ~110x60mm on the spine"),
+    ("BRS parachute pod",         1, 0.0026,  0.45, "white teardrop pod ~110x60mm on the spine (stowed recovery chute)"),
     ("GNSS puck antenna",         2, 0.0011,  0.42, "faired disc d~56mm, ~15mm proud (dual = GNSS heading/RTK)"),
-    ("GNSS dome (clear)",         1, 0.0005,  0.42, "small dome d~26mm atop the radome"),
-    ("antenna mount / cradle",    1, 0.0009,  0.45, "black moulded saddle fore+aft of the radome"),
+    ("GNSS dome (clear)",         1, 0.0005,  0.42, "small dome d~26mm on the spine"),
+    ("antenna mount / cradle",    1, 0.0009,  0.45, "black moulded saddle fore+aft of the pod"),
     ("side service/arming port",  1, 0.0005,  0.55, "round knurled cap d~45mm, ~12mm proud, on the pod side"),
     ("draped coax cabling",       1, 0.0007,  1.05, "antenna coax over the port shoulder; crossflow ~150mm eff."),
 ]

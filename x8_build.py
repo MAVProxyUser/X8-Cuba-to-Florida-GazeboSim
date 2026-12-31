@@ -50,21 +50,26 @@ except Exception:
 # airframe prefer `--mesh-visual assets/x8_airframe.obj` (the real scan); these
 # boxes are the dependency-free fallback.
 #   kind 'box': size=(sx,sy,sz);  kind 'cyl': radius,length,axis in {'x','y','z'}
+#   Layout matches viewer/components_edited.json (the hand-corrected placement
+#   on the real scan mesh): the dorsal white object is the BRS recovery
+#   parachute (not avionics), with four shroud-line anchors around it.
 HARDWARE = [
-    dict(name="avionics_bay", kind="box", pose=(-0.06, 0.0,  0.042),
-         size=(0.14,0.075,0.035), color=(0.10,0.10,0.12), label="FC / avionics (shrink-wrapped)"),
-    dict(name="gps_puck", kind="cyl", pose=(-0.12,-0.04, 0.062),
+    dict(name="parachute", kind="box", pose=(-0.116,-0.0023,0.0069),
+         size=(0.14,0.075,0.035), rpy=(0.0,0.0,1.5708), color=(0.95,0.95,0.97), label="BRS parachute"),
+    dict(name="gps_puck", kind="cyl", pose=(0.1551,0.1177,-0.0019),
          radius=0.028, length=0.018, axis="z", color=(0.04,0.04,0.04), label="GPS puck"),
-    dict(name="button", kind="cyl", pose=(0.03,-0.05, 0.048),
+    dict(name="button", kind="cyl", pose=(0.03,0.1038,-0.0099),
          radius=0.009, length=0.012, axis="z", color=(0.4,0.05,0.05), label="side service port"),
-    dict(name="antenna_l", kind="cyl", pose=(-0.09, 0.030, 0.108),
+    dict(name="antenna_r", kind="cyl", pose=(0.0878,-0.153,0.0381),
          radius=0.0015, length=0.13, axis="z", color=(0.9,0.9,0.9), label="antenna whip"),
-    dict(name="antenna_r", kind="cyl", pose=(-0.09,-0.030, 0.108),
-         radius=0.0015, length=0.13, axis="z", color=(0.9,0.9,0.9), label="antenna whip"),
-    dict(name="cable_1", kind="cyl", pose=(-0.12, 0.010, 0.045),
-         radius=0.0025, length=0.26, axis="x", color=(0.15,0.15,0.15), label="wiring loom"),
-    dict(name="cable_2", kind="cyl", pose=(-0.10,-0.016,0.044),
-         radius=0.002, length=0.20, axis="x", color=(0.15,0.15,0.15), label="wiring loom"),
+    dict(name="anchor_fl", kind="cyl", pose=(-0.03, 0.09, 0.025),
+         radius=0.006, length=0.012, axis="z", color=(0.85,0.65,0.10), label="shroud anchor FL"),
+    dict(name="anchor_fr", kind="cyl", pose=(-0.03,-0.09, 0.025),
+         radius=0.006, length=0.012, axis="z", color=(0.85,0.65,0.10), label="shroud anchor FR"),
+    dict(name="anchor_al", kind="cyl", pose=(-0.21, 0.09, 0.025),
+         radius=0.006, length=0.012, axis="z", color=(0.85,0.65,0.10), label="shroud anchor AL"),
+    dict(name="anchor_ar", kind="cyl", pose=(-0.21,-0.09, 0.025),
+         radius=0.006, length=0.012, axis="z", color=(0.85,0.65,0.10), label="shroud anchor AR"),
 ]
 
 def model_parts(dirty=True):
@@ -80,7 +85,7 @@ def model_parts(dirty=True):
         # still +X (forward) -- that is set by the rotor_joint axis, not this
         # location -- so moving it aft is purely cosmetic (force stays on the
         # X-axis through z=0 => no new pitch moment).
-        dict(name="rotor", kind="cyl", pose=(-0.47,0.0,0.0), radius=0.14, length=0.01,
+        dict(name="rotor", kind="cyl", pose=(-0.32,0.0,0.0), radius=0.14, length=0.01,
              axis="x", color=(0.10,0.10,0.10), label="pusher prop disc"),
     ]
     return air + (list(HARDWARE) if dirty else [])
@@ -96,7 +101,8 @@ def hardware_sdf():
         if p["kind"]=="box":
             sx,sy,sz = p["size"]
             geo=f"<box><size>{sx} {sy} {sz}</size></box>"
-            pose=f"{x} {y} {z} 0 0 0"
+            rr,pp,yy = p.get("rpy", (0,0,0))
+            pose=f"{x} {y} {z} {rr} {pp} {yy}"
         else:
             rr,pp,yy = _cyl_rpy(p["axis"])
             geo=f"<cylinder><radius>{p['radius']}</radius><length>{p['length']}</length></cylinder>"
@@ -188,10 +194,11 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
       <topic>/x8/imu</topic></sensor>
    </link>
 
-   <!-- PUSHER prop: aft of the trailing edge (real scan TE x=-0.452). Thrust
-        direction is +X (forward), set by the rotor_joint axis below, so this
-        aft position is cosmetic -- dynamically identical to the old nose pose. -->
-   <link name="rotor"><pose>-0.47 0 0 0 1.5708 0</pose>
+   <!-- PUSHER prop at the center-body trailing edge (x=-0.32; the swept wingtip
+        TE reaches x=-0.452). Thrust direction is +X (forward), set by the
+        rotor_joint axis below, and the disc stays on the centerline (y=z=0), so
+        this position is cosmetic -- dynamically identical to the old pose. -->
+   <link name="rotor"><pose>-0.32 0 0 0 1.5708 0</pose>
     <inertial><mass>0.02</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>1e-5</izz>
       <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
     <visual name="v"><geometry><cylinder><length>0.01</length><radius>0.14</radius></cylinder></geometry>

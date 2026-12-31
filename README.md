@@ -264,23 +264,23 @@ energy. **L/D max ≈ 10.9** at e = 0.61.
 
 ### 4a. "But it assumes a clean airframe!" — the external-hardware drag
 
-A fair objection: a real crossing X8 carries an externally mounted GPS puck, a
-shrink-wrapped FC/avionics hump, antenna whips and a wiring loom — none of which a clean
-wind-tunnel CD0 sees. So we **model that hardware as geometry *and* as drag**. The airframe
+A fair objection: a real crossing X8 carries an externally mounted GPS puck, a dorsal
+BRS parachute pod, a nav/comms suite, antenna whips and a wiring loom — none of which a
+clean wind-tunnel CD0 sees. So we **model that hardware as geometry *and* as drag**. The airframe
 below is a **3D scan of the real X8 EPO parts** ([`assets/x8_airframe.obj`](assets/x8_airframe.obj),
 reoriented and scaled to the published 2120 mm span by [`scan_to_model.py`](scan_to_model.py)) —
 the genuine airframe shape, not a hand-lofted approximation — with the hardware fitted:
 
-![The X8 with its dorsal GNSS/comms suite, side service port and draped coax fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
+![The X8 with its dorsal BRS parachute pod, nav/comms suite and side service port fitted, and the parasite-drag buildup](plots/x8_model_dirty.png)
 
 [`excrescence_drag.py`](excrescence_drag.py) does a flat-plate-equivalent (Hoerner)
 drag-area buildup of each item:
 
 | item (inventoried from the reference photo) | drag area f (cm²) |
 |---|---|
-| GNSS / datalink radome (white teardrop) | 11.7 |
+| BRS parachute pod (white teardrop) | 11.7 |
 | GNSS puck antennas ×2 (dual = heading/RTK) | 9.2 |
-| GNSS dome (clear, atop the radome) | 2.1 |
+| GNSS dome (clear, on the spine) | 2.1 |
 | antenna mount / cradle (black saddle) | 4.1 |
 | side service / arming port (knurled cap) | 2.8 |
 | draped coax cabling (over the port shoulder) | 7.4 |

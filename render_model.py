@@ -8,7 +8,7 @@ EPO parts, reoriented and scaled to the published 2120 mm span by
 hand-lofted approximation.
 
 Fitted to the real pod is the externally-mounted hardware from the reference photo
-(a dorsal GNSS/datalink radome, two GNSS puck antennas, a clear GNSS dome, the
+(a dorsal BRS parachute pod, two GNSS puck antennas, a clear GNSS dome, the
 black antenna cradle, a side service/arming port, and draped coax cabling) whose
 parasite drag the sim accounts for as +ΔCD0 (excrescence_drag.py; x8_build.py
 --dirty).  We render it solid with OpenSCAD (clean surfaces, real lighting) and
@@ -166,7 +166,7 @@ def main():
         fig=plt.figure(figsize=(14.2,8.0),dpi=135); fig.patch.set_facecolor(bg)
         fig.suptitle("Skywalker X8 — real airframe (3D scan of the EPO parts, scaled to 2120 mm span)",
                      color="#eaf0f6",fontsize=14.5,fontweight="bold",y=0.975)
-        fig.text(0.5,0.930,"The dorsal GNSS/comms suite, side service port and draped coax are fitted to the real pod; "
+        fig.text(0.5,0.930,"The dorsal BRS parachute pod, nav/comms suite and side service port are fitted to the real pod; "
                  "their parasite drag enters the sim as +ΔCD0 (excrescence_drag.py).",
                  color="#5ec8ff",fontsize=9.2,ha="center")
 
@@ -183,7 +183,7 @@ def main():
 
         # hardware legend
         RAD=(0.93,0.93,0.95);PUCK=(0.05,0.05,0.06);DOME=(0.60,0.66,0.72);MNT=(0.07,0.07,0.08);PORT=(0.55,0.07,0.07);COAX=(0.04,0.04,0.05)
-        FCM={"GNSS / datalink radome":("11.7",RAD),"GNSS puck ×2 (heading/RTK)":("9.2",PUCK),
+        FCM={"BRS parachute pod":("11.7",RAD),"GNSS puck ×2 (heading/RTK)":("9.2",PUCK),
              "GNSS dome (clear)":("2.1",DOME),"antenna mount / cradle":("4.1",MNT),
              "side service / arming port":("2.8",PORT),"draped coax cabling":("7.4",COAX)}
         hs=[Patch(facecolor=v[1],edgecolor="#555",label=f"{k}   —   f≈{v[0]} cm²") for k,v in FCM.items()]
