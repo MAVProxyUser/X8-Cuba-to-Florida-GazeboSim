@@ -550,6 +550,68 @@ this same plot.
 **Net:** the external X8 data *confirms* the model. η = 0.48 stays — if anything it is
 conservative — and nothing downstream changes.
 
+### 5b. "Change the method of propulsion — a .35 glow would go miles" (issue #2)
+
+[Issue #2](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/2) (Gary
+Mortimer) and a companion note from [@LankLindnos](https://x.com/LankLindnos/status/2138693535440244950)
+("your motor and prop combination … capture motor and prop config plus velocity") make
+the same two points: **(a)** the study hides the powertrain behind one lumped number, and
+**(b)** a **.35-size glow engine carrying fuel = the battery weight "might go miles."** Both
+are right, and [`powertrain.py`](powertrain.py) answers them directly — it **opens η = 0.48
+into real hardware** and then swaps that hardware for the glow engine.
+
+**First, η = 0.48 is not a fudge — it decomposes.** The lumped `Pelec = D·V/η` is replaced
+by a velocity-dependent chain, `η_chain(V) = η_ESC · η_motor(rpm, torque) · η_prop(J)`, where
+`J = V/(nD)` is the advance ratio and the prop coefficients (`C_T = T/ρn²D⁴`,
+`C_P = P/ρn³D⁵`) are fit to the UIUC propeller database. For the X8's own **3530 520 Kv motor
++ 14×8 prop** at the best-range cruise point it lands at **ESC 0.95 × motor 0.83 × prop 0.58 =
+0.46**, right on the study's measured **0.48**. So the single number was a faithful stand-in
+for a believable motor+prop all along — and now thrust and efficiency move with airspeed
+(panels 1–3 below), which is exactly what the tweet asked for.
+
+![X8 powertrain: electric chain vs .35 glow, thrust/efficiency/range vs velocity](plots/powertrain.png)
+
+**Then the glow swap.** The crux is specific energy. Glow fuel (methanol + ~15 % nitromethane
++ ~15 % lube oil) carries **≈ 21 MJ/kg ≈ 5 850 Wh/kg**, versus a **LiPo pack's 150 Wh/kg — about
+39×**. A glow two-stroke is *far* less efficient (brake thermal ≈ 0.12–0.25, so overall
+`η_thermal·η_prop ≈ 0.07–0.15 vs the electric 0.46`) — but a 39× energy advantage swamps a ~4×
+efficiency penalty, **and the fuel burns off** (a Breguet log term the battery never gets). On
+the **same airframe at MTOW 3.5 kg**, energy source = 1.5 kg:
+
+| propulsion | energy source | spec. energy | overall η | still-air range | vs crossing |
+|---|---|---|---|---|---|
+| **electric** | LiPo 1.5 kg | 150 Wh/kg | 0.46 | **95 km** | short of 150 km |
+| **.35 glow — full fuel** | fuel 1.5 kg | 5 850 Wh/kg | 0.12 | **1 468 km** (×15) | crosses, ~10× margin |
+| **.35 glow — half fuel** | fuel 0.75 kg (+0.75 kg payload) | 5 850 Wh/kg | 0.12 | **791 km** (×8) | crosses, payload freed |
+
+(The 95 km electric figure is for an **equal 1.5 kg pack** — deliberately the same mass as the
+fuel, for an apples-to-apples read. It is *not* in tension with §8, where the LiPo *does* cross:
+§8's BASE uses a **heavier ~2.4 kg big-pack** (286 Wh). That is exactly the point — electric
+has to carry a heavy pack to reach 150 km, while **1.5 kg of fuel reaches 1 468 km**.)
+
+The engine is the **O.S. 35AX** named in the issue: 1.3 PS (956 W) @ 16 000 rpm, 363 g with
+muffler, an 11×6 prop. The verdict is robust to the one soft number — even at a pessimistic
+brake thermal efficiency of **0.12** the glow still makes **~880 km (×9)**, and at a
+well-tuned **0.25** it reaches **~1 830 km (×19)**. Halving the fuel (0.75 kg) still clears the
+170 km Havana leg **four times over** while freeing **0.75 kg for payload** — precisely the
+trade Gary suggested.
+
+**So why does the rest of the study still stand on electric?** Because glow does not make the
+crossing *easier* so much as it moves the binding constraint. With a ~39× energy source the
+X8 is no longer **energy-limited** — it becomes limited by **MTOW, structure, wind penetration
+and reliability**, which §7–§11 already govern and which a bigger fuel tank does nothing to
+relax. And the reliability trade is real and goes the electric way: a glow two-stroke over
+150 km of open water is a **single mechanical point of failure** (needle tuning, vibration,
+fuel sloshing shifting CG as it empties, cold-soak at altitude, no restart-in-air), whereas
+the electric stack has no moving part that can seize. The honest summary: **issue #2 is
+correct that a .35 glow would cross with an enormous range margin and free payload — the
+energy case is overwhelming — but range was never the only thing in the way, and on an
+unmanned over-water leg the electric powertrain buys reliability the fuel burn can't.**
+
+Reproduce: [`powertrain.py`](powertrain.py) (prints the table + `logs/powertrain_vs_speed.csv`),
+[`powertrain_plot.py`](powertrain_plot.py) (the figure). Every input — engine rating, prop
+sizes, fuel chemistry, motor constants — is a labelled constant with its source in the code.
+
 ## 6. Battery reality: pack-level, not cell-level
 
 Specific energy is **pack-level** (as-flown, including wiring/BMS/holder), which is
