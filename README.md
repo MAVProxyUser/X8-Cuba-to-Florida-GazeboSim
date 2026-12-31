@@ -631,6 +631,24 @@ optimism, not spare margin**: the reality-anchored oracle (wind-tunnel e = 0.61 
 flight's η) is the honest number, so the **Battery left** column — and the verdict in §11 —
 uses it, not the sim's.
 
+**Per-flight flight-log stats.** Pulled straight from each simulator run's telemetry
+(`logs/pl_{base,half,full}.csv`, columns `t,x,y,z,Va,Vg,…,thrust,P,E_Wh`) by
+[`flight_stats.py`](flight_stats.py) → [`logs/flight_stats.csv`](logs/flight_stats.csv):
+
+| Run | AUW | Distance | Duration | Cruise Va | Cruise thrust (= drag) | Cruise pitch | Cruise power (sim) | Peak power | Energy sim → real | Reserve margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **BASE** | 3.66 kg | 150 km | 208 min (3.47 h) | 12.0 m/s | 2.91 N | 8.1° | 73 W | 133 W | 252 → 286 Wh | **+110 Wh** |
+| **HALF** | 4.41 kg | 150 km | 189 min (3.15 h) | 13.2 m/s | 3.50 N | 8.1° | 96 W | 179 W | 304 → 344 Wh | **+52 Wh** |
+| **FULL** | 5.16 kg | 150 km | 176 min (2.93 h) | 14.2 m/s | 4.09 N | 8.2° | 121 W | 233 W | 355 → 403 Wh | **−7 Wh** |
+
+(Cruise stats skip the first 120 s of launch/climb. **Reserve margin** is Wh left above the
+usable/reserve line — positive is spare, negative is into the 20 % reserve, so FULL's **−7 Wh**
+is the "lands just inside the reserve" result. Peak power is the launch transient. The **sim
+cruise power** is the sim's own leaner e = 0.70 integration — e.g. BASE's 73 W at 12 m/s equals
+the oracle's min-power point for 3.66 kg, §5a; the real-world figures scale up ~12 %.) The
+committed logs reproduce exactly: a fresh headless re-fly of each leg at rtf = 10 retraces the
+same airspeed, thrust and power track (`run_x8.sh <label> <mass> <vtas> 0 110 150000 10`).
+
 ## 9. Weather: winter winds, and the thermal correction
 
 **Winds (Dec–Feb), sourced.** Two alternating regimes over the Straits:
@@ -694,6 +712,31 @@ and the trades ~E–W, so the trade is almost pure **crosswind (~5.7 m/s even in
 fly in **summer** for the lightest wind (mind the storms); go **Cuba → Key West** on a
 trade-wind day or **Key West → Cuba** behind a front. The energy answer is the same order
 of magnitude both ways — **wind regime moves it far more than compass heading.**
+
+### 10a. Month by month — the full grid
+
+Four seasons smooth the shape. [`seasonal_monthly.py`](seasonal_monthly.py) →
+[`logs/seasonal_monthly.csv`](logs/seasonal_monthly.csv) flies **all 12 months × both crossing
+directions × both chemistries**, so the "~8 m/s winter trade" the study headlines is just **one
+cell** — essentially the **November** peak; Jul–Aug sit ~2 m/s lower.
+
+![Month-by-month wind and the minimum Li-ion pack to cross 150 km, by direction](plots/seasonal_monthly.png)
+
+- **On Li-ion the crossing is feasible every month, both directions.** Northbound (Cuba → Key
+  West) rides the ESE trade's slight tailwind and needs only ~1.3–1.5 kg of pack year-round;
+  southbound (Key West → Cuba) needs ~1.75 kg in the calm summer, rising to ~2.3 kg in the two
+  windiest months (Nov–Dec) — just over the 2.2 kg reference pack, i.e. a right-size-the-pack
+  nudge (§7), not a wall.
+- **LiPo stays wind-limited and direction-split all year:** it crosses northbound every month (on
+  a heavy ~3 kg pack) but **southbound only in the calm summer window (May–Sep), never in the
+  windy half** — exactly the §11 picture, resolved to the calendar.
+- **Direction note.** The grid holds the trade at the study's canonical **E/ESE** heading, so it
+  stays comparable to the §11 verdict table. The Key West station climatology shows the *winter*
+  trade actually backs toward **NE/ENE** ([USDA wind-frequency file](https://infosys.ars.usda.gov/svn/code/third_party/climate/dat2par/fl/fl1283648.par);
+  NE most frequent Oct–Dec), which would make winter favor **southbound** — the same way the NW
+  cold fronts already do. That is **flagged, not applied**: propagating season-accurate wind
+  direction into §10/§11 is an open refinement, since it would only strengthen the "winter favors
+  Key West → Cuba" asymmetry the verdict already records.
 
 ## 11. The verdict, by condition — both directions
 
