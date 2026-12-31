@@ -149,7 +149,10 @@ Named destinations, great-circle from the nearest-coast launch (Playa Jibacoa, �
 (Key West, Big Pine, and now **Marathon** on the base config — the gain over the earlier
 table is purely from launching at the *true* nearest coast, 15 km closer than a
 Havana-side launch) — **Homestead and Miami are out of reach**. Homestead would need
-roughly **twice** the range: a max-size pack *and* next-gen Si-anode chemistry (465 km). A
+roughly **twice** the range: a max-size pack *and* next-gen Si-anode chemistry (465 km) — and
+that is the **allocation-locked Amprius frontier**, not a cell you can buy; the one *buyable*
+"silicon" 18650 (NanoGraf's M38, 270 Wh/kg datasheet) is only Li-ion-class, so it reaches no
+farther than the Li-ion MAX row above (§6b). A
 7 m/s headwind roughly **halves** every figure above, so these are optimistic ceilings,
 not promises.
 
