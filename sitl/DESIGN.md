@@ -115,6 +115,34 @@ Note: a standalone FC-only mixer bench test is gated by arming (needs OK
 alarms = attitude estimator + GPS), so the first *runnable* validation is M3
 (bridge in the loop feeding sensors), not a pure-FC test.
 
+## Progress
+
+### M1 — FC fixed-wing init: **DONE (verified 2026-12-31)**
+
+`ground/pyuavtalk/fixedwing_config.py` (new, in the NinjaPilot tree; uncommitted
+WIP) applies the config over UAVTalk/UDP and reads it back. Against a live
+simposix:
+
+- **PASS** `SystemSettings.AirframeType = FixedWingElevon` accepted.
+- **PASS** elevon `MixerSettings` accepted (Mixer1/2=Servo, Mixer3=Motor); the
+  `Actuator` alarm **cleared** (the mixer is now valid — it was Critical under
+  the default empty mixer).
+- **PASS** `FixedWingPathFollowerSettings` accepted.
+- Settings **persist across a simposix reboot** (flashfs is durable).
+
+**Finding — `BootFault: Critical` for fixed wing, and why.** Changing the frame
+type raises `BootFault` (REBOOTREQUIRED) via `systemmod.c:checkSettingsUpdatedCb`
+(`currentFrameType != bootFrameType`). `GetCurrentFrameType()` reads
+`SystemSettings.AirframeType` (sanitycheck.c:334); `bootFrameType` is captured
+very early (systemmod.c:204), **before** simposix's persisted settings finish
+loading — so boot sees QuadX, then FixedWingElevon loads, and the mismatch trips
+BootFault **every boot**, even once FixedWingElevon is persisted. The quad never
+hits this (its boot type IS the default QuadX). BootFault ≥ Critical blocks
+`okToArm`, **but** the bridge's documented `Arming="Always Armed"` force-arm
+bypasses the alarm check, so it is not a flight blocker. M3 options: force-arm
+(as the quad bridge does), or pre-seed the flashfs so AirframeType loads before
+`bootFrameType` is captured.
+
 ## The one rule carried over from NinjaPilot's CLAUDE.md
 
 Every run is judged on THREE logs — the FC DebugLog (what it believed), the
