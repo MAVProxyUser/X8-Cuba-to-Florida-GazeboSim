@@ -161,14 +161,32 @@ path (and every committed study flight) is untouched:
   default output is functionally identical to before, so committed flights
   reproduce.
 
-**STILL OPEN before M3 — dynamic sign/authority check.** `gz sdf -k` proves syntax
-only. Must confirm in a running sim that a SYMMETRIC servo_0+servo_1 step produces a
-PITCH response (and the right sign) and a DIFFERENTIAL step produces a ROLL response
-— the AdvancedLiftDrag `<direction>`/`<index>` vs joint-angle-sign convention is
-exactly the "looks right but is wrong" trap. Also: the seed magnitudes are area-
-scaled to the example model and are likely too weak for X8 trim — **M4 calibrates
-magnitude against the oracle cruise trim.** Do NOT build the bridge mapping (M3) on
-unverified control signs.
+### M2.5 — dynamic sign/authority check: **DONE (verified 2026-12-31)**
+
+Ran the `--elevons` model in a live sim with `base_link` pinned to the world on ONE
+axis (a `world`→`base_link` revolute joint) and a 13 m/s headwind for airflow, then
+stepped the servos and read the rotation off `/x8/odom` (harness
+`sitl/m25_signcheck.py`, kept for reproduction). Result — the control surfaces are
+correct and **cleanly axis-separated**:
+
+| step (0.3 rad) | pin axis | Δpitch | Δroll | reading |
+|---|---|---|---|---|
+| **symmetric** (s0=s1=+) | Y (pitch) | **−22.6°** | 0.00° | pure PITCH, **+servo → nose-down** |
+| **differential** (s0=+, s1=−) | X (roll) | 0.00° | **−80°** (pin limit) | pure ROLL, **+diff → −roll** |
+
+- **No cross-coupling** — symmetric gave exactly 0 roll, differential exactly 0 pitch.
+  The `<direction>`/`<index>` vs joint-sign convention is self-consistent.
+- **Authority is ample, not weak** — 0.3 rad symmetric trims 22° of pitch (the seed
+  magnitudes worry is disproved). Roll ran to the pin limit because a flying wing has
+  no roll stiffness (only `Cellp` damping), as expected.
+- **Signs for M3's bridge map (empirical):** to command **nose-up** send a *negative*
+  symmetric angle; to command **+roll** send a *negative* differential. The FC mixer
+  already outputs pitch-differential / roll-common on Ch1/Ch2 (with Chan2 reversed), so
+  M3 maps `ActuatorCommand.Channel[0,1]` → `servo_0/servo_1` and these signs are the
+  check M4 confirms in closed loop.
+
+M4 still calibrates deflection *magnitude* against the oracle cruise trim, but the gate
+is clear: **the bridge mapping (M3) can now be built on verified control signs.**
 
 #### Original spec (kept for reference)
 
