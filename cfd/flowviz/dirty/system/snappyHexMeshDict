@@ -1,0 +1,132 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  snappyHexMesh around the DIRTY full-span X8 (airframe + external hardware).
+
+  VISUALISATION mesh (not the converged-polar mesh): the goal is to SHOW the
+  stagnation + wake off each protrusion in a side view, not to pin a drag number.
+  So: no boundary layers (addLayers off - faster, and layer growth fails on the
+  thin antenna anyway), airframe at level 3, hardware refined harder (level 5-6)
+  plus a hwBox and a centre-body wakeBox to carry the protrusion wakes downstream.
+\*---------------------------------------------------------------------------*/
+FoamFile { version 2.0; format ascii; class dictionary; object snappyHexMeshDict; }
+
+castellatedMesh true;
+snap            true;
+addLayers       false;
+
+geometry
+{
+    x8.stl { type triSurfaceMesh; name x8; }
+    hw.stl { type triSurfaceMesh; name hw; }
+    hwBox                          // tight box around the centre-body hardware
+    {
+        type searchableBox;
+        min (-0.30 -0.30 -0.10);
+        max ( 0.30  0.30  0.20);
+    }
+    puckBox                        // GPS puck + its near wake (port, +y)
+    {
+        type searchableBox;
+        min (-0.20  0.085 -0.04);
+        max ( 0.05  0.155  0.06);
+    }
+    antBox                         // antenna whip + its near wake (starboard, -y)
+    {
+        type searchableBox;
+        min (-0.13 -0.185 -0.04);
+        max ( 0.05 -0.120  0.12);
+    }
+    wakeBox                        // carry the protrusion wakes downstream
+    {
+        type searchableBox;
+        min (-0.30 -0.45 -0.20);
+        max ( 2.50  0.45  0.25);
+    }
+}
+
+castellatedMeshControls
+{
+    maxLocalCells       4000000;
+    maxGlobalCells      9000000;
+    minRefinementCells  10;
+    nCellsBetweenLevels 3;
+    maxLoadUnbalance    0.10;
+    resolveFeatureAngle 30;
+    allowFreeStandingZoneFaces true;
+
+    features
+    (
+        { file "x8.eMesh"; level 3; }
+        { file "hw.eMesh"; level 6; }
+    );
+
+    refinementSurfaces
+    {
+        x8 { level (3 3); patchInfo { type wall; } }
+        hw { level (5 7); patchInfo { type wall; } }   // protrusions sharper (thin antenna -> 7)
+    }
+
+    refinementRegions
+    {
+        x8      { mode distance; levels ((0.02 4) (0.08 3)); }
+        hw      { mode distance; levels ((0.015 6) (0.05 5) (0.12 4)); }
+        hwBox   { mode inside;   levels ((1e15 4)); }
+        puckBox { mode inside;   levels ((1e15 7)); }   // resolve the puck wake
+        antBox  { mode inside;   levels ((1e15 7)); }   // resolve the 4 mm antenna + wake
+        wakeBox { mode inside;   levels ((1e15 4)); }
+    }
+
+    locationInMesh (-2.0 0.0 1.5);   // free air, upstream and above the body
+}
+
+snapControls
+{
+    nSmoothPatch    3;
+    tolerance       2.0;
+    nSolveIter      50;
+    nRelaxIter      5;
+    nFeatureSnapIter 10;
+    implicitFeatureSnap false;
+    explicitFeatureSnap true;
+    multiRegionFeatureSnap false;
+}
+
+addLayersControls
+{
+    relativeSizes       true;
+    layers {}
+    expansionRatio      1.2;
+    finalLayerThickness 0.5;
+    minThickness        0.03;
+    nGrow               0;
+    featureAngle        70;
+    slipFeatureAngle    30;
+    nRelaxIter          5;
+    nSmoothSurfaceNormals 1;
+    nSmoothNormals      3;
+    nSmoothThickness    10;
+    maxFaceThicknessRatio 0.5;
+    maxThicknessToMedialRatio 0.3;
+    minMedialAxisAngle  90;
+    nBufferCellsNoExtrude 0;
+    nLayerIter          50;
+}
+
+meshQualityControls
+{
+    maxNonOrtho         65;
+    maxBoundarySkewness 20;
+    maxInternalSkewness 4;
+    maxConcave          80;
+    minVol              1e-13;
+    minTetQuality       -1e30;
+    minArea             -1;
+    minTwist            0.02;
+    minDeterminant      0.001;
+    minFaceWeight       0.02;
+    minVolRatio         0.01;
+    minTriangleTwist    -1;
+    nSmoothScale        4;
+    errorReduction      0.75;
+}
+
+mergeTolerance 1e-6;

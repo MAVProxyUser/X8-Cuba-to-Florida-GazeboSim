@@ -375,6 +375,20 @@ on the real scan reproduces the wind-tunnel `CD0` to under 1 %. It confirms the 
 rather than the excrescence `ΔCD0`, which is exactly the part the component buildup already
 right-sizes against the real-flight anchor; the two are complementary.
 
+**You can also *see* it.** A full-span OpenFOAM RANS ([`cfd/flowviz/`](cfd/flowviz/)) pictures how the
+hardware disturbs the flow — surface pressure coefficient `Cp` and velocity streamlines over the real
+scan plus the fitted hardware. It is a **visualization only**: a coarse mesh with no boundary layers, so
+it deliberately quotes **no drag number** (the quantitative penalty stays with the buildup above and the
+§4c `CD0` match) — it just lets you see the excrescence drag that is otherwise only a number.
+
+| ![Top-view surface pressure, clean airframe over the same airframe with hardware — the GPS puck, parachute pod, antenna and shroud anchors each add their own pressure signature](plots/cfd_flowviz_clean_vs_dirty.png) |
+|:--:|
+| **Clean (top) vs hardware-dirty (bottom)**, top-view `Cp` — the stagnation and suction each item adds is the excrescence drag made visible. |
+
+| ![Side-view Cp with a red high-pressure stagnation face on the front of the dorsal parachute pod](plots/cfd_flowviz_cp_side.png) | ![Velocity streamlines coloured by speed, slowing and separating into the wake behind the puck and pod](plots/cfd_flowviz_streamlines.png) |
+|:--:|:--:|
+| Side `Cp`: the pod's red stagnation face. | Streamlines: the slowed wake behind the puck and pod. |
+
 ### 4b. "But it ignores air temperature/density!" — density-altitude
 
 Also fair — and also already bounded. At a **fixed true airspeed**, cruise power does shift
@@ -1324,6 +1338,10 @@ The OpenFOAM CFD cross-check (§4c) lives in [`cfd/`](cfd/): `python3 cfd/make_s
 build the mesh surface, then `./Allrun` from a space-free copy in a shell that has sourced
 `$WM_PROJECT_DIR/etc/bashrc`, then `python3 cfd/compare_to_polar.py <rundir>/polar.dat`.
 Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/README.md).
+The full-span hardware **flow-visualization** (§4a) is a separate case in
+[`cfd/flowviz/`](cfd/flowviz/): `./run.sh` builds the clean/dirty STLs, solves both, and writes
+`plots/cfd_flowviz_*.png`. It is picture-only and quotes no drag number — see
+[`cfd/flowviz/README.md`](cfd/flowviz/README.md).
 
 ## 14. Sources
 
@@ -1380,6 +1398,7 @@ chemistry.py           battery-chemistry options (LiPo/Li-ion/LiFePO4/Si-anode)
 aero_model_check.py    parabolic polar vs the NTNU polynomial model
 cfd_crosscheck.py      first-principles drag buildup vs the wind-tunnel polar (§4c)
 cfd/                   runnable OpenFOAM RANS case: 3-D drag cross-check on the scan (§4c)
+cfd/flowviz/           full-span OpenFOAM RANS, picture-only: clean-vs-dirty hardware Cp + streamlines (§4a)
 dlr_crosscheck.py      independent DLR/NTNU 2025 flight-ID: mass/geometry + drag note (§4e)
 weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep

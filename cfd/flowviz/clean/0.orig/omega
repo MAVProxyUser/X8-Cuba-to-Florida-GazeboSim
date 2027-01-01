@@ -1,0 +1,16 @@
+/*--------------------------------*- C++ -*----------------------------------*/
+FoamFile { version 2.0; format ascii; class volScalarField; object omega; }
+
+dimensions      [0 0 -1 0 0 0 0];
+internalField   uniform 8.4;         // sqrt(k)/(Cmu^0.25 * 0.036)
+
+boundaryField
+{
+    "(inlet|outlet|farfield|top|bottom)"
+    {
+        type        inletOutlet;
+        inletValue  uniform 8.4;
+        value       uniform 8.4;
+    }
+    "(x8|hw)"          { type omegaWallFunction; value uniform 8.4; }
+}

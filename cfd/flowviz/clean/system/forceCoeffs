@@ -1,0 +1,21 @@
+// X8 force coefficients (half model). liftDir/dragDir are rewritten per AoA by
+// run_polar.sh:  dragDir=(cos a,0,sin a)  liftDir=(-sin a,0,cos a).
+// Aref = 0.375 = half of the study reference S=0.75, so CL/CD match the full aircraft.
+forceCoeffs1
+{
+    type            forceCoeffs;
+    libs            (forces);
+    writeControl    timeStep;
+    writeInterval   1;
+    log             no;
+    patches         (x8);
+    rho             rhoInf;
+    rhoInf          1.225;
+    magUInf         13.5;
+    lRef            0.357;
+    Aref            0.375;
+    liftDir         (0 0 1);
+    dragDir         (1 0 0);
+    CofR            (0 0 0);
+    pitchAxis       (0 1 0);
+}

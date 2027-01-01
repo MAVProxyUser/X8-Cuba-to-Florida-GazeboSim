@@ -1,0 +1,16 @@
+# Generated / heavy CFD artifacts -- regenerate with ./run.sh.
+# STLs are built from ../../assets/x8_airframe.obj + ../../viewer JSON; don't commit them.
+*/constant/triSurface/*.stl
+*/constant/triSurface/*.eMesh
+*/constant/extendedFeatureEdgeMesh/
+*/constant/polyMesh/
+*/processor*/
+*/postProcessing/
+*/VTK/
+*/[1-9]*/
+clean/0/
+dirty/0/
+*/log.*
+*.foam
+# local render PNGs before run.sh copies them into ../../plots/
+*.png
