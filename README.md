@@ -149,9 +149,53 @@ Named destinations, great-circle from the nearest-coast launch (Playa Jibacoa, �
 (Key West, Big Pine, and now **Marathon** on the base config — the gain over the earlier
 table is purely from launching at the *true* nearest coast, 15 km closer than a
 Havana-side launch) — **Homestead and Miami are out of reach**. Homestead would need
-roughly **twice** the range: a max-size pack *and* next-gen Si-anode chemistry (465 km). A
-7 m/s headwind roughly **halves** every figure above, so these are optimistic ceilings,
-not promises.
+roughly **twice** the range: a max-size pack *and* next-gen Si-anode chemistry (465 km) — and
+that is the **allocation-locked Amprius frontier**, not a cell you can buy; the one *buyable*
+"silicon" 18650 (NanoGraf's M38, 270 Wh/kg datasheet) is only Li-ion-class, so it reaches no
+farther than the Li-ion MAX row above (§6b). A 7 m/s headwind roughly **halves** every figure
+above, so these are optimistic ceilings, not promises.
+
+### With a fuel engine instead (optional)
+
+The study's powertrain is electric. A fuel engine is an option you select at run time
+(§5e); the figures above do not change. Here each engine flies at the same all-up weights
+and payloads as the electric builds, with fuel in the battery's place: **base** 3.66 kg,
+**half** 4.41 kg, **full** 5.16 kg with 1.5 kg payload, **max** 6.0 kg with no payload and
+all the rest in fuel. Still-air reach, with the 7 m/s headwind figure in brackets, 20 %
+reserve (`python3 reachability.py --engine turbine` or `--engine glow` →
+[turbine](logs/reachability_turbine.csv), [glow](logs/reachability_glow.csv)):
+
+| engine | base | half | full | max |
+|---|---|---|---|---|
+| turbine, JetCat P20-SX (1.33 kg kerosene; max 3.67) | 52 (36) | 51 (35) | 49 (34) | 143 (100) |
+| .35 glow + prop, BSFC 6000 (1.77 kg fuel; max 4.11) | 194 (79) | 154 (71) | 128 (64) | 319 (153) |
+| .35 glow + prop, BSFC 3000 | 389 (158) | 309 (141) | 256 (128) | 639 (307) |
+| .35 glow + prop, BSFC 2000 | 583 (238) | 463 (212) | 383 (191) | 958 (460) |
+| .35 glow + prop, BSFC 1400 | 833 (339) | 661 (303) | 548 (273) | 1369 (658) |
+
+The "small engine" is the .35 glow of §5b. Its fuel use **has not been measured**, so its rows
+are listed by BSFC (grams of fuel per kWh of shaft work; lower is better), from the best
+figure measured on any small glow engine (1400) to an assumed part-throttle penalty (6000).
+§5d says where these come from.
+
+Which builds reach each named town in still air:
+
+| destination (km) | turbine | glow 6000 | glow 3000 | glow 2000 | glow 1400 |
+|---|---|---|---|---|---|
+| Key West (153) | ❌ | base, half, max | ✅ all | ✅ all | ✅ all |
+| Big Pine Key, Marathon (174–187) | ❌ | base, max | ✅ all | ✅ all | ✅ all |
+| Islamorada, Key Largo (230–255) | ❌ | max | ✅ all | ✅ all | ✅ all |
+| Homestead, Florida City, Marco Island (288–308) | ❌ | max | base, half, max | ✅ all | ✅ all |
+| Key Biscayne, Naples, Miami (327–332) | ❌ | ❌ | base, max | ✅ all | ✅ all |
+
+| ![Still-air reach of the turbine X8 from the Cuban north coast](plots/reachability_map_turbine.png) | ![Still-air reach of the .35 glow X8 from the Cuban north coast](plots/reachability_map_glow.png) |
+|---|---|
+
+- **Turbine: no named town.** Even at 6 kg it stops 10 km short of Key West.
+- **.35 glow: from no town at all to Miami**, depending on BSFC, payload and weight.
+  Bench-test the engine at cruise thrust before believing any row.
+- Reaching a town on the .35 means **about 3 to 8 hours** over water on one engine run.
+- The **max** column assumes room for over 4 L of tank, which nobody has shown.
 
 ## 1c. A public "200-mile" claim — where it lands on these numbers
 
@@ -174,10 +218,10 @@ place on this study's own anchors:
   **Homestead-to-Miami band** (288–332 km from the nearest coast, §1b; ~324 km to Homestead
   from Havana), i.e. ≈ 200 *statute* miles up the Florida peninsula.
   On this study's still-air reach table that sits **above a maxed-out, no-payload Li-ion
-  build (261 km at the 6 kg structural ceiling)** and is cleared only by the **next-gen
+  build (261 km at the 6 kg structural ceiling)** and, among batteries, is cleared only by the **next-gen
   Si-anode pack (465 km)** — the cell this study flags as allocation-limited, *not* a
   hobby-shop part (§6). On buyable Li-ion a sane 2.0 kg pack reaches ~200 km (124 st.mi);
-  322 km needs the frontier chemistry.
+  322 km needs the frontier chemistry (or a .35 glow that proves frugal enough, §1b).
 
 So the claim and this study do not actually disagree about whether an X8 can *cross* — the
 short routes are only ~95–120 st.mi of water (§1a/§1b), well inside even off-the-shelf
@@ -573,44 +617,236 @@ for a believable motor+prop all along — and now thrust and efficiency move wit
 
 **Then the glow swap.** The crux is specific energy. Glow fuel (methanol + ~15 % nitromethane
 + ~15 % lube oil) carries **≈ 21 MJ/kg ≈ 5 850 Wh/kg**, versus a **LiPo pack's 150 Wh/kg — about
-39×**. A glow two-stroke is *far* less efficient (brake thermal ≈ 0.12–0.25, so overall
-`η_thermal·η_prop ≈ 0.07–0.15 vs the electric 0.46`) — but a 39× energy advantage swamps a ~4×
-efficiency penalty, **and the fuel burns off** (a Breguet log term the battery never gets). On
+39×**. A small glow two-stroke throws most of that away. On dynamometers, engines of
+0.16–7.5 cm³ (the .35 is 5.8 cm³) reach only **3–12 %** overall efficiency
+([Menon & Cadou 2013](https://doi.org/10.2514/1.B34638)), and a .15 measured about **6 %** as
+delivered ([Menon 2006](https://api.drum.lib.umd.edu/server/api/core/bitstreams/1e1717da-e90f-43f2-97a4-b5f6c8762e3f/content)).
+At 5.7 % the engine and prop together are ~13× worse than the electric chain, which the 39×
+energy advantage still beats, **and the fuel burns off** (a bonus the battery never gets). On
 the **same airframe at MTOW 3.5 kg**, energy source = 1.5 kg:
 
 | propulsion | energy source | spec. energy | overall η | still-air range | vs crossing |
 |---|---|---|---|---|---|
 | **electric** | LiPo 1.5 kg | 150 Wh/kg | 0.46 | **95 km** | short of 150 km |
-| **.35 glow — full fuel** | fuel 1.5 kg | 5 850 Wh/kg | 0.12 | **1 468 km** (×15) | crosses, ~10× margin |
-| **.35 glow — half fuel** | fuel 0.75 kg (+0.75 kg payload) | 5 850 Wh/kg | 0.12 | **791 km** (×8) | crosses, payload freed |
+| **.35 glow — full fuel** | fuel 1.5 kg | 5 850 Wh/kg | 0.034 | **324 km** (×3.4) | crosses, if the engine does no worse than assumed |
+| **.35 glow — half fuel** | fuel 0.75 kg (+0.75 kg payload) | 5 850 Wh/kg | 0.034 | **177 km** (×1.9) | crosses, little to spare to Havana |
+
+*Correction:* earlier versions showed 1 468 / 791 km. Those burned the whole tank while the
+battery kept a 20 % reserve, and assumed the engine was 20 % efficient, which is above every
+measurement found for an engine this small. All rows now keep the reserve.
 
 (The 95 km electric figure is for an **equal 1.5 kg pack** — deliberately the same mass as the
 fuel, for an apples-to-apples read. It is *not* in tension with §8, where the LiPo *does* cross:
 §8's BASE uses a **heavier ~2.4 kg big-pack** (286 Wh). That is exactly the point — electric
-has to carry a heavy pack to reach 150 km, while **1.5 kg of fuel reaches 1 468 km**.)
+has to carry a heavy pack to reach 150 km, while **1.5 kg of fuel reaches ~320 km** on paper.)
 
 The engine is the **O.S. 35AX** named in the issue: 1.3 PS (956 W) @ 16 000 rpm, 363 g with
-muffler, an 11×6 prop. The verdict is robust to the one soft number — even at a pessimistic
-brake thermal efficiency of **0.12** the glow still makes **~880 km (×9)**, and at a
-well-tuned **0.25** it reaches **~1 830 km (×19)**. Halving the fuel (0.75 kg) still clears the
-170 km Havana leg **four times over** while freeing **0.75 kg for payload** — precisely the
-trade Gary suggested.
+muffler, an 11×6 prop. **The soft number is how much fuel it burns per unit of work** (BSFC).
+Nobody has measured it for this engine, and the X8's cruise asks it for only ~63 W, about 7 % of
+its rating, where engines are usually at their worst. So here is range against BSFC (1.5 kg
+fuel, 20 % reserve, best-range speed, still air; `powertrain.py`):
 
-**So why does the rest of the study still stand on electric?** Because glow does not make the
-crossing *easier* so much as it moves the binding constraint. With a ~39× energy source the
-X8 is no longer **energy-limited** — it becomes limited by **MTOW, structure, wind penetration
-and reliability**, which §7–§11 already govern and which a bigger fuel tank does nothing to
+| BSFC, g/kWh | 1400 | 2000 | 3000 | 6000 |
+|---|---|---|---|---|
+| engine efficiency | 12 % | 8.6 % | 5.7 % | 2.9 % |
+| what it is | best of nine engines up to 7.5 cm³ | .15, mixture leaned | .15 as delivered | assumed part-throttle penalty |
+| cruise fuel | 1.7 ml/min | 2.4 | 3.6 | 7.2 |
+| range | 693 km | 485 km | 324 km | 162 km |
+
+Gary's idea still works on these numbers, but by a few times rather than tenfold, and a bench
+test at cruise thrust should come before anyone believes a range figure.
+
+**So why does the rest of the study still stand on electric?** First, the fuel burn above is
+unmeasured. Second, even if it is low enough, glow moves the binding constraint: the X8 is
+limited by **MTOW, structure, wind penetration and reliability**, which §7–§11 already govern and which a bigger fuel tank does nothing to
 relax. And the reliability trade is real and goes the electric way: a glow two-stroke over
 150 km of open water is a **single mechanical point of failure** (needle tuning, vibration,
 fuel sloshing shifting CG as it empties, cold-soak at altitude, no restart-in-air), whereas
 the electric stack has no moving part that can seize. The honest summary: **issue #2 is
-correct that a .35 glow would cross with an enormous range margin and free payload — the
-energy case is overwhelming — but range was never the only thing in the way, and on an
-unmanned over-water leg the electric powertrain buys reliability the fuel burn can't.**
+right that fuel holds far more energy than a battery, and a .35 that does no worse than assumed
+here would cross with margin. What a stock .35 burns at light load is not established here,
+and on an unmanned over-water leg the electric powertrain also buys reliability.**
+
+**Has anyone actually done it?** A public search turns up **no piston-engined X8** — no
+petrol, glow or nitro build, not even a proposal. Real Skywalker X8s *have* flown on
+combustion power, but on small model **jet turbines**:
+
+- [UsaRCJets maiden flight video](https://www.youtube.com/watch?v=shfzILLz3VI) (2013):
+  runway takeoff on wheels, twin exhaust pipes, a few minutes of flying. It looks like the
+  same airframe and day as their
+  [short clip](https://www.youtube.com/watch?v=yHbmrCsfC40), which is tagged JetCat P20.
+- Kolibri and P20 turbine builds on
+  [RC-Network](https://www.rc-network.de/threads/skywalker-x8-mit-impeller.682628/).
+- An [RC-Groups thread](https://www.rcgroups.com/forums/showthread.php?4313555-Heat-Shielding-in-EPO-aircraft)
+  on heat-shielding the foam for a Kingtech K45.
+
+None of them states a fuel load, takeoff weight or endurance. All are **jets**, though;
+Gary's idea is a piston engine turning a propeller, which §5d models. The nearest real **piston**
+long-endurance datapoint from this community is **CanberraUAV's** Outback Challenge aircraft —
+a Desert Aircraft DA-50, later a DLE-35 petrol two-stroke
+([debrief](https://discuss.ardupilot.org/t/canberrauav-outback-challenge-2016-debrief/12162)) —
+but those are purpose-built **conventional** airframes at 16–22 kg. So Gary's .35-glow idea
+still has **no X8 datapoint**, and a tailless EPO wing adds its own gotchas: a tiny CG window
+with no tail to trim a draining tank, the airframe load limit, and vibration/heat on foam.
+
+#### 5c. The turbine X8 flies, but not far
+
+Since turbine X8s are real, here is what one could do, using the maker's sheet for the
+[**JetCat P20-SX**](https://www.jetcat.de/en/productdetails/produkte/jetcat/produkte/Eingestellte%20Produkte%20Zubehoer/p20_sx)
+(a discontinued model):
+
+| P20-SX | full throttle | idle |
+|---|---|---|
+| thrust | 24 N | 0.3 N |
+| fuel | 90 ml/min | 12 ml/min |
+
+Engine 350 g, air flow 0.05 kg/s, exhaust 1 674 km/h, 2S ECU battery.
+
+![Powertrain figure with the turbine added](plots/powertrain_turbine.png)
+
+At the X8's cruise the engine uses under a quarter of its thrust, yet still drinks
+**~30 ml/min**. **Under 1.2 %** of the fuel's energy becomes thrust power. The model
+(`Turbine` in [`engines.py`](engines.py)) takes fuel flow as linear in thrust between
+the sheet's two end points, a shape borrowed from a
+[bench test of a larger JetCat](https://doi.org/10.1088/1757-899X/986/1/012052), and subtracts
+the thrust lost to swallowing oncoming air.
+
+[`engine_flights.py`](engine_flights.py) then flies it with its **own dry weight**: 2.33 kg
+against the electric X8's 1.46 kg (engine, ECU, pump, pipes, tank and ECU battery; all but
+the engine are estimates, itemised in the code). Southbound, wind from 110°, 20 % reserve,
+airspeed kept within the X-8 manual's 85 km/h:
+
+| all-up weight | kerosene / LiPo | turbine, calm | turbine, 7 m/s | turbine, 11 m/s | LiPo, calm | LiPo, 7 m/s | LiPo, 11 m/s |
+|---|---|---|---|---|---|---|---|
+| 3.5 kg | 1.17 / 2.04 kg | **45 km** | 40 km | 36 km | 133 km | 100 km | 71 km |
+| 4.5 kg | 2.17 / 3.04 kg | **86 km** | 76 km | 68 km | 155 km | 123 km | 93 km |
+| 6.0 kg | 3.67 / 4.54 kg | **143 km** | 128 km | 114 km | 173 km | 144 km | 117 km |
+
+Kerosene needed to reach 150 km in calm air: **3.9 kg (4.8 L)**, for a **6.2 kg** aircraft.
+In a 7 m/s wind it is 4.35 kg (6.7 kg all-up), and Havana's 170 km needs 4.45 kg calm. That
+is past the 6 kg this study uses as its ceiling, inside the 6–8 kg maximum one vendor quotes
+for the reinforced X8 Pro (§3), and nobody has shown where 5 litres of tank would go. The
+LiPo column is an equal-weight comparison, not a build: it is a bare energy calculation and
+says nothing about whether that pack fits.
+
+The estimates do not rescue it. At 6 kg in calm air, 10 % installation thrust loss gives
+132 km, fuel flow 14 % over the sheet (as one
+[Princeton bench test](https://theses-dissertations.princeton.edu/handle/88435/dsp012n49t189z)
+of a P20-SX found) gives 125 km, and a dirty airframe gives 127 km.
+
+**Flown in Gazebo** ([`logs/gazebo_turbine.csv`](logs/gazebo_turbine.csv)), with the fuel
+burning off along the way:
+
+| all-up | kerosene | result | 20 % reserve reached | flame-out | point-mass at reserve |
+|---|---|---|---|---|---|
+| 3.5 kg | 1.17 kg | glided into the sea at 62 km | 47 km | 59 km | 45 km |
+| 4.5 kg | 2.17 kg | glided into the sea at 115 km | 88 km | 111 km | 86 km |
+| 6.0 kg | 3.67 kg | glided into the sea at 190 km | 146 km | 186 km | 143 km |
+| 6.23 kg | 3.90 kg | **reached 150 km**, 0.88 kg (22 %) left | — | — | 151 km |
+
+The flights agree with the point-mass figures to within 3 % (the simulated wing has about 4 %
+less drag than the wind-tunnel polar). At the battery crossings' weights (3.66 to 5.16 kg,
+1.33 kg of kerosene) the tank is dry at 63–66 km.
+
+**What this changes:** it confirms that fuel-burning X8s exist and that the foam survives a
+hot engine at least for short flights. It does **not** support the range argument: a turbine
+is the wrong engine for distance, and these videos say nothing about a .35.
+
+#### 5d. Gary's case: the .35 turning a propeller
+
+`GlowProp` in [`engines.py`](engines.py) is the O.S. 35AX driving an 11×6 pusher through the
+same propeller model as the electric chain, held to the engine's rated power and rpm. Dry
+weight 1.89 kg (estimates itemised in the code).
+
+**How the fuel is simulated.** Fuel flow = BSFC × shaft power at every step, so it follows the
+throttle. The tank drains, the aircraft gets lighter, the wing needs less lift, and drag and
+power fall with it. In Gazebo the burned fuel's weight is cancelled by an upward force at the
+centre of gravity (inertia stays at its take-off value, which does not affect cruise energy).
+A flight ends on reaching the leg, or the engine stops when the tank is dry and the aircraft
+glides. These flights use sea-level standard air (1.225 kg/m³); §4b treats air density
+separately.
+
+**Where BSFC comes from.** It is **not measured for this engine**. What has been measured on
+small glow engines:
+
+- 3–12 % overall efficiency across nine engines of 0.16–7.5 cm³
+  ([Menon & Cadou 2013](https://doi.org/10.2514/1.B34638); from the abstract, full text not read);
+- a .15 at full throttle: about 6 % at peak power as delivered, and 2 kg/kWh (8.3 %) with the
+  mixture leaned ([Menon, 2006 thesis](https://api.drum.lib.umd.edu/server/api/core/bitstreams/1e1717da-e90f-43f2-97a4-b5f6c8762e3f/content)).
+
+Part throttle is normally worse than full throttle, by an amount nobody has measured for this
+class. So four values fly: 1400, 2000, **3000** (the default) and 6000 g/kWh. Km southbound with
+20 % reserve, **calm / 7 m/s / 11 m/s**:
+
+| BSFC (cruise ml/min at 3.5 kg) | 3.5 kg (1.61 kg fuel) | 4.5 kg (2.61 kg) | 6.0 kg (4.11 kg) |
+|---|---|---|---|
+| 1400 (1.7) | 779 / 521 / 320 | 1070 / 755 / 493 | 1369 / 1020 / 712 |
+| 2000 (2.4) | 545 / 365 / 224 | 749 / 528 / 345 | 958 / 714 / 499 |
+| 3000 (3.6) | 363 / 243 / 149 | 499 / 352 / 230 | 639 / 476 / 332 |
+| 6000 (7.2) | 182 / 122 / 75 | 250 / 176 / 115 | 319 / 238 / 166 |
+| *LiPo at the same weight* | 133 / 100 / 71 | 155 / 123 / 93 | 173 / 144 / 117 |
+
+Fuel needed to cross 150 km southbound:
+
+| BSFC | calm | 7 m/s | 11 m/s |
+|---|---|---|---|
+| 1400 | 0.30 kg | 0.45 kg | 0.75 kg |
+| 2000 | 0.40 kg | 0.60 kg | 1.10 kg |
+| 3000 | 0.60 kg | 0.95 kg | 1.65 kg |
+| 6000 | 1.25 kg | 2.10 kg | 3.60 kg |
+
+**Fuel budget for the 150 km crossing**, alongside the battery crossings of §8: same weights and
+payloads, calm air, 1.77 kg of fuel loaded (about 2 L), of which 0.35 kg is the 20 % reserve
+([`logs/flights_glow.csv`](logs/flights_glow.csv), which also has the 170 km Havana rows):
+
+| build | all-up | BSFC 3000: used / left | over reserve | BSFC 6000: used / left | over reserve |
+|---|---|---|---|---|---|
+| base, 0 kg payload | 3.66 kg | 0.64 / 1.13 kg (64 %) | +0.77 kg | 1.15 / 0.62 kg (35 %) | +0.26 kg |
+| half, 0.75 kg | 4.41 kg | 0.77 / 1.00 kg (57 %) | +0.65 kg | 1.38 / 0.39 kg (22 %) | +0.03 kg |
+| full, 1.5 kg | 5.16 kg | 0.89 / 0.87 kg (49 %) | +0.52 kg | 1.61 / 0.15 kg (9 %) | **−0.20 kg** (into the reserve) |
+
+**Flown in Gazebo** ([`logs/gazebo_glow.csv`](logs/gazebo_glow.csv)), the fuel burning off as
+it goes. All three reached 150 km above the reserve:
+
+| flight | all-up | BSFC | time | fuel used | fuel left | over reserve | point-mass fuel used |
+|---|---|---|---|---|---|---|---|
+| base, 0 kg payload | 3.66 kg | 3000 | 3.7 h | 0.61 kg | 1.16 kg (65 %) | +0.80 kg | 0.64 kg |
+| base, 0 kg payload | 3.66 kg | 6000 | 3.8 h | 1.11 kg | 0.67 kg (38 %) | +0.31 kg | 1.15 kg |
+| full, 1.5 kg payload | 5.16 kg | 3000 | 3.1 h | 0.85 kg | 0.92 kg (52 %) | +0.56 kg | 0.89 kg |
+
+The weight loss shows in the logs: from start to finish the fuel flow falls by 23 to 40 % and
+the aircraft slows by 1 to 2 m/s as it lightens. The flights use 4–5 % less fuel than the
+point-mass figures, in line with the simulated wing's ~6 % lower drag.
+
+So a propeller is what makes Gary's idea plausible: **in calm air a .35 X8 matches or beats a
+LiPo of the same all-up weight even at BSFC 6000**, and at 3000 it goes about three times as
+far. What remains open is the measurement, the 3 to 8 hours of single-engine running, and the
+installation on a tailless foam wing.
+
+#### 5e. Choosing the engine
+
+Electric is the default everywhere. A fuel engine is used only when asked for:
+
+| to get | electric (default) | turbine | .35 glow + prop |
+|---|---|---|---|
+| crossing flights, point-mass | `cross_sim.py` | `engine_flights.py --engine turbine` | `engine_flights.py --engine glow` |
+| named-town reach and map | `reachability.py` | `reachability.py --engine turbine` | `reachability.py --engine glow` |
+| powertrain table and figure | `powertrain.py`, `powertrain_plot.py` | add `--engine turbine` | in the default output |
+| Gazebo flight | `run_x8.sh …` | `… --engine turbine --fuel-kg 1.17` | `… --engine glow --fuel-kg 1.77 --glow-bsfc 3000` |
+
+[`run_engine_flights.sh`](run_engine_flights.sh) `turbine|glow` flies the Gazebo set. For
+engine flights it also gives the simulated wing the wind-tunnel e = 0.61 (`--eff`).
+[`check_electric_default.py`](check_electric_default.py) verifies that without `--engine`
+the oracle and reach CSVs, the Gazebo world files and the autopilot's commands are
+byte-identical to the revision before the option was added, and that the powertrain CSV
+differs only in its glow fuel column (the efficiency correction of §5b).
 
 Reproduce: [`powertrain.py`](powertrain.py) (prints the table + `logs/powertrain_vs_speed.csv`),
-[`powertrain_plot.py`](powertrain_plot.py) (the figure). Every input — engine rating, prop
-sizes, fuel chemistry, motor constants — is a labelled constant with its source in the code.
+[`powertrain_plot.py`](powertrain_plot.py) (the figure),
+[`engine_flights.py`](engine_flights.py) (the fuel-engine flights,
+`logs/flights_{turbine,glow}.csv`).
+Every input — engine rating, prop sizes, fuel chemistry, motor constants — is a labelled
+constant with its source or "estimate" in the code.
 
 ## 6. Battery reality: pack-level, not cell-level
 
@@ -679,6 +915,97 @@ pack** ([`chemistry.py`](chemistry.py) → [`logs/chemistry.csv`](logs/chemistry
 **Bottom line:** of what you can buy and bolt on today, **Li-ion is the crossing battery**; LiPo
 works only heavy; **LiFePO4 is the wrong tool despite its virtues**; silicon-anode is the one to watch.
 
+### 6b. Silicon-anode for real — specs, competition, and a DIY pack
+
+The table above collapses silicon into one round **400 Wh/kg** bar. In reality silicon is now a
+*ladder* of shipping products, so [`si_anode.py`](si_anode.py) opens that bar up and runs each
+real cell through the same oracle → [`logs/si_anode.csv`](logs/si_anode.csv),
+[`plots/si_anode.png`](plots/si_anode.png). Vendor headline Wh/kg are **cell-level**; the crossing
+flies a **pack** (cells + BMS + wiring + holder), which always derates. This study's own Li-ion
+anchor is cell 265 → pack 225 = **0.85**; silicon cells carry thicker electrodes/packaging, so
+every silicon row below takes a slightly harder **×0.82 cell→pack derate** (stated in the code).
+
+| Variant | Cell Wh/kg | Pack (×0.82) | Range on 2.0 kg | Min pack, calm | Min pack, ESE trade | Max payload @ 6 kg | Availability |
+|---|---|---|---|---|---|---|---|
+| LiPo *(ref)* | 150 | 150 | 133 km | 2.80 kg | never | 0.60 kg | off-the-shelf |
+| Li-ion *(ref)* | 225 | 225 | 200 km | 1.15 kg | 2.05 kg | 1.91 kg | off-the-shelf |
+| **NanoGraf M38** (18650) | 270\* | 221 | 197 km | 1.20 kg | 2.10 kg | 1.87 kg | **defense/B2B** |
+| Amprius SiCore (3C pouch) | 346 | 284 | 252 km | 0.80 kg | 1.40 kg | 2.00 kg | commercial |
+| Amprius SiCore 450 | 450 | 369 | 328 km | 0.55 kg | 1.00 kg | 2.00 kg | commercial |
+| Amprius SiMaxx | 500 | 410 | 365 km | 0.50 kg | 0.85 kg | 2.00 kg | allocation-limited |
+| Amprius (CES '26) | 520 | 426 | 379 km | 0.50 kg | 0.80 kg | 2.00 kg | flagship |
+
+<sub>\* NanoGraf INR-18650-M38 figures are from its
+[2025 product datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf)
+(hosted by distributor Stortronics): **3.8 Ah, 3.55 V, 777 Wh/L, 270 Wh/kg, 50 g**. **Note the datasheet
+does *not* state a silicon anode** ("INR" is an NMC-cathode designation) — NanoGraf *markets* its 18650
+as a silicon-graphene cell in press ([IEEE Spectrum](https://spectrum.ieee.org/nanograf-lithium-battery-silicon-anode-2653906623)),
+but silicon isn't on the datasheet, and at 270 Wh/kg the pack (221) only *ties* Li-ion. Earlier drafts of
+this study used NanoGraf's press figures (~300 Wh/kg / 810 Wh/L); the datasheet supersedes them.</sub>
+
+![Silicon-anode landscape on the X8 crossing: still-air range on a 2.0 kg pack, and the smallest pack that crosses calm vs in the ESE trade](plots/si_anode.png)
+
+- **The *real-energy* silicon cells flip the binding limit at MTOW from *energy* to the airframe's
+  payload rating.** On Li-ion a 6 kg X8 needs a **2.63 kg** pack just for the *energy* to cross, so
+  payload tops out at **1.91 kg** — energy-limited (§7). On an Amprius-class silicon cell a far
+  smaller pack carries that energy, so you hit the X8 Pro's **2.0 kg rated payload** first — silicon
+  buys *payload headroom*, not just range. (The one *buyable* "silicon" 18650, NanoGraf's M38, does
+  **not** flip it: at its 221 Wh/kg pack it stays energy-limited at **1.87 kg**, Li-ion-class.)
+- **The frontier is real but not buyable.** Amprius's
+  [500 Wh/kg / 1,300 Wh/L cell is third-party-validated](https://www.businesswire.com/news/home/20250722309461/en/)
+  and its [520 Wh/kg CES-2026 cell](https://www.ces.tech/ces-innovation-awards/2026/amprius-520-whkg-cell/)
+  is billed as "the highest known of any commercial battery" — ~410–426 Wh/kg at pack (**~2.7× LiPo**),
+  a 2.0 kg pack crossing **~2.4× over**. But the ultra-dense
+  [SiMaxx nanowire line is allocation-limited aerospace/defense](https://www.businesswire.com/news/home/20240318850326/en/),
+  not a hobby-shop part.
+- **What is closer to reach** is Amprius's lower-density
+  [SiCore line (silicon-carbon, 346–450 Wh/kg cell)](https://electrek.co/2025/01/14/amprius-unveils-high-power-sicore-cell-for-evs-drones-more/),
+  [launched at 450 Wh/kg](https://www.businesswire.com/news/home/20250424560971/en/) and shipping
+  to multiple drone customers from a U.S. pilot line — a commercial order, not a hobby-shop part.
+  NanoGraf's 18650 (M38) is a finished cell NanoGraf *markets* as silicon-graphene, but its
+  [2025 datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf)
+  lists only **270 Wh/kg / 777 Wh/L** (and doesn't state the anode at all) — **~221 at pack, which just
+  *ties* Li-ion**, no silicon step-up. It ships mainly
+  [defense/B2B](https://www.graphene-info.com/nanograf-begins-production-scale-provide-military-better-batteries)
+  (military tactical radios); its datasheet is carried by a distributor (Stortronics), but hobby-quantity
+  retail is unconfirmed.
+
+**Who is Amprius's competition?** The split that matters is **cell-makers vs material-makers**:
+
+| Maker | Approach | Sells | Relevance to a DIY pack |
+|---|---|---|---|
+| **Amprius SiMaxx** | Si nanowire (99.5–99.9 % Si) | finished **cells** | frontier density, allocation-limited → not buyable in qty |
+| **Amprius SiCore** | Si-carbon ([Group14 SCC55](https://theevreport.com/group14-amprius-silicon-anode-supply-agreement)) | finished **cells** | SiCore pouch is buyable; SiMaxx Gen-1 users migrated here by end-2025 |
+| **Enovix** | [3D 100 %-silicon architecture](https://www.sec.gov/Archives/edgar/data/1828318/000182831825000057/envx-20241229.htm) | finished **cells** | Amprius's primary named rival; smartphone-first form factors |
+| **Sila** | Si-composite anode **material** | anode **powder** | [Mercedes G-Class design win](https://electrek.co/2023/04/04/mercedes-electric-g-wagon-will-feature-range-boosting-ev-battery/); sells powder, not cells |
+| **Group14** | Si-carbon SCC55 **material** | anode **powder** | [supplies Amprius its SCC55](https://theevreport.com/group14-amprius-silicon-anode-supply-agreement) — a supplier to a rival |
+| **NanoGraf** | Si-graphene (*marketed*) | finished **cells** | M38 [datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf) is silent on anode & only 270 Wh/kg (~Li-ion); mainly [defense](https://www.graphene-info.com/nanograf-begins-production-scale-provide-military-better-batteries) (FAStBat/Thales) |
+
+(Enevate, Nexeon, StoreDot and EnPower are mostly at the material/licensing stage — not buyable
+finished cells today.)
+
+**Could we source cells and build our own Si-anode pack?** You can only build a pack from finished
+**cells**, never by "rolling" one — cell-makers (Amprius, Enovix, NanoGraf) sell finished cells;
+material-makers (Sila, Group14) sell anode **powder** to cell factories, and you cannot turn powder
+into a cell at home. **The pack *build* is not the wall** — spot-weld + BMS is standard RC practice.
+**Cell sourcing is**, and two things block it:
+
+1. **The real-energy silicon (Amprius, 450–520 Wh/kg)** is allocation-locked aerospace/defense — not
+   buyable in quantity.
+2. **The one "silicon" 18650 with a public datasheet, NanoGraf's M38, is barely silicon's promise on
+   paper.** It is often *called* a silicon cell — but that comes from NanoGraf's marketing and press
+   ([IEEE Spectrum](https://spectrum.ieee.org/nanograf-lithium-battery-silicon-anode-2653906623)), **not**
+   from the [datasheet](https://stortronics.com/content/NanoGraf%20INR-18650-M38%20Datasheet%20%282025%29.pdf),
+   which never states the anode chemistry and lists only **270 Wh/kg / 777 Wh/L**. At that spec the pack
+   (~221 Wh/kg) just *ties* a good Li-ion 21700 — **no pack-level silicon step-up at all** — and it ships
+   mainly defense/B2B (≈ 50,000 cells for military tactical radios under the DoD FAStBat program; Thales).
+
+So the honest answer: **the building is easy; sourcing a cell that actually beats Li-ion is the wall, and
+today there isn't one you can buy.** [`si_anode.py`](si_anode.py) sizes the M38 route anyway — a **6S4P /
+24-cell pack** (≈ 324 Wh, ≈ 1.46 kg at ~221 Wh/kg pack) crosses 150 km calm with the 20 % reserve intact,
+and a **6S6P / 36-cell, ~2.2 kg pack** clears the typical ESE trade — but that is **Li-ion-class
+performance** from a hard-to-source cell, not the Amprius frontier (which you can't buy at all).
+
 ## 7. Mass & payload budget
 
 **Dry mass** (everything that is *not* battery or mission payload):
@@ -711,6 +1038,17 @@ reserve intact — and bank the freed weight as payload** ([`payload_plan.py`](p
 - Even the **base** crossing (no payload) needs **AUW ≥ 2.6 kg** of airframe-plus-battery,
   and the flown demo sits at 3.66 kg — a crossing X8 is a reinforced (Pro-class) machine no
   matter what; the *stock* 3.5 kg airframe is already below the flown loadings.
+
+> **Shaving grams trades away bad-weather margin.** The flown crossings (§8) land with
+> **19–42 % battery in hand** ([`logs/flight_stats.csv`](logs/flight_stats.csv)) — which looks
+> like weight to cut. In *calm* air you can: the smallest Li-ion pack that still crosses 150 km
+> with the 20 % reserve intact is just **1.15 kg** ([`logs/chemistry.csv`](logs/chemistry.csv)),
+> about **1 kg** under the flown 2.2 kg pack, and right-sizing banks that kilogram as payload
+> (above). **But that leftover margin *is* the wind buffer.** In the typical ESE trade (7 m/s)
+> the minimum Li-ion pack jumps to **2.05 kg** — essentially the whole flown pack. So the "~25 %
+> spare" you see on a calm day is exactly what the crossing *spends* on a normal winter
+> trade-wind day (§9–§10). Right-sizing is real, but every gram you shave comes straight out of
+> your ability to finish the crossing in weather — size for the trade, not the calm.
 
 ## 8. The three crossings, flown in Gazebo
 
@@ -957,6 +1295,14 @@ python3 excrescence_drag.py   # dirty-airframe parasite drag (§4a) -> logs/excr
 python3 density_altitude.py   # density-altitude sensitivity (§4b) -> logs/density.csv
 python3 distances.py          # crossing-distance provenance: haversine, nm/sm (§1a) -> logs/distances.csv
 python3 reachability.py       # named-town reach + OSM map (§1b) -> logs/reachability.csv, plots/reachability_map.png
+python3 powertrain.py         # motor+prop+velocity; electric vs glow vs turbine (§5b)
+python3 powertrain_plot.py    # the powertrain figure -> plots/powertrain.png
+python3 check_electric_default.py   # electric default unchanged by the engine option (§5e)
+# optional fuel engines (§5e); replace turbine with glow for the .35:
+python3 engine_flights.py --engine turbine     # -> logs/flights_turbine.csv
+python3 reachability.py --engine turbine       # -> logs/reachability_turbine.csv + map
+python3 powertrain.py --engine turbine && python3 powertrain_plot.py --engine turbine
+X8_PY=python3 ./run_engine_flights.sh turbine  # Gazebo -> logs/gazebo_turbine.csv
 python3 render_model.py       # render the real X8 scan + hardware -> plots/x8_model_dirty.png, .obj (needs openscad)
 python3 weather_model.py      # winter winds + Gulf Stream convection
 python3 seasonal.py           # season x direction feasibility -> logs/seasonal.csv
@@ -1000,6 +1346,13 @@ Full instructions (and the macOS path/MPI gotchas) are in [`cfd/README.md`](cfd/
 [LG M50](https://www.batterydesign.net/lg-21700-m50/) ·
 [real P50B 6S pack 206 Wh/kg](https://blog.uavmodel.com/6016-2/) ·
 [Turnigy nano-tech 8400 3S](https://hobbyking.com/turnigy-nano-tech-8400mah-3s-30c-lipoly-battery-w-traxxas-connector.html)
+**Turbine and glow (§5b, §5c):** [JetCat P20-SX specifications](https://www.jetcat.de/en/productdetails/produkte/jetcat/produkte/Eingestellte%20Produkte%20Zubehoer/p20_sx) ·
+[turbine part-load bench test, JetCat P200-RX](https://doi.org/10.1088/1757-899X/986/1/012052) ·
+[P20-SX static test (Princeton thesis, abstract)](https://theses-dissertations.princeton.edu/handle/88435/dsp012n49t189z) ·
+turbine X8 videos [1](https://www.youtube.com/watch?v=shfzILLz3VI), [2](https://www.youtube.com/watch?v=yHbmrCsfC40) ·
+[RC-Network turbine X8 thread](https://www.rc-network.de/threads/skywalker-x8-mit-impeller.682628/) ·
+small glow engine efficiency: [Menon & Cadou 2013](https://doi.org/10.2514/1.B34638),
+[Menon 2006 thesis](https://api.drum.lib.umd.edu/server/api/core/bitstreams/1e1717da-e90f-43f2-97a4-b5f6c8762e3f/content)
 **Battery chemistries:** [LiFePO4 vs Li-ion engineering guide (Wevolver)](https://www.wevolver.com/article/lifepo4-vs-lithium-ion-batteries-engineering-guide) ·
 [LFP vs Li-polymer (Ufine)](https://www.ufinebattery.com/blog/lifepo4-battery-vs-lithium-ion-polymer-battery) ·
 [Amprius 450 Wh/kg SiCore (DroneLife)](https://dronelife.com/2025/05/05/amprius-launches-450-wh-kg-sicore-lithium-ion-battery-targeting-aviation-and-defense/) ·
@@ -1035,6 +1388,12 @@ weather_model.py       winter winds + Gulf Stream cold-air-outbreak convection
 seasonal.py            season x direction (both legs) feasibility sweep
 seasonal_monthly.py    12-month x direction x chemistry min-pack sweep (§10a)
 verdict.py             min-pack by condition x direction (both ways)
+powertrain.py          electric chain vs .35 glow (§5b); --engine turbine adds the jet
+powertrain_plot.py     the powertrain figure
+engines.py             OPTIONAL fuel engines: JetCat P20-SX turbine, .35 glow + prop (§5c, §5d)
+engine_flights.py      crossing flights with a fuel engine; summarises its Gazebo logs
+run_engine_flights.sh  Gazebo flights of the fuel engines
+check_electric_default.py  regression check: electric default unchanged (§5e)
 excrescence_drag.py    dirty-airframe parasite-drag buildup + clean/dirty re-run (§4a)
 density_altitude.py    density-altitude sensitivity: range is ~ρ-independent (§4b)
 icing_margin.py        leading-edge-icing rebuttal: freezing-level margin on the route (§4d)
@@ -1050,8 +1409,8 @@ run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability.csv, flight_stats.csv, pl_{base,half,full}.csv
-plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv
+plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map{,_turbine,_glow}.png, powertrain{,_turbine}.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 
 ---

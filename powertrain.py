@@ -26,6 +26,10 @@ fuel carries ~38x the specific energy of a LiPo pack (≈5800 vs 150 Wh/kg), whi
 can outweigh the engine's far worse efficiency AND burns off in flight (Breguet
 log term) while a battery's mass never drops.
 
+OPTIONAL: --engine turbine adds the JetCat P20-SX jet (the engine on the turbine
+X8 videos) from engines.py and writes logs/powertrain_turbine.csv.  Without the
+flag, the output is the electric-vs-glow comparison only.
+
 REALITY ANCHORS (sources in the code below)
   - O.S. 35AX: 1.3 PS (956 W) @ 16000 rpm, 280 g + 83 g muffler, props 10x6-12x6.
       horizonhobby.com OSMG0545; amainhobbies O.S.-35AX.
@@ -33,9 +37,11 @@ REALITY ANCHORS (sources in the code below)
       unmannedtechshop.co.uk X8 power setup; hobbyking X8 ARF.
   - Prop coefficients: UIUC propeller database (Brandt & Selig), standard
       C_T=T/(rho n^2 D^4), C_P=P/(rho n^3 D^5), eta=J C_T/C_P.
-  - Glow thermal efficiency: small methanol two-stroke dyno data, max-efficiency
-      BTE ~0.20-0.30 (Model Engine News dyno table; ASME/Krieger nitromethane-
-      blend two-stroke study).  Part-throttle cruise is lower; a band is shown.
+  - Glow overall efficiency: measured on dynamometers, small glow engines reach
+      only 3-12 % (Menon & Cadou 2013, doi 10.2514/1.B34638, 0.16-7.5 cm3) and a
+      .15 about 6 % as delivered at full throttle (Menon, UMD MS thesis, 2006).
+      An earlier version of this script assumed 20-30 %, above all of these.
+      The .35 itself is unmeasured, so a band of BSFC values is shown.
   - Glow fuel LHV: methanol 19.9, nitromethane 11.3, lube oil ~37 MJ/kg, blended
       by mass for a 70/15/15-by-volume 15%-nitro fuel -> ~21 MJ/kg.
 
@@ -151,9 +157,14 @@ def glow_fuel_lhv(vol_meoh=0.70, vol_nitro=0.15, vol_oil=0.15, oil_burn=1.0):
     e = sum(m[k] * FUEL[k]["lhv"] * burn for k, _, burn in comps)
     return e / mtot      # MJ/kg
 
+# 3000 g/kWh on the ~21 MJ/kg blend (about 5.7 %): a measured .15 as delivered.
+# engines.py lists the measurements and the band flown.
+GLOW_ETA_DEF = 3.6 / (3.0 * glow_fuel_lhv())
+
+
 class GlowEngine:
     def __init__(s, p_max_w=956.0, rpm_max=16000.0, mass_kg=0.363,
-                 eta_thermal=0.20, name="O.S. 35AX"):
+                 eta_thermal=GLOW_ETA_DEF, name="O.S. 35AX"):
         # 1.3 PS @ 16000 rpm; 280 g engine + 83 g muffler.
         s.p_max, s.rpm_max, s.mass = p_max_w, rpm_max, mass_kg
         s.eta_thermal, s.name = eta_thermal, name
@@ -197,9 +208,11 @@ def range_electric(m_total, m_batt, V, batt_whkg=cs.BATT_WHKG, reserve=cs.RESERV
     return dist / 1000.0, eta_chain
 
 def range_glow(m_total, m_fuel, V, engine, lhv_mj, prop=None,
-               cd0=cs.CD0_DEF, e=cs.E_DEF):
+               cd0=cs.CD0_DEF, e=cs.E_DEF, reserve=cs.RESERVE):
     """Glow range (km) by Breguet: fuel burns off, so integrate the log term.
-    Uses eta_prop at the start-of-cruise point (varies little over the burn)."""
+    Uses eta_prop at the start-of-cruise point (varies little over the burn).
+    Holds back the same reserve fraction as the battery case."""
+    m_fuel = m_fuel * (1.0 - reserve)        # fuel actually burned
     T0, _ = cruise_thrust(m_total, V, cd0, e)
     if prop:
         n = prop.rpm_for_thrust(T0, V)
@@ -216,6 +229,44 @@ def range_glow(m_total, m_fuel, V, engine, lhv_mj, prop=None,
 
 
 # ---------------------------------------------------------------------------
+# OPTIONAL: model turbine (--engine turbine)
+# ---------------------------------------------------------------------------
+def turbine_table(mass):
+    """Operating points of the turbine against airspeed."""
+    import engines
+    tb, rows = engines.Turbine(), []
+    for V in range(8, 31, 2):
+        Treq, _ = cruise_thrust(mass, float(V))
+        ml = tb.ml_min(Treq, float(V))
+        if ml is None:
+            continue
+        kgps = tb.fuel_kgps(Treq, float(V))
+        rows.append(dict(V=V, T_need=round(Treq, 2),
+                         t_gross=round(tb.gross_for_net(Treq, float(V)), 2),
+                         t_mlmin=round(ml, 1), t_gmin=round(kgps*1000*60, 1),
+                         t_eta=round(Treq*V / (kgps*tb.lhv_mj*1e6), 4)))
+    return rows
+
+def turbine_section(a, Vbr, r_el):
+    import engines
+    tb = engines.Turbine()
+    fl = engines.fly(tb, a.mass, a.energy_kg, course=cs.COURSE_DEG, takeoff=False)
+    print(f"\n(F) TURBINE -- {tb.name}, {a.energy_kg} kg kerosene, same airframe & MTOW")
+    print("    V    need   gross N  ml/min  eta")
+    rows = turbine_table(a.mass)
+    for r in rows:
+        print(f"   {r['V']:3d}  {r['T_need']:5.2f}   {r['t_gross']:6.2f}  "
+              f"{r['t_mlmin']:6.1f}  {r['t_eta']:.4f}")
+    print(f"    still-air range {fl['km']:.0f} km (start {fl['V']:.1f} m/s)  "
+          f"= x{fl['km']/r_el:.1f} electric")
+    if not a.no_csv:
+        os.makedirs(LOGS, exist_ok=True)
+        path = os.path.join(LOGS, "powertrain_turbine.csv")
+        with open(path, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        print(f"wrote {os.path.relpath(path, HERE)}")
+
+# ---------------------------------------------------------------------------
 # MAIN
 # ---------------------------------------------------------------------------
 def main():
@@ -224,10 +275,12 @@ def main():
     ap.add_argument('--mass', type=float, default=3.5, help='AUW/MTOW kg')
     ap.add_argument('--energy-kg', type=float, default=1.5,
                     help='mass of the energy source (battery OR fuel), kg')
-    ap.add_argument('--eta-thermal', type=float, default=0.20,
+    ap.add_argument('--eta-thermal', type=float, default=GLOW_ETA_DEF,
                     help='glow brake thermal efficiency at cruise')
     ap.add_argument('--nitro', type=float, default=0.15, help='nitromethane vol frac')
     ap.add_argument('--no-csv', action='store_true')
+    ap.add_argument('--engine', choices=('turbine',),
+                    help='also compare an optional engine (engines.py)')
     a = ap.parse_args()
 
     elec_prop = Prop(14, 8)                 # X8 PNP: 14x8 folding
@@ -309,12 +362,23 @@ def main():
         v = "crosses" if r > cs.LEG_HAVANA else ("coast only" if r > cs.LEG_COAST else "SHORT")
         print(f"      {lbl:10s} {r:6.0f} km -> {v}")
 
-    # --- sensitivity band on the one soft glow number (thermal eff) ---
-    print("\n(D) GLOW SENSITIVITY to brake thermal efficiency (full fuel)")
-    for et in (0.12, 0.15, 0.20, 0.25, 0.30):
-        eng = GlowEngine(eta_thermal=et)
-        rr, _, _ = range_glow(a.mass, a.energy_kg, Vbr, eng, lhv, prop=glow_prop)
-        print(f"      eta_thermal {et:.2f} -> {rr:6.0f} km   (x{rr/r_el:.1f} electric)")
+    # --- the number the glow case hangs on: fuel per unit of shaft work ---
+    rho_glow = sum(v * FUEL[k]["rho"] for k, v in
+                   (("methanol", 0.85 - a.nitro), ("nitro", a.nitro), ("oil", 0.15)))
+    ml_usable = a.energy_kg / rho_glow * 1000.0 * (1.0 - cs.RESERVE)
+    T_br, _ = cruise_thrust(a.mass, Vbr)
+    P_br = glow_prop.perf(glow_prop.rpm_for_thrust(T_br, Vbr), Vbr)[1]
+    print(f"\n(D) GLOW SENSITIVITY to BSFC (full fuel; cruise needs {P_br:.0f} W of shaft)")
+    print("      BSFC g/kWh   efficiency   cruise ml/min   range km   usable ml")
+    for bsfc in (1400.0, 2000.0, 3000.0, 6000.0):
+        et = 3.6 / (bsfc / 1000.0 * lhv)
+        rr, _, _ = range_glow(a.mass, a.energy_kg, Vbr, GlowEngine(eta_thermal=et), lhv,
+                              prop=glow_prop)
+        ml = bsfc * P_br / 1000.0 / rho_glow / 60.0
+        print(f"      {bsfc:8.0f}     {et:8.3f}     {ml:9.1f}      {rr:7.0f}     {ml_usable:.0f}")
+
+    if a.engine == 'turbine':
+        turbine_section(a, Vbr, r_el)
 
     if not a.no_csv:
         os.makedirs(LOGS, exist_ok=True)

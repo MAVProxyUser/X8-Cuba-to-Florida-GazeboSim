@@ -1,0 +1,17 @@
+engine,config,auw,fuel_kg,calm_km,headwind_km,towns_calm,towns_headwind
+glow BSFC 1400,base,3.66,1.77,832.7,339.3,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples
+glow BSFC 1400,half,4.41,1.77,661.3,303.0,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City
+glow BSFC 1400,full,5.16,1.77,547.6,273.2,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon; Islamorada; Key Largo
+glow BSFC 1400,max,6.0,4.11,1368.9,657.6,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples
+glow BSFC 2000,base,3.66,1.77,582.9,237.5,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon; Islamorada
+glow BSFC 2000,half,4.41,1.77,462.9,212.1,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon
+glow BSFC 2000,full,5.16,1.77,383.3,191.2,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon
+glow BSFC 2000,max,6.0,4.11,958.2,460.3,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples
+glow BSFC 3000,base,3.66,1.77,388.6,158.3,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West
+glow BSFC 3000,half,4.41,1.77,308.6,141.4,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Marco Island,none
+glow BSFC 3000,full,5.16,1.77,255.6,127.5,Key West; Big Pine Key; Marathon; Islamorada; Key Largo,none
+glow BSFC 3000,max,6.0,4.11,638.8,306.9,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Key Biscayne; Miami; Marco Island; Naples,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City
+glow BSFC 6000,base,3.66,1.77,194.3,79.2,Key West; Big Pine Key; Marathon,none
+glow BSFC 6000,half,4.41,1.77,154.3,70.7,Key West,none
+glow BSFC 6000,full,5.16,1.77,127.8,63.7,none,none
+glow BSFC 6000,max,6.0,4.11,319.4,153.4,Key West; Big Pine Key; Marathon; Islamorada; Key Largo; Homestead; Florida City; Marco Island,Key West

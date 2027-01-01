@@ -1,0 +1,5 @@
+engine,config,auw,fuel_kg,calm_km,headwind_km,towns_calm,towns_headwind
+turbine,base,3.66,1.33,51.9,35.8,none,none
+turbine,half,4.41,1.33,50.5,35.2,none,none
+turbine,full,5.16,1.33,49.2,34.4,none,none
+turbine,max,6.0,3.67,142.6,99.6,none,none
