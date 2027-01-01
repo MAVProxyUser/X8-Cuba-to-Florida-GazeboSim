@@ -23,8 +23,14 @@ Grounding:
 
 Out: logs/reachability.csv, plots/reachability_map.png
 Run: python3 reachability.py           (needs numpy + matplotlib for the map)
+
+OPTIONAL fuel engines (engines.py), at the SAME all-up weights and payloads as the
+electric builds with fuel in the battery's place:
+     python3 reachability.py --engine turbine|glow
+writes logs/reachability_<engine>.csv and plots/reachability_map_<engine>.png and
+leaves the electric outputs alone.
 """
-import os, csv, math
+import os, csv, math, argparse
 import cross_sim as cs
 from distances import haversine_km, KM_PER_NM, KM_PER_SM
 
@@ -101,7 +107,63 @@ def headwind_range_km(m, usable_wh, wind=7.0):
         best = max(best, r.get('reach_km', 0.0))
     return best
 
+# ---- OPTIONAL fuel engines ----------------------------------------------------
+ENGINE_CONFIGS = [        # key, AUW kg, payload kg
+    ("base", 3.66, 0.0), ("half", 4.41, 0.75), ("full", 5.16, 1.5), ("max", 6.00, 0.0)]
+HEADWIND = 7.0
+
+def engine_report(key):
+    import engines
+    if key == "turbine":
+        variants = [("turbine", engines.Turbine())]
+    else:           # this engine's fuel use is unmeasured: one row per BSFC (g/kWh)
+        variants = [(f"glow BSFC {b:.0f}", engines.GlowProp(bsfc=b))
+                    for b in engines.GLOW_BSFC]
+    towns = [(n, haversine_km(CUBA_COAST, (la, lo))) for n, la, lo in FL_TOWNS]
+    print(f"== {key} from the Cuban N coast (calm / {HEADWIND:.0f} m/s headwind) ==")
+    rows = []
+    for name, eng in variants:
+        for cfg, auw, pay in ENGINE_CONFIGS:
+            fuel = auw - eng.dry_kg - pay
+            rc = engines.fly(eng, auw, fuel)["km"]
+            rw = engines.fly(eng, auw, fuel, HEADWIND, course=engines.WFROM)["km"]
+            calm = [n.split(",")[0] for n, d in towns if rc >= d]
+            head = [n.split(",")[0] for n, d in towns if rw >= d]
+            print(f"  {name:16s} {cfg:5s} AUW {auw:4.2f} fuel {fuel:4.2f} kg: "
+                  f"{rc:5.0f} / {rw:4.0f} km   {len(calm):2d} / {len(head):2d} towns")
+            rows.append(dict(engine=name, config=cfg, auw=auw, fuel_kg=round(fuel, 2),
+                             calm_km=round(rc, 1), headwind_km=round(rw, 1),
+                             towns_calm="; ".join(calm) or "none",
+                             towns_headwind="; ".join(head) or "none"))
+    os.makedirs("logs", exist_ok=True)
+    with open(f"logs/reachability_{key}.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader(); w.writerows(rows)
+    print(f"  wrote logs/reachability_{key}.csv")
+
+    km = {(r["engine"], r["config"]): r["calm_km"] for r in rows}
+    def ring(label, name, cfg, colour):
+        return ((label, 0, 0, km[(name, cfg)], 0, ""), colour)
+    if key == "turbine":
+        rings = [ring("turbine, base (no payload)", "turbine", "base", "#7b3fa0"),
+                 ring("turbine, 6 kg max fuel", "turbine", "max", "#c994c7")]
+        title = "Turbine X8 (JetCat P20-SX)"
+    else:
+        rings = [ring("BSFC 6000, no payload", "glow BSFC 6000", "base", "#fc9272"),
+                 ring("BSFC 3000, 1.5 kg payload", "glow BSFC 3000", "full", "#de2d26"),
+                 ring("BSFC 3000, no payload", "glow BSFC 3000", "base", "#67000d")]
+        title = ".35 glow X8, 1.77 kg fuel (fuel use of this engine not measured)"
+    make_map(None, out=f"plots/reachability_map_{key}.png", ring=rings,
+             title=title + "\ndashed = still-air max-range rings from the Cuban N coast")
+
 def main():
+    ap = argparse.ArgumentParser(description="named-town reach")
+    ap.add_argument("--engine", choices=("turbine", "glow"),
+                    help="report an optional fuel engine instead of the electric builds")
+    engine = ap.parse_args().engine
+    if engine:
+        engine_report(engine)
+        return
     allcfg = CONFIGS + FRONTIER
     ranges = []
     print("Still-air max range (and typical 7 m/s headwind reach) by configuration")
@@ -153,7 +215,7 @@ def _dest(lat1, lon1, brg_deg, d_km):
                          math.cos(ad)-math.sin(la1)*math.sin(la2))
     return math.degrees(la2), math.degrees(lo2)
 
-def make_map(ranges, z=8):
+def make_map(ranges, z=8, ring=None, title=None, out="plots/reachability_map.png"):
     """Overhead OSM basemap of the Straits with reach rings + named towns."""
     try:
         import subprocess, tempfile
@@ -185,8 +247,9 @@ def make_map(ranges, z=8):
             x, y = _gpx(lon, lat, z); return x, -y
         launches = [(CUBA_COAST, "launch: Cuban N coast", "r^", 13)]
         # reach rings (calm still-air) for 3 flown configs + the max-pack frontier
-        ring = [(ranges[0], "#1b7837"), (ranges[1], "#2b8cbe"),
-                (ranges[2], "#d95f0e"), (ranges[3], "#444444")]
+        optional = ring is not None           # fuel-engine map
+        ring = ring or [(ranges[0], "#1b7837"), (ranges[1], "#2b8cbe"),
+                        (ranges[2], "#d95f0e"), (ranges[3], "#444444")]
         for (lab, auw, whu, rc, rw, nt), col in ring:
             pts = [P(*( _dest(CUBA_COAST[0], CUBA_COAST[1], b, rc)[::-1] )) for b in range(0,361,3)]
             xs, ys = zip(*pts); ax.plot(xs, ys, ls="--", lw=1.7, color=col,
@@ -195,13 +258,15 @@ def make_map(ranges, z=8):
             ax.plot(*P(ll[1], ll[0]), mk, ms=ms, zorder=5)
         for name, la, lo in FL_TOWNS + [("Havana, Cuba",)+HAVANA, ("Key West, FL",)+KEY_WEST]:
             d = haversine_km(CUBA_COAST, (la, lo))
-            col = "#08306b" if d <= ranges[0][3] else "#777777"
+            col = "#333333" if optional else "#08306b" if d <= ranges[0][3] else "#777777"
             x, y = P(lo, la)
             ax.plot(x, y, "o", ms=5, color=col, zorder=4)
             ax.annotate(f"{name.split(',')[0]} ({d:.0f} km)", (x, y),
                         textcoords="offset points", xytext=(5,2), fontsize=7.6, color=col, zorder=6)
         ax.set_xticks([]); ax.set_yticks([])
-        ax.set_title("X8 reachability across the Straits of Florida\n"
+        if optional:                                  # big rings must not zoom out
+            ax.set_xlim(gx0, gx0+W); ax.set_ylim(-(gy0+H), -gy0)
+        ax.set_title(title or "X8 reachability across the Straits of Florida\n"
                      "OSM basemap; dashed = still-air max-range rings from the Cuban N coast; "
                      "blue towns = inside the no-payload reach", fontsize=10.5)
         ax.legend(loc="lower right", fontsize=7.5, framealpha=0.9, title="still-air reach")
@@ -209,8 +274,8 @@ def make_map(ranges, z=8):
                 fontsize=7, color="#333", va="bottom",
                 bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.7))
         fig.tight_layout(); os.makedirs("plots", exist_ok=True)
-        fig.savefig("plots/reachability_map.png", dpi=135); plt.close(fig)
-        print("  wrote plots/reachability_map.png (OSM basemap)")
+        fig.savefig(out, dpi=135); plt.close(fig)
+        print(f"  wrote {out} (OSM basemap)")
     except Exception as ex:
         print(f"  (map skipped: {ex})")
 

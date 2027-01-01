@@ -10,7 +10,7 @@ LABEL="${1:-t}"; MASS="${2:-3.0}"; VTAS="${3:-16}"; WSPD="${4:-0}"; WFROM="${5:-
 LEG="${6:-8000}"; RTF="${7:-10}"; shift 7 2>/dev/null || shift $#
 EXTRA="$@"
 LOG="$HERE/logs"; mkdir -p "$LOG"
-WORLD="/tmp/x8_${LABEL}.sdf"
+WORLD="${X8_WORLD_DIR:-/tmp}/x8_${LABEL}.sdf"
 
 # decompose wind into sim frame (course 190 deg), same math as the oracle
 read WA WC < <("$VENV" - "$WSPD" "$WFROM" <<'PY'
@@ -25,7 +25,7 @@ PY
 )
 echo "[$LABEL] mass=$MASS vtas=$VTAS wind=${WSPD}@${WFROM} -> sim(wa=$WA,wc=$WC) leg=${LEG}m rtf=$RTF"
 
-"$VENV" "$HERE/x8_build.py" --mass "$MASS" --wind="$WA,$WC,0" --alt 300 --rtf "$RTF" --out "$WORLD"
+"$VENV" "$HERE/x8_build.py" --mass "$MASS" --wind="$WA,$WC,0" --alt 300 --rtf "$RTF" --out "$WORLD" ${X8_BUILD_ARGS:-}
 if [ ! -s "$WORLD" ]; then echo "WORLD GEN FAILED for $LABEL"; exit 1; fi
 
 pkill -f "gz sim -s -r $WORLD" 2>/dev/null

@@ -142,7 +142,7 @@ def airframe_visual(mesh_visual=None):
 def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
               start_pitch_deg=0.0, start_yaw_deg=0.0, rtf=1000.0,
               step=0.0025, world_name="x8_straits", dirty=False, extra_cd0=None,
-              rho=1.225, mesh_visual=None):
+              rho=1.225, mesh_visual=None, eff=EFF):
     ixx,iyy,izz,ixz = inertia(mass)
     # Effective zero-lift drag: clean CD0, plus excrescence if the externally
     # mounted hardware is fitted (dirty airframe). extra_cd0 overrides the default.
@@ -228,7 +228,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
 
    <plugin filename="gz-sim-advanced-lift-drag-system" name="gz::sim::systems::AdvancedLiftDrag">
      <a0>0.0</a0>
-     <CL0>{CL0}</CL0><AR>{AR:.4f}</AR><eff>{EFF}</eff><CLa>{CLA}</CLa><CD0>{eff_cd0:.4f}</CD0>
+     <CL0>{CL0}</CL0><AR>{AR:.4f}</AR><eff>{eff}</eff><CLa>{CLA}</CLa><CD0>{eff_cd0:.4f}</CD0>
      <Cem0>0.0</Cem0><Cema>-0.40</Cema>
      <CYb>-0.20</CYb><Cellb>-0.04</Cellb><Cenb>0.08</Cenb>
      <CDp>0</CDp><CYp>0</CYp><CLp>0</CLp><Cellp>-0.45</Cellp><Cemp>0</Cemp><Cenp>-0.03</Cenp>
@@ -275,13 +275,16 @@ if __name__ == "__main__":
                          "assets/x8_airframe.obj, the real X8 scan). Collision + aero are "
                          "unchanged, so flights are identical; the URI resolves via "
                          "GZ_SIM_RESOURCE_PATH or an absolute path.")
+    ap.add_argument("--eff", type=float, default=EFF,
+                    help="Oswald efficiency in the lift-drag plugin (default %.2f; 0.61 = "
+                         "the wind-tunnel fit the oracle uses)" % EFF)
     ap.add_argument("--out", default="/dev/stdout")
     a = ap.parse_args()
     w = tuple(float(x) for x in a.wind.split(","))
     sdf = world_sdf(mass=a.mass, wind=w, start_alt=a.alt,
                     start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf,
                     dirty=a.dirty, extra_cd0=a.extra_cd0, rho=a.rho,
-                    mesh_visual=a.mesh_visual)
+                    mesh_visual=a.mesh_visual, eff=a.eff)
     with open(a.out, "w") as f:
         f.write(sdf)
     d_cd0 = (a.extra_cd0 if a.extra_cd0 is not None else (DCD0_DIRTY if a.dirty else 0.0))

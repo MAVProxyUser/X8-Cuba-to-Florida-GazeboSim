@@ -75,7 +75,11 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `payload_plan.py` | right-size battery → max payload at each AUW | `logs/payload_plan.csv` |
 | `chemistry.py`, `seasonal.py`, `verdict.py` | chemistry/season/verdict tables | `logs/*.csv` |
 | `si_anode.py` | silicon-anode landscape: real Amprius/NanoGraf specs vs oracle (§6b) | `logs/si_anode.csv`, `plots/si_anode.png` |
-| `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2) | `logs/powertrain_vs_speed.csv` |
+| `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2); `--engine turbine` | `logs/powertrain_vs_speed.csv` |
+| `engines.py` | OPTIONAL fuel engines (`--engine turbine|glow`); electric is always the default (§5e) | — |
+| `engine_flights.py` | crossing flights with a fuel engine vs electric; `--gazebo` summary (§5c, §5d) | `logs/flights_*.csv`, `logs/gazebo_*.csv` |
+| `run_engine_flights.sh` | Gazebo flights of a fuel engine | `logs/<label>.csv` |
+| `check_electric_default.py` | proves the engine option leaves the electric default byte-identical | — |
 | `powertrain_plot.py` | powertrain figure (thrust/eff/range vs velocity) | `plots/powertrain.png` |
 | `analysis_plots.py` | static README figures | `plots/*.png` |
 | `make_crossing_video.py` | crossing MP4/GIF (`--oracle-energy`, `--direction`) | `plots/pl_*.{mp4,gif}` |
@@ -125,6 +129,8 @@ python3 dlr_crosscheck.py       # independent DLR/NTNU 2025 flight-ID cross-chec
 python3 icing_margin.py         # leading-edge-icing rebuttal (§4d)
 python3 power_validation.py     # cruise-power-vs-mass validation (§5a)
 python3 powertrain.py           # motor+prop+velocity thrust; glow vs electric (§5b, issue #2)
+python3 check_electric_default.py   # engine option must not change the electric default (§5e)
+python3 engine_flights.py --engine turbine   # and --engine glow (§5c, §5d)
 python3 powertrain_plot.py      # powertrain figure
 python3 distances.py            # crossing-distance provenance (haversine; nm/sm)
 python3 reachability.py         # which named towns are in range (§1b)

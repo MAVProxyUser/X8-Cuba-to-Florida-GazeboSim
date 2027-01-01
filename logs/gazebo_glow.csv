@@ -1,0 +1,4 @@
+label,auw,fuel_kg,glow_bsfc,leg_km,outcome,km_end,hours,fuel_used_kg,fuel_left_kg,fuel_left_pct,reserve_margin_kg,km_reserve,km_flameout,cruise_ml_min,cruise_Va,pointmass_km_reserve
+glow_base,3.66,1.77,3000,150.0,reached leg,150.0,3.66,0.613,1.157,65,0.803,,,3.1,11.4,389.5
+glow_base_6000,3.66,1.77,6000,150.0,reached leg,150.0,3.83,1.105,0.665,38,0.311,,,5.4,10.9,194.7
+glow_full,5.16,1.77,3000,150.0,reached leg,150.0,3.08,0.854,0.916,52,0.562,,,5.1,13.5,256.1

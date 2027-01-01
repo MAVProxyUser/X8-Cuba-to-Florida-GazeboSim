@@ -31,6 +31,12 @@ REF_I = (0.335, 0.14, 0.40)  # Ixx,Iyy,Izz at REF_MASS -- MUST match x8_build.py
 def inertia(m):
     s=m/REF_MASS; return REF_I[0]*s, REF_I[1]*s, REF_I[2]*s
 
+# OPTIONAL fuel engines: --engine turbine|glow (default electric, unchanged).
+# --mass is then the take-off weight including --fuel-kg of fuel; fuel flow comes
+# from engines.py. As fuel burns, an upward force equal to its weight is added at
+# the CG, so the wing has less to carry (inertia stays at its take-off value; it
+# does not affect cruise energy). Out of fuel: motor off, glide at best L/D.
+
 def quat_to_euler(w, x, y, z):
     # roll (x), pitch (y), yaw (z) from body-to-world quaternion
     sinr = 2*(w*x + y*z); cosr = 1-2*(x*x+y*y)
@@ -79,15 +85,26 @@ class Pilot:
         s.phase="LAUNCH"; s.z_cmd=None; s.t0=None
         s.rows=[]; s.e_wh=0.0; s.n=0
         s.cruise_samples=[]
+        s.eng=None; s.burned=0.0; s.flameout=False; s.marks={}; s.last_v_update=-1e9
+        s.pos=(0.0,0.0)
+        if args.engine!="electric":
+            import engines, cross_sim
+            s.cs=cross_sim
+            s.eng=engines.make(args.engine, **({"bsfc":args.glow_bsfc} if args.engine=="glow" and args.glow_bsfc else {}))
+            s.burned=s.eng.takeoff_kg                    # same allowance as the point-mass flights
+            s.glide=PI(0.02, 0.002, -0.17, 0.17)
         os.makedirs(os.path.dirname(args.csv), exist_ok=True)
         s.done=False; s.result="?"
         s.node.subscribe(Odometry, f"/{args.ns}/odom", s.on_odom)
+
+    def m_now(s):
+        return s.a.mass - s.burned           # electric: burned stays 0
 
     def drag_level(s, V, m):
         # level-flight drag from the drag polar (same constants as the oracle)
         V=max(V,8.0)
         CL=m*G/(0.5*1.225*V*V*0.75)
-        k=1.0/(math.pi*0.70*5.88)
+        k=1.0/(math.pi*s.a.e*5.88)
         CD=0.0236 + k*CL*CL
         return 0.5*1.225*V*V*0.75*CD
     def omega_ff(s, V, m):
@@ -141,6 +158,10 @@ class Pilot:
             dt = t - s.last_ctrl if s.last_ctrl>-1e8 else 1.0/s.a.ctrl_hz
             dt = max(1e-3, min(0.1, dt)); s.last_ctrl=t
 
+            if s.eng and not s.flameout and t - s.last_v_update >= 30.0:
+                best = s.eng.best_range_speed(s.m_now())     # re-trim speed as fuel burns
+                if best: s.a.vtas = max(best[0], 1.35*s.cs.vstall(s.m_now()))  # clear of the stall guard
+                s.last_v_update = t
             if s.a.probe:
                 s.Mb_cmd=[s.a.probe_mx, s.a.probe_my, s.a.probe_mz]; s.omega_cmd=0.0
             else:
@@ -176,12 +197,20 @@ class Pilot:
                         omega = s.omega_ff(s.a.vtas, s.a.mass) + s.spd.step(s.a.vtas - Va, dt)
                         s.omega_cmd = max(800.0, min(3600.0, omega))
                     pitch_cmd = math.radians(s.a.trim_pitch_deg); roll_cmd=0.0; fast=False
+                elif s.flameout:
+                    # dead-stick: hold the best-L/D airspeed with pitch, keep course
+                    s.Fb_cmd=[0.0,0.0,0.0]; s.omega_cmd=0.0
+                    v_glide=math.sqrt(2.0*s.m_now()*G/(1.225*0.75*math.sqrt(0.0236*math.pi*s.a.e*5.88)))
+                    pitch_cmd=math.radians(-1.5) + s.glide.step(Va - v_glide, dt)
+                    lerr = math.atan2(math.sin(gcourse), math.cos(gcourse))
+                    roll_cmd = max(math.radians(-22), min(math.radians(22), s.a.kp_crs*lerr))
+                    fast = True
                 else:
                     # CRUISE (minimal TECS): THROTTLE supplies level drag + climb
                     # power; PITCH commands the climb angle at a fixed trim alpha,
                     # hard alpha-limited so a nose-up demand can never stall it.
                     s.Fb_cmd=[0.0,0.0,0.0]
-                    W=s.a.mass*G
+                    W=s.m_now()*G
                     # stall speed for this mass (CLmax ~ 1.0): below ~1.3x of it, or
                     # at a clearly post-stall measured AoA, run the recovery below.
                     v_stall = math.sqrt(2.0*W/(1.225*0.75*1.0))   # S=0.75, CLmax~1.0
@@ -195,7 +224,7 @@ class Pilot:
                     else:
                         z_err = s.z_cmd - p.z
                         climb_cmd = max(-3.0, min(3.0, s.a.kp_alt*z_err))   # m/s desired
-                        thr = s.drag_level(s.a.vtas, s.a.mass) + W*climb_cmd/max(Va,8.0)
+                        thr = s.drag_level(s.a.vtas, s.m_now()) + W*climb_cmd/max(Va,8.0)
                         omega = math.sqrt(max(thr,0.1)/MOTOR_C) + s.spd.step(s.a.vtas - Va, dt)
                         s.omega_cmd = max(800.0, min(3600.0, omega))
                         gamma_cmd = math.asin(max(-0.35,min(0.35, climb_cmd/max(Va,8.0))))
@@ -242,17 +271,41 @@ class Pilot:
                           max(-TMAX,min(TMAX, s.a.sgn_yaw  *s.Izz*a_yaw))]
 
             # ---- logging + termination on the control tick ----
+            s.pos=(p.x, t_rel)
+            mdot = 0.0
+            if s.eng and not s.flameout:
+                T_av = s.eng.max_thrust(Va)
+                T_cmd = min(MOTOR_C*s.omega_cmd**2, T_av)
+                s.omega_cmd = math.sqrt(max(T_cmd,0.0)/MOTOR_C)
+                mdot = s.eng.fuel_kgps(T_cmd, Va)
+                if mdot is None: mdot = s.eng.fuel_kgps(0.999*T_av, Va)
+                s.burned += mdot*dt
+                if "reserve" not in s.marks and s.burned >= s.a.fuel_kg*(1.0-0.2):
+                    s.marks["reserve"]=(p.x, t_rel)
+                if s.burned >= s.a.fuel_kg:
+                    s.burned = s.a.fuel_kg; s.flameout=True; s.omega_cmd=0.0
+                    s.marks["flameout"]=(p.x, t_rel)
             thrust = MOTOR_C*s.omega_cmd*s.omega_cmd
-            P = thrust*max(Va,0.1)/s.a.eta
+            if s.eng:
+                P = mdot*s.eng.lhv_mj*1e6                # chemical (fuel) power, W
+            else:
+                P = thrust*max(Va,0.1)/s.a.eta
             s.e_wh += P*dt/3600.0; s.n+=1
-            if (not s.a.probe) and t_rel>s.a.settle:
-                s.cruise_samples.append((Va,Vg,thrust,P,crab,math.degrees(pitch),p.z))
+            if (not s.a.probe) and t_rel>s.a.settle and not s.flameout:
+                extra = ()
+                if s.eng:
+                    CL=s.m_now()*G/(0.5*1.225*Va*Va*0.75)
+                    D_oracle=0.5*1.225*Va*Va*0.75*(0.0236+CL*CL/(math.pi*0.61*5.88))
+                    extra=(mdot/s.eng.fuel_rho*6e4, D_oracle)
+                s.cruise_samples.append((Va,Vg,thrust,P,crab,math.degrees(pitch),p.z)+extra)
             # decimate CSV rows on long (full-crossing) runs to keep the file sane
             if s.n % s.a.log_decim == 0:
                 s.rows.append([round(t_rel,3),round(p.x,1),round(p.y,1),round(p.z,2),
                            round(Va,3),round(Vg,3),round(gcourse*57.3,2),round(yaw*57.3,2),
                            round(crab,2),round(math.degrees(pitch),2),round(math.degrees(roll),2),
-                           round(s.omega_cmd,1),round(thrust,3),round(P,1),round(s.e_wh,3)])
+                           round(s.omega_cmd,1),round(thrust,3),round(P,1),round(s.e_wh,3)]
+                          + ([round(s.a.fuel_kg-s.burned,4), round(mdot/s.eng.fuel_rho*6e4,2)]
+                             if s.eng else []))
             if s.n % s.a.print_every == 0:
                 if s.a.probe:
                     print(f"[PROBE {t_rel:6.2f}s] wb=({wb.x:+.3f},{wb.y:+.3f},{wb.z:+.3f}) "
@@ -262,7 +315,9 @@ class Pilot:
                     print(f"[{t_rel:7.1f}s {s.phase:6}] x={p.x:7.0f} z={p.z:6.1f} vz={vw[2]:+5.1f} Va={Va:5.2f} "
                           f"Vg={Vg:5.2f} a={math.degrees(alpha_meas):4.1f} crab={crab:5.1f} pitch={math.degrees(pitch):5.1f} "
                           f"roll={math.degrees(roll):5.1f} T={thrust:5.2f}N P={P:5.0f}W "
-                          f"E={s.e_wh:5.1f}Wh", flush=True)
+                          f"E={s.e_wh:5.1f}Wh"
+                          + (f" fuel={1000*(s.a.fuel_kg-s.burned):.0f}g ({100*(1-s.burned/s.a.fuel_kg):.0f}%)"
+                             if s.eng else ""), flush=True)
             # ---- termination ----
             if s.a.probe:
                 if t_rel>s.a.timeout: s.result="PROBE_DONE"; s.done=True
@@ -272,7 +327,11 @@ class Pilot:
 
         # ---- ACTUATE every callback: refresh one-shot wrench (current attitude)
         #      + motor so torque is continuous at the physics rate ----
-        s.send(s.omega_cmd, s.Mb_cmd, R, s.Fb_cmd)
+        Fb = s.Fb_cmd
+        if s.burned:      # weight of burned fuel, pushed back up (world +z, in body axes)
+            lift = s.burned*G
+            Fb = [s.Fb_cmd[i] + R[2][i]*lift for i in range(3)]
+        s.send(s.omega_cmd, s.Mb_cmd, R, Fb)
 
     def finish(s):
         # one-shot wrenches expire on their own; stop commanding and idle the motor
@@ -281,7 +340,8 @@ class Pilot:
         except Exception: pass
         with open(s.a.csv,"w",newline="") as f:
             w=csv.writer(f)
-            w.writerow(["t","x","y","z","Va","Vg","gcourse","yaw","crab","pitch","roll","omega","thrust","P","E_Wh"])
+            w.writerow(["t","x","y","z","Va","Vg","gcourse","yaw","crab","pitch","roll","omega","thrust","P","E_Wh"]
+                       + (["fuel_kg","ml_min"] if s.eng else []))
             w.writerows(s.rows)
         cs=s.cruise_samples
         summ={}
@@ -292,6 +352,16 @@ class Pilot:
             crab=st.mean(c[4] for c in cs); pit=st.mean(c[5] for c in cs)
             zspread=max(c[6] for c in cs)-min(c[6] for c in cs)
             summ=dict(Va=Va,Vg=Vg,drag=T,P=P,crab=crab,pitch=pit,z_spread=zspread,n=len(cs))
+        if s.eng:
+            if cs:
+                summ["ml_min"]=sum(c[7] for c in cs)/len(cs)
+                summ["drag_oracle"]=sum(c[8] for c in cs)/len(cs)
+            for name,(x,t_) in s.marks.items():
+                print(f"ENGINE {name:8s}: {x/1000.0:7.1f} km at {t_/60.0:6.1f} min")
+            left = s.a.fuel_kg - s.burned
+            print(f"ENGINE end     : {s.pos[0]/1000.0:7.1f} km at {s.pos[1]/60.0:6.1f} min  "
+                  f"fuel used {s.burned:.3f} kg, left {left:.3f} kg ({100*left/s.a.fuel_kg:.0f}%), "
+                  f"{'above' if left >= 0.2*s.a.fuel_kg else 'INSIDE'} the 20% reserve")
         return s.result, summ
 
 def main():
@@ -334,6 +404,10 @@ def main():
     ap.add_argument("--log-decim", type=int, default=1)   # keep every Nth CSV row (long runs)
     ap.add_argument("--eta", type=float, default=ETA)     # prop*motor*esc; 0.48 ~ real X8 (diydrones 113km)
     ap.add_argument("--csv", default="/tmp/x8_run.csv")
+    ap.add_argument("--engine", choices=("electric","turbine","glow"), default="electric")
+    ap.add_argument("--fuel-kg", type=float, default=0.0)   # fuel engines: kg of fuel, included in --mass
+    ap.add_argument("--glow-bsfc", type=float)              # glow: g/kWh of shaft work (default engines.GLOW_BSFC_DEF)
+    ap.add_argument("--e", type=float, default=0.70)        # Oswald for the throttle feed-forward
     ap.add_argument("--wall-timeout", type=float, default=600.0)
     a=ap.parse_args()
     p=Pilot(a)
@@ -343,8 +417,11 @@ def main():
     res,summ=p.finish()
     print(f"\nRESULT={res}")
     if summ:
+        if "ml_min" in summ:
+            print(f"ENGINE cruise fuel {summ['ml_min']:.1f} ml/min; sim thrust {summ['drag']:.2f} N "
+                  f"vs oracle polar drag {summ['drag_oracle']:.2f} N")
         print(f"CRUISE(mean over {summ['n']} samples): Va={summ['Va']:.2f} Vg={summ['Vg']:.2f} "
-              f"drag={summ['drag']:.2f} N  P_elec={summ['P']:.0f} W  crab={summ['crab']:.1f} deg "
+              f"drag={summ['drag']:.2f} N  {'P_fuel' if 'ml_min' in summ else 'P_elec'}={summ['P']:.0f} W  crab={summ['crab']:.1f} deg "
               f"pitch={summ['pitch']:.1f} deg  alt_spread={summ['z_spread']:.1f} m")
     print(f"CSV={a.csv}")
 
