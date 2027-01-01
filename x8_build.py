@@ -22,6 +22,19 @@ ALPHA_STALL = 0.26
 MOTOR_C = 1.6e-6          # thrust = MOTOR_C * omega^2  (N, omega rad/s)
 MAX_OMEGA = 3600.0
 REF_MASS = 3.36
+
+# Elevon control-surface derivatives (per rad deflection), used ONLY by
+# world_sdf(elevons=True) -- the real-FC SITL path that models articulated
+# elevons instead of the idealized body-torque controller. The pair is pitch-
+# COMMON (same CL/Cem on both surfaces) and roll-DIFFERENTIAL (CY/Cell/Cen
+# opposite): servo_1 negates the roll terms. SEED values from gz-sim8's own
+# advanced_lift_drag_system.sdf elevon pair (a flying wing) -- correct signs
+# and structure, but area-scaled to that model; M4 CALIBRATES the magnitudes
+# against the oracle cruise trim, and the FC->joint sign is fixed in the bridge.
+# The default (elevons=False) idealized-torque path is UNCHANGED, so the
+# committed study flights are byte-identical.
+ELEVON = dict(CD=-0.000059, CY=0.000171, CL=-0.011940,
+              Cell=-0.003331, Cem=0.001498, Cen=-0.000057)
 # Inertia = the MEASURED bifilar-pendulum tensor J^b from Reinhardt, Gryte,
 # Johansen, "Modeling of the Skywalker X8 ... Flight Tests and System ID"
 # (ICUAS 2022), eq (15):  J = [[0.335,0,-0.029],[0,0.14,0],[-0.029,0,0.40]]
@@ -139,10 +152,52 @@ def airframe_visual(mesh_visual=None):
             '    <visual name="nose"><pose>0.35 0 0 0 0 0</pose><geometry><box><size>0.35 0.18 0.1</size></box></geometry>\n'
             '      <material><ambient>0.82 0.33 0.1 1</ambient><diffuse>0.88 0.38 0.12 1</diffuse></material></visual>')
 
+def elevon_blocks(enabled):
+    """Articulated-elevon SITL path. Returns (links_and_joints, num_ctrl_surfaces,
+    control_surface_xml). When disabled: ("", 0, "") -- the AdvancedLiftDrag plugin
+    runs with num_ctrl_surfaces=0 and attitude comes from the idealized body-torque
+    controller (the committed study path). When enabled: two light control-surface
+    links (left/right_elevon) hinged spanwise to base_link via servo_0/servo_1
+    revolute joints, each with a JointPositionController the bridge commands; plus
+    two AdvancedLiftDrag <control_surface> blocks. Pitch is COMMON (same CL/Cem),
+    roll DIFFERENTIAL (servo_1 negates CY/Cell/Cen). The link poses are cosmetic --
+    the plugin reads only the JOINT ANGLE; the aero is applied at base_link."""
+    if not enabled:
+        return "", 0, ""
+    e = ELEVON
+    def _servo(name, child, y):
+        return f"""
+   <link name="{child}"><pose>-0.30 {y} 0 0 0 0</pose>
+    <inertial><mass>1e-6</mass><inertia><ixx>1e-6</ixx><iyy>1e-6</iyy><izz>1e-6</izz>
+      <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+    <visual name="v"><geometry><box><size>0.10 0.45 0.01</size></box></geometry>
+      <material><ambient>0.2 0.2 0.25 1</ambient></material></visual>
+   </link>
+   <joint name="{name}" type="revolute"><parent>base_link</parent><child>{child}</child>
+    <pose>0.05 0 0 0 0 0</pose>
+    <axis><xyz>0 1 0</xyz><limit><lower>-0.53</lower><upper>0.53</upper></limit>
+      <dynamics><damping>1.0</damping></dynamics></axis>
+    <physics><ode><implicit_spring_damper>1</implicit_spring_damper></ode></physics>
+   </joint>
+   <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+     <joint_name>{name}</joint_name><sub_topic>{name}</sub_topic>
+     <p_gain>10</p_gain><i_gain>0</i_gain><d_gain>0</d_gain></plugin>"""
+    links = _servo("servo_0", "left_elevon", 0.55) + _servo("servo_1", "right_elevon", -0.55)
+    def _cs(name, idx, sgn):
+        return (f"""
+     <control_surface><name>{name}</name><index>{idx}</index><direction>1</direction>
+       <CD_ctrl>{e['CD']}</CD_ctrl><CY_ctrl>{sgn*e['CY']:.6f}</CY_ctrl><CL_ctrl>{e['CL']}</CL_ctrl>
+       <Cell_ctrl>{sgn*e['Cell']:.6f}</Cell_ctrl><Cem_ctrl>{e['Cem']}</Cem_ctrl><Cen_ctrl>{sgn*e['Cen']:.6f}</Cen_ctrl>
+     </control_surface>""")
+    blocks = _cs("servo_0", 0, +1) + _cs("servo_1", 1, -1)
+    return links, 2, blocks
+
+# The comment in the world below describes the default. With elevons=True (SITL) the
+# real flight code flies articulated servo_0/servo_1 surfaces instead.
 def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
               start_pitch_deg=0.0, start_yaw_deg=0.0, rtf=1000.0,
               step=0.0025, world_name="x8_straits", dirty=False, extra_cd0=None,
-              rho=1.225, mesh_visual=None, eff=EFF):
+              rho=1.225, mesh_visual=None, eff=EFF, elevons=False, sitl=False, rail=False):
     ixx,iyy,izz,ixz = inertia(mass)
     # Effective zero-lift drag: clean CD0, plus excrescence if the externally
     # mounted hardware is fitted (dirty airframe). extra_cd0 overrides the default.
@@ -150,6 +205,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
     eff_cd0 = CD0 + d_cd0
     hw_block = ("\n"+hardware_sdf()) if dirty else ""
     af_visual = airframe_visual(mesh_visual)
+    elevon_links, n_ctrl, ctrl_surfaces = elevon_blocks(elevons)
     wx,wy,wz = wind
     use_wind = (abs(wx)+abs(wy)+abs(wz)) > 1e-6
     pitch = math.radians(start_pitch_deg); yaw = math.radians(start_yaw_deg)
@@ -165,6 +221,42 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
     </plugin>""" if use_wind else ""
     enable_wind = "<enable_wind>true</enable_wind>" if use_wind else ""
 
+    # SITL sensor suite (real-FC path). Gated so the DEFAULT output is byte-identical
+    # to the committed study: the oracle-calibration Gazebo flights never see any of
+    # this. When sitl=True the model carries the same navsat/magnetometer/air_pressure
+    # sensors the gazebo_bridge injects into the FC (IMU is already present above), plus
+    # the world geodetic origin (Key West, the crossing's north launch point) and the
+    # local magnetic field the bridge derives HomeLocation.Be from. Field is ENU Tesla
+    # for the Straits of Florida (~24.5N: decl ~-6deg, incl ~57deg, |B| ~46uT).
+    sitl_systems = ("""
+  <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+  <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer"/>
+  <plugin filename="gz-sim-air-pressure-system" name="gz::sim::systems::AirPressure"/>""" if sitl else "")
+    sitl_geo = ("""
+  <spherical_coordinates><surface_model>EARTH_WGS84</surface_model>
+    <world_frame_orientation>ENU</world_frame_orientation>
+    <latitude_deg>24.5551</latitude_deg><longitude_deg>-81.7800</longitude_deg>
+    <elevation>0</elevation><heading_deg>0</heading_deg></spherical_coordinates>
+  <magnetic_field>-0.0000026 0.0000249 -0.0000386</magnetic_field>""" if sitl else "")
+    sitl_sensors = ("""
+    <sensor name="navsat" type="navsat"><always_on>1</always_on><update_rate>10</update_rate>
+      <topic>/x8/navsat</topic></sensor>
+    <sensor name="magnetometer" type="magnetometer"><always_on>1</always_on><update_rate>100</update_rate>
+      <topic>/x8/magnetometer</topic></sensor>
+    <sensor name="air_pressure" type="air_pressure"><always_on>1</always_on><update_rate>50</update_rate>
+      <air_pressure><reference_altitude>0</reference_altitude></air_pressure>
+      <topic>/x8/air_pressure</topic></sensor>""" if sitl else "")
+
+    # SITL launch rail: the real flight controller needs the aircraft still and level
+    # while its estimator initialises and while it arms. A static "rail" holds it with
+    # a fixed joint; publishing gz.msgs.Empty on /x8/release lets go.
+    rail_block = ("""
+  <model name="launch_rail"><static>true</static><link name="l"/>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l</parent_link><child_model>x8</child_model><child_link>base_link</child_link>
+      <detach_topic>/x8/release</detach_topic></plugin>
+  </model>""" if rail else "")
+
     return f"""<?xml version="1.0"?>
 <sdf version="1.6">
  <world name="{world_name}">
@@ -176,7 +268,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
   <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
   <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
   <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
-  <plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/>
+  <plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/>{sitl_systems}{sitl_geo}
   {wind_block}
   <gravity>0 0 -9.81</gravity>
   <light type="directional" name="sun"><direction>-0.5 0.1 -0.9</direction>
@@ -199,7 +291,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
     <collision name="c"><geometry><box><size>0.6 2.1 0.08</size></box></geometry></collision>
     {af_visual}{hw_block}
     <sensor name="imu" type="imu"><always_on>1</always_on><update_rate>200</update_rate>
-      <topic>/x8/imu</topic></sensor>
+      <topic>/x8/imu</topic></sensor>{sitl_sensors}
    </link>
 
    <!-- PUSHER prop at the center-body trailing edge (x=-0.32; the swept wingtip
@@ -220,7 +312,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
    <!-- Attitude is held by an idealized body-torque controller (applied via
         EntityWrench from the pilot), NOT modeled elevons: this is an airframe
         ENERGETICS study, and lift/drag/thrust/mass/wind (what sets range) are
-        all physical. Elevon trim drag is negligible for the crossing budget. -->
+        all physical. Elevon trim drag is negligible for the crossing budget. -->{elevon_links}
 
    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
      <dimensions>3</dimensions><odom_frame>world</odom_frame><robot_base_frame>base_link</robot_base_frame>
@@ -238,7 +330,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
      <CDa_stall>-0.92</CDa_stall><Cema_stall>0</Cema_stall>
      <cp>-0.05 0 0</cp><area>{S}</area><mac>{MAC}</mac><air_density>{rho}</air_density>
      <forward>1 0 0</forward><upward>0 0 1</upward><link_name>base_link</link_name>
-     <num_ctrl_surfaces>0</num_ctrl_surfaces>
+     <num_ctrl_surfaces>{n_ctrl}</num_ctrl_surfaces>{ctrl_surfaces}
    </plugin>
 
    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
@@ -249,7 +341,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
      <motorNumber>0</motorNumber><rotorDragCoefficient>0</rotorDragCoefficient>
      <rollingMomentCoefficient>0</rollingMomentCoefficient>
      <rotorVelocitySlowdownSim>1000</rotorVelocitySlowdownSim><motorType>velocity</motorType></plugin>
-  </model>
+  </model>{rail_block}
  </world>
 </sdf>
 """
@@ -278,13 +370,29 @@ if __name__ == "__main__":
     ap.add_argument("--eff", type=float, default=EFF,
                     help="Oswald efficiency in the lift-drag plugin (default %.2f; 0.61 = "
                          "the wind-tunnel fit the oracle uses)" % EFF)
+    ap.add_argument("--elevons", action="store_true",
+                    help="SITL path: model articulated servo_0/servo_1 elevons the real "
+                         "flight controller flies (JointPositionController + AdvancedLiftDrag "
+                         "control surfaces), instead of the default idealized body-torque "
+                         "controller. Only for the real-FC crossing; the committed study "
+                         "flights use the default.")
+    ap.add_argument("--sitl", action="store_true",
+                    help="SITL path: add the navsat/magnetometer/air_pressure sensors the "
+                         "gazebo_bridge injects into the real flight controller, plus the "
+                         "world geodetic origin and magnetic field. Normally paired with "
+                         "--elevons. The committed study flights do NOT use this; the default "
+                         "output is byte-identical without it.")
+    ap.add_argument("--rail", action="store_true",
+                    help="SITL path: hold the aircraft on a static launch rail until "
+                         "/x8/release is published (used while the flight controller arms)")
     ap.add_argument("--out", default="/dev/stdout")
     a = ap.parse_args()
     w = tuple(float(x) for x in a.wind.split(","))
     sdf = world_sdf(mass=a.mass, wind=w, start_alt=a.alt,
                     start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf,
                     dirty=a.dirty, extra_cd0=a.extra_cd0, rho=a.rho,
-                    mesh_visual=a.mesh_visual, eff=a.eff)
+                    mesh_visual=a.mesh_visual, eff=a.eff, elevons=a.elevons, sitl=a.sitl,
+                    rail=a.rail)
     with open(a.out, "w") as f:
         f.write(sdf)
     d_cd0 = (a.extra_cd0 if a.extra_cd0 is not None else (DCD0_DIRTY if a.dirty else 0.0))

@@ -79,6 +79,8 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2); `--engine turbine` | `logs/powertrain_vs_speed.csv`, `powertrain_glow.csv` |
 | `engines.py` | OPTIONAL fuel engines (`--engine turbine|glow`); electric is always the default (§5e). Glow idle flow is unmeasured: the worst what-if value, 6 ml/min, is the default | — |
 | `engine_flights.py` | crossing flights with a fuel engine vs electric; `--gazebo` summary (§5c, §5d) | `logs/flights_*.csv`, `logs/gazebo_*.csv` |
+| `sitl/run_fixedwing.sh` | SITL: the real flight code flies the X8 in Gazebo (`sitl/DESIGN.md`) | `<out-dir>/{fclog.jsonl,truth.csv}` |
+| `sitl/fc_fuel.py` | .35 fuel burn with a part-throttle penalty, from the flight code's own log (§5d) | `logs/sitl_cruise_*.csv`, `logs/sitl_fuel*.csv` |
 | `run_engine_flights.sh` | Gazebo flights of a fuel engine | `logs/<label>.csv` |
 | `check_electric_default.py` | proves the engine option leaves the electric default byte-identical | — |
 | `powertrain_plot.py` | powertrain figure (thrust/eff/range vs velocity) | `plots/powertrain.png` |
@@ -133,6 +135,7 @@ python3 power_validation.py     # cruise-power-vs-mass validation (§5a)
 python3 powertrain.py           # motor+prop+velocity thrust; glow vs electric (§5b, issue #2)
 python3 check_electric_default.py   # engine option must not change the electric default (§5e)
 python3 engine_flights.py --engine turbine   # and --engine glow (§5c, §5d)
+python3 sitl/fc_fuel.py         # part-throttle penalty on the flight code's SITL cruise (§5d)
 python3 powertrain_plot.py      # powertrain figure
 python3 distances.py            # crossing-distance provenance (haversine; nm/sm)
 python3 reachability.py         # which named towns are in range (§1b)

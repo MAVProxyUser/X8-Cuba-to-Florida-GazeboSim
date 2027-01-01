@@ -897,6 +897,52 @@ fuel aboard (300 against 173 km at 6 kg). With no part-throttle penalty it would
 times as far as the LiPo at 3.5 kg (364 km). What remains open is that measurement, the hours of
 single-engine running, and the installation on a tailless foam wing.
 
+##### The throttle from the real flight code (SITL)
+
+The idle-flow band above assumes the cruise throttle. It can instead come from the flight code that
+would actually fly the mission. In SITL
+([`sitl/run_fixedwing.sh`](sitl/run_fixedwing.sh), aids and limits listed in
+[`sitl/DESIGN.md`](sitl/DESIGN.md)) NinjaPilot's fixed-wing path follower flies the X8 and sets
+the motor pulse itself; [`sitl/fc_fuel.py`](sitl/fc_fuel.py) reads that pulse and the airspeed
+from the flight controller's own onboard log
+([`logs/sitl_cruise_19.csv`](logs/sitl_cruise_19.csv),
+[`_22.csv`](logs/sitl_cruise_22.csv)) and works out the .35's fuel at BSFC 3000
+([`logs/sitl_fuel.csv`](logs/sitl_fuel.csv)):
+
+| flown by the flight code | throttle (sim motor) | .35 power | idle 0 | 2 | 4 | 6 ml/min |
+|---|---|---|---|---|---|---|
+| 19.0 m/s | 0.21 | 157 W (16 % of rated) | 9.0 | 10.7 | 12.4 | 14.1 ml/min |
+| 22.0 m/s | 0.26 | 233 W (24 %) | 13.4 | 14.9 | 16.4 | 17.9 ml/min |
+
+Throttle is held steady in both, so these are plain cruise points. The simulation burns no fuel
+and its motor is not a glow engine: this is arithmetic on the log, and the simulated wing's drag
+is 7 % under the oracle's. The flight code has not yet held 17 m/s or slower, which is where most
+of the fuel budget cruises (11.5 m/s with no idle flow, 15.5 with 6 ml/min), so the crossing below
+uses the point-mass model with the same fuel line.
+
+The same 150 km crossing, flown straight from the flight code's log — **kg used / kg left over the
+20 % reserve**, BSFC 3000 — agrees with the §5d crossing table above and adds the 7 m/s wind and
+tank-dry cases ([`logs/sitl_fuel_crossing.csv`](logs/sitl_fuel_crossing.csv), which also has BSFC
+2000):
+
+| build, wind | idle 0 | 2 ml/min | 4 ml/min | 6 ml/min |
+|---|---|---|---|---|
+| base, calm | 0.64 / +0.77 | 0.97 / +0.45 | 1.27 / +0.15 | 1.54 / **−0.12** |
+| half, calm | 0.77 / +0.65 | 1.06 / +0.35 | 1.34 / +0.08 | 1.59 / **−0.18** |
+| full, calm | 0.89 / +0.52 | 1.16 / +0.25 | 1.42 / 0.00 | 1.65 / **−0.24** |
+| base, 7 m/s | 0.87 / +0.54 | 1.25 / +0.17 | 1.56 / **−0.15** | tank dry |
+| full, 7 m/s | 1.12 / +0.29 | 1.43 / **−0.01** | 1.70 / **−0.29** | tank dry |
+
+- **Idle flow is the number that decides the crossing.** At 4 ml/min the calm crossing holds with
+  almost nothing spare; at 6 it eats into the reserve. In the 7 m/s wind it needs about 2 ml/min
+  or less.
+- The airplane should also cruise faster than before (base build: 11.5 m/s with no idle flow,
+  15.5 m/s at 6 ml/min), since every extra minute in the air costs idle fuel.
+- It still **matches or beats a LiPo of the same weight and payload** at 6 ml/min: calm-air range
+  138 / 132 / 127 km (base / half / full) against 138 / 114 / 97 km.
+- **Measure it:** run the engine at cruise rpm with the prop on, on a weighed tank. That one
+  bench test replaces both this assumption and the BSFC range.
+
 #### 5e. Choosing the engine
 
 Electric is the default everywhere. A fuel engine is used only when asked for:
