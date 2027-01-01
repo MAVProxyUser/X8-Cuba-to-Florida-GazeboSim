@@ -138,6 +138,7 @@ def run():
         pkc, _ = cs.min_pack_to_cross(LEG, CD0, E, ETA, TRADE_FROM, 0.0, pack)
         pkt, _ = cs.min_pack_to_cross(LEG, CD0, E, ETA, TRADE_FROM, TRADE_MS, pack)
         Bmtow, maxpl = max_payload_at_mtow(pack)
+        mpr = still_air_range_km(MTOW - DRY, pack)   # MAX pack at 6.0 kg AUW, no payload (traces §1b)
         calm_s = f"{pkc:.2f}kg" if pkc else "never"
         trade_s = f"{pkt:.2f}kg" if pkt else "never"
         der_s = "pack" if der is None else f"{der:.2f}"
@@ -146,6 +147,7 @@ def run():
         rows.append(dict(variant=name, kind=("reference" if der is None else "silicon"),
                    cell_whkg=round(cell_whkg, 0), derate=("" if der is None else der),
                    pack_whkg=round(pack, 0), range_2p0kg_km=round(rng, 0),
+                   max_pack_reach_km=round(mpr, 0),
                    min_pack_calm_kg=(round(pkc, 2) if pkc else ""),
                    min_pack_trade7_kg=(round(pkt, 2) if pkt else ""),
                    Bmtow_kg=(Bmtow if Bmtow else ""), max_payload_mtow_kg=(maxpl if maxpl else ""),

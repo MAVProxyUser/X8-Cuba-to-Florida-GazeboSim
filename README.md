@@ -151,9 +151,10 @@ table is purely from launching at the *true* nearest coast, 15 km closer than a
 Havana-side launch) — **Homestead and Miami are out of reach**. Homestead would need
 roughly **twice** the range. The 465 km row is the **allocation-locked Amprius SiMaxx pouch** frontier —
 not a cell you can buy (§6b). But a *buyable* silicon closes much of the gap: a max-size pack of **Amprius
-SA10 cells** (the retail cylindrical SiCore, ~285 Wh/kg pack — Lumenier et al., §6b) carries ~1,035 usable
-Wh at 6 kg → **~330 km**, enough to reach **Homestead (288 km)** and graze **Miami (332)** without the pouch
-frontier. A 7 m/s headwind roughly **halves** every figure above, so these are optimistic ceilings, not
+SA10 cells** (the retail cylindrical SiCore, ~285 Wh/kg pack — Lumenier et al., §6b) reaches **332 km** at
+6 kg AUW (its `max_pack_reach_km`, [`si_anode.py`](si_anode.py) → [`logs/si_anode.csv`](logs/si_anode.csv);
+same method reproduces the Li-ion 262 km and frontier 466 km rows above to ±1 km), enough to reach
+**Homestead (288 km)** and graze **Miami (332)** without the pouch frontier. A 7 m/s headwind roughly **halves** every figure above, so these are optimistic ceilings, not
 promises.
 
 ### With a fuel engine instead (optional)
