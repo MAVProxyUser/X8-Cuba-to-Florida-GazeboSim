@@ -1280,6 +1280,40 @@ directions split.** Two things to read correctly:
   4.2 kg pack) and **never in any wind**. That is exactly the real-flight thread's own
   conclusion — now shown to hold **both ways across the Straits.**
 
+## 11a. Bonus round: *"What is the airspeed velocity of an unladen X8?"*
+
+And now for something completely different. One pundit answered the verdict with the
+bridgekeeper from *Monty Python and the Holy Grail*:
+
+> **"What is the airspeed velocity of an unladen X8 — with LiPo's or with Li-ion?"**
+
+[![Monty Python and the Holy Grail — "What is the airspeed velocity of an unladen swallow?" ("African or European?")](https://img.youtube.com/vi/uio1J2PKzLI/hqdefault.jpg)](https://www.youtube.com/watch?v=uio1J2PKzLI)
+
+Like "African or European swallow?", it sounds like a trap and actually has a number. An
+*unladen* X8 (no payload) still has to carry a battery, and best-range cruise speed goes as
+√(wing loading) — so the chemistry enters **only through the pack's weight**:
+
+| same 2.2 kg pack | cruise airspeed | stall | still-air range |
+|---|---|---|---|
+| LiPo (150 Wh/kg) | **12.3 m/s** (44 km/h) | 8.8 m/s | 139 km |
+| Li-ion (225 Wh/kg) | **12.3 m/s** (44 km/h) | 8.8 m/s | **208 km** |
+
+At equal pack weight the airspeed is **identical** — same weight, same speed. What the
+chemistry changes is how *far* that speed carries you (Li-ion's 50 % higher Wh/kg → 208 vs
+139 km), not how fast. So the honest answer to the bridgekeeper is: *"What do you mean? The
+velocity's the same — it's the **range** that cares which cell."*
+
+(If you pedantically hold the mission *energy* fixed instead of the pack weight, the heavier
+LiPo pack — 2.92 kg vs 1.94 kg for the same 350 Wh — nudges cruise to **13.5 vs 11.9 m/s**,
+about 13 % faster but shorter-legged. Either way it's ~12–13 m/s.)
+
+And the punchline writes itself: **~12 m/s is almost exactly the cruise of a real unladen
+European swallow (~11 m/s)** — so an unladen X8 very nearly *is* a laden swallow. Whether it
+can carry a one-kilo coconut across the Straits is the *laden* question — that's §6b/§7, and
+the answer there is "yes, on Li-ion."
+
+Numbers trace to [`airspeed_swallow.py`](airspeed_swallow.py) → [`logs/airspeed_swallow.csv`](logs/airspeed_swallow.csv).
+
 ## 12. Honest limits
 
 - **The wind cases are oracle-only** (exact wind triangle — pure kinematics, no sim
@@ -1316,6 +1350,7 @@ python3 aero_model_check.py   # parabola vs NTNU polynomial (the ~2% wind-tunnel
 python3 cfd_crosscheck.py     # first-principles drag buildup vs the polar (§4c) -> plots/cfd_crosscheck.png
 python3 excrescence_drag.py   # dirty-airframe parasite drag (§4a) -> logs/excrescence.csv
 python3 density_altitude.py   # density-altitude sensitivity (§4b) -> logs/density.csv
+python3 airspeed_swallow.py   # "airspeed velocity of an unladen X8?" (§11a) -> logs/airspeed_swallow.csv
 python3 distances.py          # crossing-distance provenance: haversine, nm/sm (§1a) -> logs/distances.csv
 python3 reachability.py       # named-town reach + OSM map (§1b) -> logs/reachability.csv, plots/reachability_map.png
 python3 powertrain.py         # motor+prop+velocity; electric vs glow vs turbine (§5b)
@@ -1424,6 +1459,7 @@ run_engine_flights.sh  Gazebo flights of the fuel engines
 check_electric_default.py  regression check: electric default unchanged (§5e)
 excrescence_drag.py    dirty-airframe parasite-drag buildup + clean/dirty re-run (§4a)
 density_altitude.py    density-altitude sensitivity: range is ~ρ-independent (§4b)
+airspeed_swallow.py    the "unladen X8" airspeed: LiPo vs Li-ion at equal pack weight (§11a)
 icing_margin.py        leading-edge-icing rebuttal: freezing-level margin on the route (§4d)
 flight_stats.py        per-flight stats from the Gazebo crossing logs (§8)
 distances.py           crossing-distance provenance: haversine + nm/sm conversions (§1a)
@@ -1437,7 +1473,7 @@ run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, airspeed_swallow.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv
 plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map{,_turbine,_glow}.png, powertrain{,_turbine}.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 

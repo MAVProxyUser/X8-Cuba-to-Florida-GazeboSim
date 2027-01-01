@@ -1,0 +1,5 @@
+basis,chem,cell_whkg,pack_kg,auw_kg,Vbr_ms,Vbr_kmh,Vstall_ms,usable_wh,range_km
+equal pack mass 2.2 kg,LiPo,150,2.2,3.66,12.31,44.3,8.84,264,139
+equal pack mass 2.2 kg,Li-ion,225,2.2,3.66,12.31,44.3,8.84,396,208
+equal usable energy 350 Wh,LiPo,150,2.92,4.38,13.46,48.5,9.67,350,154
+equal usable energy 350 Wh,Li-ion,225,1.94,3.4,11.87,42.7,8.53,350,198

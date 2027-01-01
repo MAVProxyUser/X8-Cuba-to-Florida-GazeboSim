@@ -69,6 +69,7 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `aero_model_check.py` | validate oracle parabola vs NTNU polynomial (e-fit) | prints |
 | `excrescence_drag.py` | **dirty-airframe** parasite-drag buildup + clean/dirty re-run | `logs/excrescence.csv` |
 | `density_altitude.py` | density-altitude sensitivity: range ~ρ-independent + MTOW power-to-sustain margin (§4b) | `logs/density.csv`, `logs/density_power_margin.csv` |
+| `airspeed_swallow.py` | the "unladen X8" airspeed joke: best-range cruise, LiPo vs Li-ion at equal pack weight vs equal energy (§11a) | `logs/airspeed_swallow.csv` |
 | `distances.py` | crossing-distance provenance (haversine; nm/sm; "90 miles") | `logs/distances.csv` |
 | `render_model.py` | render the real X8 **scan** + fitted hardware (OpenSCAD); export OBJ | `plots/x8_model_dirty.png`, `plots/x8_model.obj` |
 | `scan_to_model.py` | one-time: orient + scale a community X8 EPO scan to 2120 mm span | `assets/x8_airframe.obj` |
@@ -124,6 +125,7 @@ python3 cross_sim.py            # oracle + battery frontier
 python3 aero_model_check.py     # polar validation
 python3 excrescence_drag.py     # dirty-airframe drag + re-run (§4a)
 python3 density_altitude.py     # density-altitude sensitivity (§4b)
+python3 airspeed_swallow.py     # "airspeed velocity of an unladen X8?" (§11a)
 python3 cfd_crosscheck.py       # first-principles drag buildup (§4c)
 python3 dlr_crosscheck.py       # independent DLR/NTNU 2025 flight-ID cross-check (§4e)
 python3 icing_margin.py         # leading-edge-icing rebuttal (§4d)
