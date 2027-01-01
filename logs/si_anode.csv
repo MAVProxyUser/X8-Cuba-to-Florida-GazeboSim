@@ -1,8 +1,7 @@
-variant,kind,cell_whkg,derate,pack_whkg,range_2p0kg_km,min_pack_calm_kg,min_pack_trade7_kg,Bmtow_kg,max_payload_mtow_kg,availability,diy_config,diy_cells,diy_pack_kg,diy_pack_wh
-LiPo,reference,150.0,,150.0,133.0,2.8,,3.94,0.6,off-the-shelf,,,,
-Li-ion,reference,225.0,,225.0,200.0,1.15,2.05,2.63,1.91,off-the-shelf,,,,
-NanoGraf M38 18650,silicon,270.0,0.82,221.0,197.0,1.2,2.1,2.67,1.87,defense/B2B,6S4P,24,1.46,324.0
-Amprius SiCore 3C,silicon,346.0,0.82,284.0,252.0,0.8,1.4,2.08,2.0,commercial,,,,
-Amprius SiCore 450,silicon,450.0,0.82,369.0,328.0,0.55,1.0,1.6,2.0,commercial,,,,
-Amprius SiMaxx 500,silicon,500.0,0.82,410.0,365.0,0.5,0.85,1.44,2.0,allocation-ltd,,,,
-Amprius 520 (CES'26),silicon,520.0,0.82,426.0,379.0,0.5,0.8,1.39,2.0,flagship/future,,,,
+variant,kind,cell_whkg,derate,pack_whkg,range_2p0kg_km,min_pack_calm_kg,min_pack_trade7_kg,Bmtow_kg,max_payload_mtow_kg,availability
+LiPo,reference,150.0,,150.0,133.0,2.8,,3.94,0.6,off-the-shelf
+Li-ion,reference,225.0,,225.0,200.0,1.15,2.05,2.63,1.91,off-the-shelf
+Amprius SiCore 3C,silicon,346.0,0.82,284.0,252.0,0.8,1.4,2.08,2.0,commercial
+Amprius SiCore 450,silicon,450.0,0.82,369.0,328.0,0.55,1.0,1.6,2.0,commercial
+Amprius SiMaxx 500,silicon,500.0,0.82,410.0,365.0,0.5,0.85,1.44,2.0,allocation-ltd
+Amprius 520 (CES'26),silicon,520.0,0.82,426.0,379.0,0.5,0.8,1.39,2.0,flagship/future

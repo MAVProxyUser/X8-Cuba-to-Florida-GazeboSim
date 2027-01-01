@@ -74,7 +74,7 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `scan_to_model.py` | one-time: orient + scale a community X8 EPO scan to 2120 mm span | `assets/x8_airframe.obj` |
 | `payload_plan.py` | right-size battery → max payload at each AUW | `logs/payload_plan.csv` |
 | `chemistry.py`, `seasonal.py`, `verdict.py` | chemistry/season/verdict tables | `logs/*.csv` |
-| `si_anode.py` | silicon-anode landscape: real Amprius/NanoGraf specs vs oracle (§6b) | `logs/si_anode.csv`, `plots/si_anode.png` |
+| `si_anode.py` | silicon-anode landscape: real Amprius silicon specs vs oracle (§6b) | `logs/si_anode.csv`, `plots/si_anode.png` |
 | `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2); `--engine turbine` | `logs/powertrain_vs_speed.csv` |
 | `engines.py` | OPTIONAL fuel engines (`--engine turbine|glow`); electric is always the default (§5e) | — |
 | `engine_flights.py` | crossing flights with a fuel engine vs electric; `--gazebo` summary (§5c, §5d) | `logs/flights_*.csv`, `logs/gazebo_*.csv` |
