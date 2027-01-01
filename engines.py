@@ -159,6 +159,13 @@ GLOW_BSFC_WHAT = {1400.0: "best of nine engines up to 7.5 cm3, about 12 %",
                   6000.0: "assumed part-throttle penalty, nothing measured"}
 GLOW_BSFC_DEF = 3000.0
 GLOW_NITRO = 0.15
+# PART THROTTLE.  Default: fuel = BSFC x shaft power, as if the engine were as
+# efficient throttled as wide open.  `idle_ml` > 0 makes it a Willans line
+# instead: a fixed idle flow plus a straight line up to the same full-power flow
+# (BSFC x rated power).  The idle flow of this engine is NOT measured; these are
+# sensitivity values.  (For scale: a .40 ran 6 oz in 20 min at mixed throttle,
+# about 9 ml/min AVERAGE -- Wagner, Model Aviation, Dec 2004.)
+GLOW_IDLE_ML = [0.0, 2.0, 4.0, 6.0]             # ml/min
 
 
 class GlowProp(Engine):
@@ -168,8 +175,8 @@ class GlowProp(Engine):
                    (("methanol", 0.85 - GLOW_NITRO), ("nitro", GLOW_NITRO), ("oil", 0.15)))
     lhv_mj = pt.glow_fuel_lhv(vol_meoh=0.85 - GLOW_NITRO, vol_nitro=GLOW_NITRO)
 
-    def __init__(s, bsfc=GLOW_BSFC_DEF):
-        s.bsfc = bsfc
+    def __init__(s, bsfc=GLOW_BSFC_DEF, idle_ml=0.0):
+        s.bsfc, s.idle_ml = bsfc, idle_ml
         s.engine = pt.GlowEngine()            # rating, rpm limit and mass
         s.prop = pt.Prop(11, 6)
         s.name = f"{s.engine.name} + {s.prop.name} prop"
@@ -201,9 +208,15 @@ class GlowProp(Engine):
                 lo = n
         return s.prop.perf(lo, V)[0]
 
+    def ml_min_power(s, P):
+        """Fuel flow at P watts of shaft power."""
+        flow = s.bsfc * P / 1000.0 / s.fuel_rho / 60.0
+        full = s.bsfc * s.engine.p_max / 1000.0 / s.fuel_rho / 60.0
+        return s.idle_ml + (1.0 - s.idle_ml / full) * flow
+
     def ml_min(s, T, V):
         P = s.shaft_power(T, V)
-        return None if P is None else s.bsfc * P / 1000.0 / s.fuel_rho / 60.0
+        return None if P is None else s.ml_min_power(P)
 
     def cruise_ml_min(s, mass=3.5):
         """Fuel flow at the still-air best-range cruise of a given weight."""
@@ -212,7 +225,7 @@ class GlowProp(Engine):
 
 
 def make(key, **kw):
-    """make('turbine') / make('glow', bsfc=3000.0)."""
+    """make('turbine') / make('glow', bsfc=3000.0, idle_ml=4.0)."""
     return {"turbine": Turbine, "glow": GlowProp}[key](**kw)
 
 

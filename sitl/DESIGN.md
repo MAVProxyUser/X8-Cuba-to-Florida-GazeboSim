@@ -131,20 +131,19 @@ Implemented and verified (not yet flown closed-loop — that is M4):
   motor-topic/home), maps `ActuatorCommand.Channel[0,1]`→`servo_0/servo_1` (Double,
   PWM→±0.53 rad about 1500 us) and `Channel[2]`→throttle motor (sqrt, PWM→thrust
   linear). Default quad path byte-identical (verified). Firmware untouched.
-- **`actuator_settings_fixedwing()`** encodes THE sign fix. Chain, start to finish:
-  FC mixer → `Ch1 = Roll−Pitch`, `Ch2 = Roll+Pitch` (pitch on the differential, roll
-  on the common). Gazebo model (M2.5, measured) → symmetric servo = pitch, differential
-  = roll — the MIRROR. A straight Ch→servo map therefore SWAPS pitch and roll. Reversing
-  servo_1 only (`ChannelMax<ChannelMin`) realigns both: a pure-pitch command then moves
-  both servos together (→pitch) and a pure-roll command moves them oppositely (→roll).
-  This is the whole reason M2.5 had to run before M3's mapping was trusted.
+- **Elevon signs.** FC mixer plus the reversed Ch2 give, about neutral,
+  `Ch1 = roll − pitch`, `Ch2 = −roll − pitch`. The model (M2.5) raises the nose for a
+  positive angle on both joints and drops the left wing for `servo_0+`, `servo_1−`. So the
+  bridge sends each joint **its own channel negated**: `servo_0 = pitch − roll`,
+  `servo_1 = pitch + roll`. No swap. (The first version swapped the channels, which fixed
+  roll but left pitch inverted: every pull-up dived.)
 
 ## Progress
 
 ### M1 — FC fixed-wing init: **DONE (verified 2026-12-31)**
 
-`ground/pyuavtalk/fixedwing_config.py` (new, in the NinjaPilot tree; uncommitted
-WIP) applies the config over UAVTalk/UDP and reads it back. Against a live
+`ground/pyuavtalk/fixedwing_config.py` (in the NinjaPilot tree; study copy
+`sitl/fixedwing_config.py`) applies the config over UAVTalk/UDP and reads it back. Against a live
 simposix:
 
 - **PASS** `SystemSettings.AirframeType = FixedWingElevon` accepted.
@@ -193,21 +192,20 @@ stepped the servos and read the rotation off `/x8/odom` (harness
 `sitl/m25_signcheck.py`, kept for reproduction). Result — the control surfaces are
 correct and **cleanly axis-separated**:
 
-| step (0.3 rad) | pin axis | Δpitch | Δroll | reading |
+| step (0.3 rad) | pin axis | Δpitch (nose-up +) | Δroll | reading |
 |---|---|---|---|---|
-| **symmetric** (s0=s1=+) | Y (pitch) | **−22.6°** | 0.00° | pure PITCH, **+servo → nose-down** |
-| **differential** (s0=+, s1=−) | X (roll) | 0.00° | **−80°** (pin limit) | pure ROLL, **+diff → −roll** |
+| **symmetric** (s0=s1=+) | Y (pitch) | **+34.6°** | 0.00° | pure PITCH, **+servo → nose-up** |
+| **differential** (s0=+, s1=−) | X (roll) | 0.00° | **−80°** (pin limit) | pure ROLL, **+diff → left wing down** |
 
 - **No cross-coupling** — symmetric gave exactly 0 roll, differential exactly 0 pitch.
   The `<direction>`/`<index>` vs joint-sign convention is self-consistent.
-- **Authority is ample, not weak** — 0.3 rad symmetric trims 22° of pitch (the seed
+- **Authority is ample, not weak** — 0.3 rad symmetric trims 35° of pitch (the seed
   magnitudes worry is disproved). Roll ran to the pin limit because a flying wing has
   no roll stiffness (only `Cellp` damping), as expected.
-- **Signs for M3's bridge map (empirical):** to command **nose-up** send a *negative*
-  symmetric angle; to command **+roll** send a *negative* differential. The FC mixer
-  already outputs pitch-differential / roll-common on Ch1/Ch2 (with Chan2 reversed), so
-  M3 maps `ActuatorCommand.Channel[0,1]` → `servo_0/servo_1` and these signs are the
-  check M4 confirms in closed loop.
+- **Signs for the bridge map:** nose-up = *positive* symmetric angle; right roll =
+  *negative* differential. (The pitch sign was first read backwards: the odometry body
+  frame is FLU, where a positive Euler pitch is nose down. The loose-flight check that
+  settled it measured nose and wingtip height directly.)
 
 M4 still calibrates deflection *magnitude* against the oracle cruise trim, but the gate
 is clear: **the bridge mapping (M3) can now be built on verified control signs.**
@@ -247,6 +245,43 @@ with an elevon pair):
 
 This keeps the whole energetics chain physical (lift/drag/thrust/mass/wind) and
 adds the (small) real elevon trim drag the current model waves away.
+
+### M4 — cruise under the flight code: **DONE, with simulation aids**
+
+`sitl/run_fixedwing.sh` (study) plus `NINJAPILOT_VEHICLE=fixedwing`,
+`NINJAPILOT_TEST_MODE=fixedwing_pf` in the flight-code tree's bridge: the X8 waits on a
+rail while the estimator starts, is thrown off it, and `PathPlanner` hands one
+`FollowVector` leg to `FixedWingPathFollower`, which then sets the throttle itself.
+
+| commanded | flown | throttle | height change over 2 min | off line |
+|---|---|---|---|---|
+| 19 m/s | 19.0 | 0.21, steady | +1.9 m | 0 m |
+| 22 m/s | 22.0 | 0.26, steady | +2.1 m | 0 m |
+
+The throttle and airspeed the flight code logged feed `sitl/fc_fuel.py`.
+
+**Simulation aids. None of these is a flight setting.**
+
+- `AttitudeSettings.AccelKp = AccelKi = 0`: attitude from the gyro alone. With the
+  correction on, the complementary filter takes manoeuvring acceleration for gravity
+  (tens of degrees of error, porpoising, a dive). A real gyro drifts without it.
+- The bridge injects true airspeed (`AirspeedSensorType = None`).
+  `GroundSpeedBasedWindEstimation` read 2-7 m/s at a true 48.
+- Launch off a static rail with a 0.3 s push; the bridge force-arms.
+- The aircraft spawns facing NORTH, the heading the filter starts with.
+- The bridge rebuilds the magnetometer reading from the true attitude: with a
+  geographic world origin gz reports the field turned by 90 degrees.
+- Stock stabilisation gains. Path follower: `ThrustLimit [0, 0.2, 0.9]`, speed
+  12-23 m/s, pitch-up limit 12 degrees.
+
+**Open.**
+
+- 17 m/s and below has not held steady: 15 and 17 m/s commanded both hunted
+  (15.8-21.9 m/s at "17"). The pitch integrator (limit 0.3) runs out holding
+  up-elevator. Trimming the servo neutral up made it worse (deep stall, dive).
+- A start facing east did not swing round to the compass within 90 s. Not explained.
+- The INS13 EKF came up inverted on the rail and crashed; not used.
+- M5 (the crossing mission) and M6 (wind) are not done.
 
 ## The one rule carried over from NinjaPilot's CLAUDE.md
 

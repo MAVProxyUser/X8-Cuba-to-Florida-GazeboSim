@@ -192,10 +192,12 @@ def elevon_blocks(enabled):
     blocks = _cs("servo_0", 0, +1) + _cs("servo_1", 1, -1)
     return links, 2, blocks
 
+# The comment in the world below describes the default. With elevons=True (SITL) the
+# real flight code flies articulated servo_0/servo_1 surfaces instead.
 def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
               start_pitch_deg=0.0, start_yaw_deg=0.0, rtf=1000.0,
               step=0.0025, world_name="x8_straits", dirty=False, extra_cd0=None,
-              rho=1.225, mesh_visual=None, eff=EFF, elevons=False, sitl=False):
+              rho=1.225, mesh_visual=None, eff=EFF, elevons=False, sitl=False, rail=False):
     ixx,iyy,izz,ixz = inertia(mass)
     # Effective zero-lift drag: clean CD0, plus excrescence if the externally
     # mounted hardware is fitted (dirty airframe). extra_cd0 overrides the default.
@@ -244,6 +246,16 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
     <sensor name="air_pressure" type="air_pressure"><always_on>1</always_on><update_rate>50</update_rate>
       <air_pressure><reference_altitude>0</reference_altitude></air_pressure>
       <topic>/x8/air_pressure</topic></sensor>""" if sitl else "")
+
+    # SITL launch rail: the real flight controller needs the aircraft still and level
+    # while its estimator initialises and while it arms. A static "rail" holds it with
+    # a fixed joint; publishing gz.msgs.Empty on /x8/release lets go.
+    rail_block = ("""
+  <model name="launch_rail"><static>true</static><link name="l"/>
+    <plugin filename="gz-sim-detachable-joint-system" name="gz::sim::systems::DetachableJoint">
+      <parent_link>l</parent_link><child_model>x8</child_model><child_link>base_link</child_link>
+      <detach_topic>/x8/release</detach_topic></plugin>
+  </model>""" if rail else "")
 
     return f"""<?xml version="1.0"?>
 <sdf version="1.6">
@@ -297,13 +309,10 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
       <dynamics><damping>0.0005</damping></dynamics></axis>
    </joint>
 
-   <!-- DEFAULT (elevons=False): attitude is an idealized body-torque controller
-        (applied via EntityWrench from the throwaway pilot), NOT modeled elevons --
-        an airframe ENERGETICS study where lift/drag/thrust/mass/wind (what sets
-        range) are all physical and elevon trim drag is negligible for the budget.
-        SITL (elevons=True): articulated servo_0/servo_1 elevons the real FC flies,
-        injected below; the AdvancedLiftDrag plugin then applies their real
-        control moments (num_ctrl_surfaces=2). -->{elevon_links}
+   <!-- Attitude is held by an idealized body-torque controller (applied via
+        EntityWrench from the pilot), NOT modeled elevons: this is an airframe
+        ENERGETICS study, and lift/drag/thrust/mass/wind (what sets range) are
+        all physical. Elevon trim drag is negligible for the crossing budget. -->{elevon_links}
 
    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
      <dimensions>3</dimensions><odom_frame>world</odom_frame><robot_base_frame>base_link</robot_base_frame>
@@ -332,7 +341,7 @@ def world_sdf(mass=3.0, wind=(0.0,0.0,0.0), start_alt=300.0,
      <motorNumber>0</motorNumber><rotorDragCoefficient>0</rotorDragCoefficient>
      <rollingMomentCoefficient>0</rollingMomentCoefficient>
      <rotorVelocitySlowdownSim>1000</rotorVelocitySlowdownSim><motorType>velocity</motorType></plugin>
-  </model>
+  </model>{rail_block}
  </world>
 </sdf>
 """
@@ -373,13 +382,17 @@ if __name__ == "__main__":
                          "world geodetic origin and magnetic field. Normally paired with "
                          "--elevons. The committed study flights do NOT use this; the default "
                          "output is byte-identical without it.")
+    ap.add_argument("--rail", action="store_true",
+                    help="SITL path: hold the aircraft on a static launch rail until "
+                         "/x8/release is published (used while the flight controller arms)")
     ap.add_argument("--out", default="/dev/stdout")
     a = ap.parse_args()
     w = tuple(float(x) for x in a.wind.split(","))
     sdf = world_sdf(mass=a.mass, wind=w, start_alt=a.alt,
                     start_pitch_deg=a.pitch, start_yaw_deg=a.yaw, rtf=a.rtf,
                     dirty=a.dirty, extra_cd0=a.extra_cd0, rho=a.rho,
-                    mesh_visual=a.mesh_visual, eff=a.eff, elevons=a.elevons, sitl=a.sitl)
+                    mesh_visual=a.mesh_visual, eff=a.eff, elevons=a.elevons, sitl=a.sitl,
+                    rail=a.rail)
     with open(a.out, "w") as f:
         f.write(sdf)
     d_cd0 = (a.extra_cd0 if a.extra_cd0 is not None else (DCD0_DIRTY if a.dirty else 0.0))

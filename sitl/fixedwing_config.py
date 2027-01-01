@@ -19,18 +19,54 @@ vector order [ThrottleCurve1, ThrottleCurve2, Roll, Pitch, Yaw].
       python3 fixedwing_config.py --verify
 """
 import argparse
+import os
 import sys
+import xml.etree.ElementTree as ET
 
 import uavtalk
 from uavtalk_client import UdpTransport, UAVTalkClient, default_xml_dir
-from flight_config import resolve_enum_values
+from flight_config import REVOSETTINGS_DEFAULTS, resolve_enum_values
+
+
+def xml_defaults(name):
+    """Every field of a UAVObject at its XML default.
+
+    A UAVTalk write replaces the WHOLE object and pack() sends any field it is
+    not given as zero, so a partial dict silently wipes the rest: sending only
+    the speed limits of FixedWingPathFollowerSettings also set its update period,
+    every gain and the throttle limits to 0."""
+    path = os.path.join(default_xml_dir(), name.lower() + ".xml")
+    values = {}
+    for el in ET.parse(path).getroot().find("object").findall("field"):
+        field = el.get("name")
+        if el.get("cloneof"):
+            values[field] = values[el.get("cloneof")]
+            continue
+        names = el.get("elementnames")
+        if names:
+            count = len(names.split(","))
+        elif el.find("elementnames") is not None:
+            count = len(el.find("elementnames").findall("elementname"))
+        else:
+            count = int(el.get("elements", "1"))
+        default = el.get("defaultvalue", el.get("default"))
+        if default is None:
+            continue
+        items = [v.strip() for v in default.split(",")]
+        if el.get("type") == "float":
+            items = [float(v) for v in items]
+        elif el.get("type") != "enum":
+            items = [int(v) for v in items]
+        if len(items) == 1:
+            items = items * count
+        values[field] = items if count > 1 else items[0]
+    return values
 
 
 def system_settings_fixedwing():
-    # Only the airframe type matters here; VehicleName/ThrustControl keep
-    # their defaults. Whole-object write, so nothing else is zeroed that the
-    # firmware cares about for a sim (GUIConfigData is GCS bookkeeping).
-    return {"AirframeType": "FixedWingElevon"}
+    values = xml_defaults("SystemSettings")
+    values["AirframeType"] = "FixedWingElevon"
+    return values
 
 
 # Canonical FixedWingElevon mixer (setupElevon(), vehicleconfigurationhelper.cpp:2029).
@@ -45,7 +81,7 @@ _ELEVON_VECTORS = [
 
 
 def mixer_settings_elevon():
-    values = {}
+    values = xml_defaults("MixerSettings")
     for i in range(1, 11):
         if i <= len(_ELEVON_VECTORS):
             mtype, vec = _ELEVON_VECTORS[i - 1]
@@ -68,51 +104,97 @@ def mixer_settings_elevon():
 
 
 def fw_pathfollower_settings():
-    # Defaults bracket the X8's ~12-14 m/s cruise (Min 10 / Max 20). Kept
-    # minimal here; the crossing mission tunes cruise to the study's vtas.
-    return {
-        "HorizontalVelMin": 10.0,
-        "HorizontalVelMax": 20.0,
-        "VerticalVelMax": 10.0,
-    }
+    # XML defaults with one setup step every pilot does: ThrustLimit neutral set
+    # near cruise throttle. The sim motor gives 20.7 N at full and cruise drag is
+    # 4 to 6 N, so the stock neutral of 0.5 starts at double the needed thrust or
+    # more. Min 0 lets it glide.
+    # Also the stall margins an X8 owner would set: stall is near 9 m/s at 3.66 kg,
+    # and the stock 20 deg pitch-up limit held this wing in a deep stall.
+    values = xml_defaults("FixedWingPathFollowerSettings")
+    values["ThrustLimit"] = [0.0, 0.2, 0.9]        # Min, Neutral, Max
+    values["HorizontalVelMin"] = 12.0
+    values["HorizontalVelMax"] = 23.0              # X-8 manual: keep within 85 km/h
+    values["PitchLimit"] = [-10.0, 5.0, 12.0]      # Min, Neutral, Max
+    return values
+
+
+def stabilization_bank1():
+    # What the GCS setup wizard writes for every airframe: the stock defaults.
+    # (The bridge otherwise leaves its quadcopter tune in place.)
+    return xml_defaults("StabilizationSettingsBank1")
+
+
+def stabilization_bank_mirror():
+    # The volatile mirror the flight code reads until the first mode change.
+    # Same values as Bank1 (its own XML lacks some defaults).
+    return xml_defaults("StabilizationSettingsBank1")
 
 
 def actuator_settings_fixedwing():
-    # THE M3->M4 sign fix. The FixedWingElevon mixer puts PITCH on the DIFFERENTIAL of
-    # the two channels and ROLL on their COMMON part (Mixer1 = Roll - Pitch, Mixer2 =
-    # Roll + Pitch). But M2.5 proved the Gazebo model is the MIRROR of that: a SYMMETRIC
-    # servo step is pitch, a DIFFERENTIAL step is roll. Map Ch1->servo_0, Ch2->servo_1
-    # straight and pitch/roll SWAP. Reversing exactly one servo (servo_1, ChannelMax <
-    # ChannelMin) realigns them: a pure-pitch command then drives both servos the SAME
-    # way (-> Gazebo pitch) and a pure-roll command drives them OPPOSITE (-> Gazebo roll).
-    # Full derivation in DESIGN.md "M4". Whole-object write, so every channel is set.
+    # Servo_1 is reversed, as on a real elevon installation, so about neutral the two
+    # channels carry Ch1 = roll - pitch and Ch2 = -roll - pitch. The Gazebo joints
+    # raise the nose for a positive angle on both, so the bridge sends each joint its
+    # own channel negated (sitl/DESIGN.md, "Elevon signs"). Every channel is set:
+    # this is a whole-object write.
     n = 12
+    values = xml_defaults("ActuatorSettings")
     cmin = [1000] * n; cneu = [1000] * n; cmax = [1000] * n
     cmin[0], cneu[0], cmax[0] = 1000, 1500, 2000   # servo_0 (elevon 1): normal
     cmin[1], cneu[1], cmax[1] = 2000, 1500, 1000   # servo_1 (elevon 2): REVERSED
     cmin[2], cneu[2], cmax[2] = 1000, 1000, 2000   # throttle motor: idle at min
-    return {
+    values.update({
         "ChannelMin": cmin, "ChannelNeutral": cneu, "ChannelMax": cmax,
         "ChannelType": ["PWM"] * n,
         "ChannelAddr": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
         "BankMode": ["PWM"] * 6, "BankUpdateFreq": [50] * 6,
         "MotorsSpinWhileArmed": "TRUE",
-    }
+    })
+    return values
 
 
 def airspeed_settings_fixedwing():
-    # No airspeed sensor in the sim. GroundSpeedBasedWindEstimation lets the Airspeed
-    # module derive airspeed from the GPS velocity the bridge already injects, so the
-    # fixedwingflycontroller gets a live AirspeedState with no new bridge plumbing.
-    return {"AirspeedSensorType": "GroundSpeedBasedWindEstimation"}
+    # "None" keeps the flight code's Airspeed module from writing AirspeedSensor,
+    # so the bridge's pitot reading gets through. The module's own GPS-only
+    # estimate works only while turning: in straight flight it read 2 m/s in a
+    # 48 m/s dive, and the path follower answered with full throttle, nose down.
+    values = xml_defaults("AirspeedSettings")
+    values["AirspeedSensorType"] = "None"
+    return values
+
+
+def revo_settings_fixedwing():
+    # The complementary filter the quad bridge flies. The GPS-aided INS that a
+    # real fixed wing would use does not converge in this noiseless sim (reads
+    # upside down on the rail) until its noise matrices are tuned.
+    values = xml_defaults("RevoSettings")
+    values.update(REVOSETTINGS_DEFAULTS)
+    values["FusionAlgorithm"] = os.environ.get("NINJAPILOT_FW_FUSION", "Complementary+Mag+GPSOutdoor")
+    return values
+
+
+def attitude_settings_fixedwing():
+    # SIMULATION AID, NOT A FLIGHT SETTING. A complementary filter takes the
+    # accelerometer for "down", which in a fixed wing's turns and pull-ups it is
+    # not: tens of degrees of error in SITL, and a porpoising dive. The simulated
+    # gyro has no drift, so the accelerometer correction is switched off after the
+    # start-up calibration. A real gyro would drift without it.
+    values = xml_defaults("AttitudeSettings")
+    values["AccelKp"] = 0.0
+    values["AccelKi"] = 0.0
+    values["ZeroDuringArming"] = "FALSE"
+    return values
 
 
 CONFIG = [
+    ("RevoSettings", revo_settings_fixedwing),
+    ("AttitudeSettings", attitude_settings_fixedwing),
     ("SystemSettings", system_settings_fixedwing),
     ("MixerSettings", mixer_settings_elevon),
     ("ActuatorSettings", actuator_settings_fixedwing),
     ("AirspeedSettings", airspeed_settings_fixedwing),
     ("FixedWingPathFollowerSettings", fw_pathfollower_settings),
+    ("StabilizationSettingsBank1", stabilization_bank1),
+    ("StabilizationBank", stabilization_bank_mirror),
 ]
 
 _ALARM_NAMES = [

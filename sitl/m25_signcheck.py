@@ -51,7 +51,10 @@ def run_test(mode):
     def on_odom(msg):
         q = msg.pose.orientation
         st["roll"]  = math.atan2(2*(q.w*q.x + q.y*q.z), 1 - 2*(q.x*q.x + q.y*q.y))
-        st["pitch"] = math.asin(max(-1, min(1, 2*(q.w*q.y - q.z*q.x))))
+        # Nose-up positive. The odometry's body frame is FLU, where a positive
+        # rotation about +y LOWERS the nose (this was once read backwards, which
+        # inverted the elevator in the first flights).
+        st["pitch"] = -math.asin(max(-1, min(1, 2*(q.w*q.y - q.z*q.x))))
         st["t"] = msg.header.stamp.sec + msg.header.stamp.nsec * 1e-9
         st["n"] += 1
     node.subscribe(Odometry, "/x8/odom", on_odom)
