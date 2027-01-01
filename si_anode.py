@@ -12,34 +12,33 @@ the max payload the airframe can carry at its 6.0 kg structural max.
 
 CELL vs PACK. Vendor headline Wh/kg are CELL-level. The crossing is WEIGHT-limited
 and flies a PACK (cells + BMS + wiring + holder), which always derates below the
-cells. This study's own Li-ion anchor is cell 265 -> pack 225 Wh/kg = 0.85. Silicon
-cells use thicker electrodes/packaging, so we take a slightly harder DERATE = 0.82
-cell->pack for every silicon variant, stated in the table. (LiPo/Li-ion rows are
+cells. This study's own Li-ion anchor is cell 265 -> pack 225 Wh/kg = 0.85. For the
+POUCH silicon rows (no hobby pack to weigh) we take a slightly harder DERATE = 0.82
+cell->pack. The one silicon row we can ANCHOR TO A REAL PACK is the cylindrical
+Amprius SA10: the Lumenier NAV 4S2P pack (118.4 Wh / 415 g) MEASURES 285 Wh/kg from a
+~300 Wh/kg cell = 0.95, so SA10 uses that measured derate. (LiPo/Li-ion rows are
 already pack-level, straight from cross_sim.CHEM.)
 
-The silicon variants (cell Wh/kg -> pack Wh/kg at 0.82), each anchored to a VERIFIED
-Amprius figure (README §6b has the links; numbers confirmed Dec 2026):
-  Amprius SiCore 3C      346 cell -> 284 pack   silicon-CARBON (Group14 SCC55) pouch, the
-                                                high-power 3C config (346 Wh/kg / 787 Wh/L,
-                                                Amprius catalog); COMMERCIALLY AVAILABLE.
-  Amprius SiCore 450     450 cell -> 369 pack   SiCore high-energy cell (Apr-2025 launch,
-                                                "near-term mass production"); COMMERCIAL.
-  Amprius SiMaxx 500     500 cell -> 410 pack   silicon-NANOWIRE; 500 Wh/kg / 1300 Wh/L
-                                                THIRD-PARTY VALIDATED (Jul-2025); the
-                                                frontier, ALLOCATION-LIMITED aerospace/defense.
-  Amprius 520 (CES'26)   520 cell -> 426 pack   CES 2026 Best-of-Innovation award, 520 Wh/kg
-                                                -- "highest known of any commercial battery."
-cross_sim.CHEM keeps a round 400 Wh/kg for "Si-anode" -- that is this 500-validated-cell
-class at pack (computed 410 here), rounded, so chemistry.py's clean 4-way bar stays intact.
+TWO TIERS of Amprius silicon, and they differ in what you can actually BUY:
+  BUYABLE TODAY -- retail FPV channel -- the CYLINDRICAL SiCore SA-series:
+    Amprius SA10 (18650, 4 Ah, ~300 cell -> 285 pack MEASURED) and its 21700 6 Ah
+    sibling (~300 cell). Sold as loose cells AND finished packs by Lumenier (a whole
+    NAV line), Green/Upgrade Energy, RaceDayQuads/GetFPV, UAVcells, SHLIZONE, Master
+    Instruments -- in the same shopping cart as LiPo. A REAL ~25-30% pack-level
+    step-up over graphite Li-ion (225 -> 285). This is the row that corrects the old
+    "no buyable silicon beats Li-ion" claim.
+  ALLOCATION-LOCKED FRONTIER -- aerospace/defense -- the high-energy POUCH:
+    SiCore 450 and SiMaxx 500-520 (369-426 pack). 2-3x LiPo, third-party validated,
+    CES-2026 award -- but shipped as B2B/allocation orders (AALTO/Airbus; drone OEMs
+    from a U.S. pilot line), NOT a hobby-shop part. cross_sim.CHEM's round 400 Wh/kg
+    "Si-anode" is this 500-validated class at pack (410 here), rounded, so
+    chemistry.py's clean 4-way bar stays intact.
 
-Competition & DIY feasibility are a data table (COMPETITION below) summarized in the
-README; the one-line distinction is: cell-makers (Amprius, Enovix) sell finished CELLS you
-could build a pack from; material-makers (Sila, Group14) sell anode POWDER to cell factories
--- you cannot roll a cell at home. So "build your own Si-anode pack" = buy Si-anode CELLS and
-spot-weld + BMS them like any RC pack. The pack build is NOT the wall (spot-weld + BMS is
-standard RC practice); the wall is CELLS: the real-energy silicon cells (Amprius 450-520 Wh/kg)
-are allocation-locked aerospace/defense, not buyable in hobby quantity. There is thus NO
-buyable cell that gives a real pack-level silicon step-up over Li-ion today.
+Competition is a data table (COMPETITION below). The honest two-part answer: a modest
+but REAL silicon step-up (Amprius SA10 cylindrical, ~285 pack) IS buyable retail today
+and beats Li-ion ~25-30%; the big 2-3x frontier (SiMaxx pouch) is the part that stays
+allocation-locked. Pack assembly was never the wall (spot-weld + BMS is standard RC
+practice); cell SOURCING is the wall only for the FRONTIER, not for silicon as such.
 
 Deterministic: no randomness. Writes logs/si_anode.csv and plots/si_anode.png.
 """
@@ -63,15 +62,17 @@ VARIANTS = [
     ("LiPo",                  cs.CHEM['LiPo']['whkg'],   None,   "off-the-shelf",
         "hobby default pack (ref)"),
     ("Li-ion",                cs.CHEM['Li-ion']['whkg'], None,   "off-the-shelf",
-        "best buyable today; what the study flies (ref)"),
-    ("Amprius SiCore 3C",     346.0,                     DERATE, "commercial",
-        "silicon-carbon pouch, 346 Wh/kg/787 Wh/L @ 3C; buyable"),
-    ("Amprius SiCore 450",    450.0,                     DERATE, "commercial",
-        "high-energy cell, Apr-2025 'near-term mass production'"),
+        "best GRAPHITE pack; what the study flies (ref)"),
+    ("Amprius SA10 18650",    300.0,                     0.95,   "retail (FPV)",
+        "SiCore 4Ah cylindrical; Lumenier NAV 4S2P pack MEASURES 285 (der 0.95); buyable now"),
+    ("Amprius SiCore 3C",     346.0,                     DERATE, "B2B (drone OEM)",
+        "silicon-carbon pouch, 346 Wh/kg/787 Wh/L @ 3C"),
+    ("Amprius SiCore 450",    450.0,                     DERATE, "B2B (drone OEM)",
+        "high-energy pouch, Apr-2025 'near-term mass production'"),
     ("Amprius SiMaxx 500",    500.0,                     DERATE, "allocation-ltd",
-        "silicon-nanowire; 500 Wh/kg/1300 Wh/L 3rd-party validated"),
+        "silicon-nanowire pouch; 500 Wh/kg/1300 Wh/L 3rd-party validated"),
     ("Amprius 520 (CES'26)",  520.0,                     DERATE, "flagship/future",
-        "CES 2026 award, 'highest known commercial' 520 Wh/kg"),
+        "CES 2026 award pouch, 'highest known commercial' 520 Wh/kg"),
 ]
 
 # Competition landscape (DATA, not computed). Columns:
@@ -80,7 +81,7 @@ COMPETITION = [
     ("Amprius SiMaxx",  "Si nanowire (99.5-99.9% Si)", "finished cells",
         "450-520 Wh/kg", "frontier density, but allocation-limited -> not buyable in qty"),
     ("Amprius SiCore",  "Si-carbon (Group14 SCC55)",   "finished cells",
-        "340-450 Wh/kg", "SiCore pouch is buyable; most SiMaxx users moved here by end-2025"),
+        "285-450 Wh/kg", "CYLINDRICAL SA10/21700 sold RETAIL (Lumenier/UAVcells); pouch is B2B"),
     ("Enovix",          "3D 100%-silicon architecture","finished cells",
         "~950 Wh/L (vol.)", "Amprius's primary named rival; smartphone-first form factors"),
     ("Sila",            "Si-composite anode MATERIAL", "anode powder",
@@ -124,8 +125,8 @@ def run():
     fig_data = []
 
     print("=" * 104)
-    print(f"SILICON-ANODE BATTERIES FOR REAL   (DRY {DRY:.2f} kg, eta {ETA}, 20% reserve, "
-          f"cell->pack derate {DERATE})")
+    print(f"SILICON-ANODE BATTERIES FOR REAL   (DRY {DRY:.2f} kg, eta {ETA}, 20% reserve; "
+          f"pouch cell->pack {DERATE}, SA10 measured 0.95)")
     print(f"the crossing is WEIGHT-limited, so PACK Wh/kg decides it; vendor headlines are CELL-level")
     print("=" * 104)
     print(f"{'variant':22} {'cell':>5} {'der':>4} {'pack':>5} {'rng@2.0':>8} "
@@ -150,17 +151,18 @@ def run():
                    Bmtow_kg=(Bmtow if Bmtow else ""), max_payload_mtow_kg=(maxpl if maxpl else ""),
                    availability=avail))
         fig_data.append((name, pack, rng, (pkc or 0.0), (pkt or 0.0),
-                         ("reference" if der is None else "silicon")))
+                         ("reference" if der is None else "silicon"), avail))
 
     # ---- can we build our own? (prose; the answer is cell sourcing, not assembly) -----
     print("\n" + "-" * 104)
-    print("CAN WE BUILD OUR OWN SILICON PACK? The pack BUILD is not the wall -- spot-welding cells")
-    print("plus a BMS is standard RC practice. The wall is the CELLS:")
-    print("  - the real-energy silicon cells (Amprius 450-520 Wh/kg) are allocation-locked")
-    print("    aerospace/defense, not buyable in hobby quantity;")
-    print("  - material-makers (Sila, Group14) sell anode POWDER to cell factories, not cells, so")
-    print("    you cannot roll a silicon cell at home.")
-    print("  => there is NO buyable cell giving a real pack-level silicon step-up over Li-ion today.")
+    print("CAN WE BUILD OUR OWN SILICON PACK? The pack BUILD was never the wall -- spot-welding")
+    print("cells + a BMS is standard RC practice. And CELL SOURCING is only HALF-walled:")
+    print("  - BUYABLE: Amprius SA-series CYLINDRICAL SiCore (SA10 18650 4Ah ~285 pack; 21700 6Ah)")
+    print("    sells retail as cells AND finished packs (Lumenier, Green, UAVcells, RDQ, SHLIZONE,")
+    print("    Master Instruments) -- a real ~25-30% pack step-up over Li-ion you can buy today;")
+    print("  - WALLED: the 450-520 Wh/kg POUCH frontier (SiMaxx) is allocation-locked aerospace/")
+    print("    defense, and material-makers (Sila, Group14) sell anode POWDER, not cells.")
+    print("  => a MODEST silicon step-up is buyable now; only the 2-3x FRONTIER stays out of reach.")
 
     # ---- competition table (data) -------------------------------------------------
     print("\n" + "-" * 104)
@@ -173,11 +175,11 @@ def run():
         print(f"{'':34} {cell_class:30} {diy}")
 
     # ---- reading it ---------------------------------------------------------------
-    print("\nReading it: the real-energy (Amprius) silicon variants flip the binding limit at MTOW from")
-    print("ENERGY to the airframe's 2.0 kg rated payload -- a tiny pack crosses, so you carry the full load.")
-    print(f"The frontier (Amprius SiMaxx, ~{500*DERATE:.0f} pack) roughly triples LiPo's range but is")
-    print("allocation-locked aerospace/defense. So the silicon gains are real on paper but NOT buyable for")
-    print("a hobby build today: cell SOURCING, not pack assembly, is the wall.")
+    print("\nReading it: the BUYABLE cylindrical SA10 (~285 pack) already beats Li-ion ~25-30%, and at")
+    print("MTOW a small pack crosses so payload hits the 2.0 kg rated cap -- real gains you can order now.")
+    print(f"The POUCH frontier (Amprius SiMaxx, ~{500*DERATE:.0f} pack) roughly triples LiPo's range but")
+    print("is allocation-locked aerospace/defense. So: a modest silicon step-up is buyable today; only the")
+    print("2-3x frontier is still walled -- by cell SOURCING, not pack assembly.")
 
     # ---- write CSV ----------------------------------------------------------------
     outp = os.path.join(os.path.dirname(__file__), "logs", "si_anode.csv")
@@ -204,12 +206,17 @@ def make_figure(fig_data):
         "axes.edgecolor": GRID, "grid.color": GRID, "font.size": 10, "axes.titlesize": 12})
 
     REF_COL = {"LiPo": "#2dd4bf", "Li-ion": "#4ade80"}
-    SI_GRAD = ["#a78bfa", "#9273f0", "#7c3aed", "#6d28d9"]  # ascending density
+    AVAIL_COL = {                       # silicon bars colored by what you can BUY
+        "retail (FPV)":    "#38bdf8",   # sky blue    = buyable retail today (SA10)
+        "B2B (drone OEM)": "#f59e0b",   # amber       = commercial B2B order (SiCore pouch)
+        "allocation-ltd":  "#a78bfa",   # purple      = allocation-locked frontier (SiMaxx)
+        "flagship/future": "#7c3aed",   # deep purple = flagship/future pouch
+    }
 
-    def color_for(name, kind, si_idx):
+    def color_for(name, kind, avail):
         if kind == "reference":
             return REF_COL.get(name, "#4ade80")
-        return SI_GRAD[min(si_idx, len(SI_GRAD) - 1)]
+        return AVAIL_COL.get(avail, "#7c3aed")
 
     # order by pack density ascending so the frontier is on top
     data = sorted(fig_data, key=lambda d: d[1])
@@ -219,13 +226,8 @@ def make_figure(fig_data):
     mincalm = [d[3] for d in data]
     mintr = [d[4] for d in data]
     kinds = [d[5] for d in data]
-    si_rank = {}
-    r = 0
-    for name, _p, _rg, _c, _t, kind in data:
-        if kind == "silicon":
-            si_rank[name] = r; r += 1
-    cols = [color_for(labels[i], kinds[i], si_rank.get(labels[i], 0))
-            for i in range(len(labels))]
+    avails = [d[6] for d in data]
+    cols = [color_for(labels[i], kinds[i], avails[i]) for i in range(len(labels))]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.4, 4.9))
     y = list(range(len(labels)))
@@ -270,9 +272,11 @@ def make_figure(fig_data):
     ax2.grid(axis="x", alpha=0.25); ax2.set_axisbelow(True)
     for sp in ("top", "right"): ax2.spines[sp].set_visible(False)
 
-    leg = [Patch(facecolor="#9273f0", edgecolor=GRID, label="Amprius silicon"),
-           Patch(facecolor="#4ade80", edgecolor=GRID, label="Li-ion / LiPo (reference)")]
-    ax1.legend(handles=leg, loc="lower right", fontsize=8.4, framealpha=0.0, labelcolor=FG)
+    leg = [Patch(facecolor="#4ade80", edgecolor=GRID, label="Li-ion / LiPo (reference)"),
+           Patch(facecolor="#38bdf8", edgecolor=GRID, label="Amprius SA10 — buyable retail"),
+           Patch(facecolor="#f59e0b", edgecolor=GRID, label="Amprius SiCore pouch — B2B"),
+           Patch(facecolor="#a78bfa", edgecolor=GRID, label="Amprius SiMaxx — allocation-locked")]
+    ax1.legend(handles=leg, loc="lower right", fontsize=7.6, framealpha=0.0, labelcolor=FG)
 
     fig.suptitle("Silicon-anode batteries for real: the commercial landscape on the X8 crossing",
                  fontweight="bold", fontsize=13.5, x=0.012, ha="left")

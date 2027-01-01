@@ -149,11 +149,12 @@ Named destinations, great-circle from the nearest-coast launch (Playa Jibacoa, �
 (Key West, Big Pine, and now **Marathon** on the base config — the gain over the earlier
 table is purely from launching at the *true* nearest coast, 15 km closer than a
 Havana-side launch) — **Homestead and Miami are out of reach**. Homestead would need
-roughly **twice** the range: a max-size pack *and* next-gen Si-anode chemistry (465 km) — and
-that is the **allocation-locked Amprius frontier**, not a cell you can buy. No *buyable* silicon
-cell clears Li-ion class at pack level today (§6b), so nothing on the shelf reaches farther than
-the Li-ion MAX row above. A 7 m/s headwind roughly **halves** every figure
-above, so these are optimistic ceilings, not promises.
+roughly **twice** the range. The 465 km row is the **allocation-locked Amprius SiMaxx pouch** frontier —
+not a cell you can buy (§6b). But a *buyable* silicon closes much of the gap: a max-size pack of **Amprius
+SA10 cells** (the retail cylindrical SiCore, ~285 Wh/kg pack — Lumenier et al., §6b) carries ~1,035 usable
+Wh at 6 kg → **~330 km**, enough to reach **Homestead (288 km)** and graze **Miami (332)** without the pouch
+frontier. A 7 m/s headwind roughly **halves** every figure above, so these are optimistic ceilings, not
+promises.
 
 ### With a fuel engine instead (optional)
 
@@ -955,36 +956,44 @@ The table above collapses silicon into one round **400 Wh/kg** bar. In reality s
 real cell through the same oracle → [`logs/si_anode.csv`](logs/si_anode.csv),
 [`plots/si_anode.png`](plots/si_anode.png). Vendor headline Wh/kg are **cell-level**; the crossing
 flies a **pack** (cells + BMS + wiring + holder), which always derates. This study's own Li-ion
-anchor is cell 265 → pack 225 = **0.85**; silicon cells carry thicker electrodes/packaging, so
-every silicon row below takes a slightly harder **×0.82 cell→pack derate** (stated in the code).
+anchor is cell 265 → pack 225 = **0.85**; the **pouch** silicon rows (no hobby pack to weigh) take a
+slightly harder **×0.82** derate, while **SA10 is anchored to a real pack** — the Lumenier NAV 4S2P
+(118.4 Wh / 415 g) **measures 285 Wh/kg** from a ~300 Wh/kg cell (×0.95).
 
-| Variant | Cell Wh/kg | Pack (×0.82) | Range on 2.0 kg | Min pack, calm | Min pack, ESE trade | Max payload @ 6 kg | Availability |
+| Variant | Cell Wh/kg | Pack | Range on 2.0 kg | Min pack, calm | Min pack, ESE trade | Max payload @ 6 kg | Availability |
 |---|---|---|---|---|---|---|---|
 | LiPo *(ref)* | 150 | 150 | 133 km | 2.80 kg | never | 0.60 kg | off-the-shelf |
 | Li-ion *(ref)* | 225 | 225 | 200 km | 1.15 kg | 2.05 kg | 1.91 kg | off-the-shelf |
-| Amprius SiCore (3C pouch) | 346 | 284 | 252 km | 0.80 kg | 1.40 kg | 2.00 kg | commercial |
-| Amprius SiCore 450 | 450 | 369 | 328 km | 0.55 kg | 1.00 kg | 2.00 kg | commercial |
+| **Amprius SA10** (18650 cyl.) | 300 | **285** | **254 km** | 0.80 kg | 1.40 kg | 2.00 kg | **retail (FPV)** |
+| Amprius SiCore (3C pouch) | 346 | 284 | 252 km | 0.80 kg | 1.40 kg | 2.00 kg | B2B (drone OEM) |
+| Amprius SiCore 450 | 450 | 369 | 328 km | 0.55 kg | 1.00 kg | 2.00 kg | B2B (drone OEM) |
 | Amprius SiMaxx | 500 | 410 | 365 km | 0.50 kg | 0.85 kg | 2.00 kg | allocation-limited |
 | Amprius (CES '26) | 520 | 426 | 379 km | 0.50 kg | 0.80 kg | 2.00 kg | flagship |
 
 ![Silicon-anode landscape on the X8 crossing: still-air range on a 2.0 kg pack, and the smallest pack that crosses calm vs in the ESE trade](plots/si_anode.png)
 
-- **The *real-energy* silicon cells flip the binding limit at MTOW from *energy* to the airframe's
-  payload rating.** On Li-ion a 6 kg X8 needs a **2.63 kg** pack just for the *energy* to cross, so
-  payload tops out at **1.91 kg** — energy-limited (§7). On an Amprius-class silicon cell a far
-  smaller pack carries that energy, so you hit the X8 Pro's **2.0 kg rated payload** first — silicon
-  buys *payload headroom*, not just range.
-- **The frontier is real but not buyable.** Amprius's
+- **A buyable silicon already beats Li-ion — and it's in the FPV shopping cart.** Amprius's **SA10**
+  (an 18650 cylindrical SiCore cell, 4 Ah / 14.4 Wh / 48 g, ~300 Wh/kg) ships as loose cells *and*
+  finished packs through the ordinary hobby channel — [Lumenier's whole NAV
+  line](https://www.lumenier.com/collections/batteries), Green/Upgrade Energy, RaceDayQuads/GetFPV,
+  UAVcells, Master Instruments. A measured Lumenier NAV pack is **285 Wh/kg**, **~25–30 % over graphite
+  Li-ion** (225), good for **254 km** on a 2.0 kg pack (vs 200 on Li-ion). Not the frontier, but a
+  *real, orderable* silicon step-up today.
+- **Silicon flips the binding limit at MTOW from *energy* to payload.** On Li-ion a 6 kg X8 needs a
+  **2.63 kg** pack just for the *energy* to cross, so payload tops out at **1.91 kg** — energy-limited
+  (§7). On SA10 (or any denser silicon) a far smaller pack carries that energy, so you hit the X8 Pro's
+  **2.0 kg rated payload** first — silicon buys *payload headroom*, not just range.
+- **The *frontier* is the part that's still not buyable.** Amprius's
   [500 Wh/kg / 1,300 Wh/L cell is third-party-validated](https://www.businesswire.com/news/home/20250722309461/en/)
   and its [520 Wh/kg CES-2026 cell](https://www.ces.tech/ces-innovation-awards/2026/amprius-520-whkg-cell/)
   is billed as "the highest known of any commercial battery" — ~410–426 Wh/kg at pack (**~2.7× LiPo**),
-  a 2.0 kg pack crossing **~2.4× over**. But the ultra-dense
+  a 2.0 kg pack crossing **~2.4× over**. But that ultra-dense
   [SiMaxx nanowire line is allocation-limited aerospace/defense](https://www.businesswire.com/news/home/20240318850326/en/),
-  not a hobby-shop part.
-- **What is closer to reach** is Amprius's lower-density
-  [SiCore line (silicon-carbon, 346–450 Wh/kg cell)](https://electrek.co/2025/01/14/amprius-unveils-high-power-sicore-cell-for-evs-drones-more/),
-  [launched at 450 Wh/kg](https://www.businesswire.com/news/home/20250424560971/en/) and shipping
-  to multiple drone customers from a U.S. pilot line — a commercial order, not a hobby-shop part.
+  and the high-energy
+  [SiCore *pouch* (silicon-carbon, 346–450 Wh/kg)](https://electrek.co/2025/01/14/amprius-unveils-high-power-sicore-cell-for-evs-drones-more/),
+  [launched at 450 Wh/kg](https://www.businesswire.com/news/home/20250424560971/en/), ships as B2B
+  orders to drone OEMs from a U.S. pilot line — neither is a hobby-shop part. The **cylindrical**
+  SA-series is.
 
 **Who is Amprius's competition?** The split that matters is **cell-makers vs material-makers**:
 
@@ -1002,20 +1011,22 @@ finished cells today.)
 **Could we source cells and build our own Si-anode pack?** You can only build a pack from finished
 **cells**, never by "rolling" one — cell-makers (Amprius, Enovix) sell finished cells; material-makers
 (Sila, Group14) sell anode **powder** to cell factories, and you cannot turn powder into a cell at home.
-**The pack *build* is not the wall** — spot-weld + BMS is standard RC practice. **Cell sourcing is**, and
-what blocks it is availability, not assembly:
+**The pack *build* is not the wall** — spot-weld + BMS is standard RC practice. And cell sourcing is only
+**half**-walled:
 
-- **The frontier silicon (Amprius SiMaxx, 500–520 Wh/kg)** is allocation-locked aerospace/defense — not
-  buyable in hobby quantity.
-- **The commercial silicon (Amprius SiCore, 346–450 Wh/kg)** ships as B2B orders to drone makers from a
-  U.S. pilot line, not as a hobby-shop part you can order like an RC pack.
-- **The material-makers (Sila, Group14)** sell anode *powder* to cell factories, not cells, so there is
-  no home route to a silicon cell.
+- **Buyable today:** the **cylindrical SiCore SA-series** — Amprius **SA10** (18650, 4 Ah) and its 21700
+  6 Ah sibling, ~285–300 Wh/kg pack — sells retail as cells *and* finished packs (Lumenier, Green,
+  UAVcells, RaceDayQuads/GetFPV, SHLIZONE, Master Instruments). A real ~25–30 % pack step-up over Li-ion,
+  in the same cart as LiPo. (A ~24-cell 6S4P SA10 pack ≈ the study's calm-air DIY crossing pack.)
+- **Still walled:** the **frontier pouch** — SiMaxx (500–520 Wh/kg) is allocation-locked aerospace/defense,
+  and the high-energy SiCore *pouch* (346–450) ships as B2B drone-OEM orders from a U.S. pilot line. The
+  **material-makers** (Sila, Group14) sell anode *powder*, not cells — no home route to a silicon cell.
 
-So the honest answer: **the building is easy; sourcing a cell you can actually buy in hobby quantity is
-the wall.** [`si_anode.py`](si_anode.py) runs every silicon cell through the oracle — the SiCore and
-SiMaxx rows add real range and flip the MTOW limit from energy to payload on paper, but none is a part you
-can order today, so Li-ion remains the only cell you can both buy and fly across.
+So the honest answer: **the building is easy, and a *modest* silicon step-up is now buyable** — the
+cylindrical SA10 (~285 Wh/kg pack) beats Li-ion ~25–30 % and you can order it today. What stays out of
+reach is the **2–3× frontier**: the pouch cells (SiMaxx/520) are allocation-locked, so cell *sourcing* is
+the wall only for the frontier, not for silicon as such. [`si_anode.py`](si_anode.py) runs every row
+through the oracle.
 
 ## 7. Mass & payload budget
 
