@@ -78,7 +78,7 @@ def flight_rows(path):
         for idle in engines.GLOW_IDLE_ML:
             e = engines.GlowProp(bsfc=bsfc, idle_ml=idle)
             ml = sum(e.ml_min_power(p) for p in power) / n
-            plain = sum(engines.GlowProp(bsfc=bsfc).ml_min_power(p) for p in power) / n
+            plain = sum(engines.GlowProp(bsfc=bsfc, idle_ml=0.0).ml_min_power(p) for p in power) / n
             out.append(dict(base, bsfc=int(bsfc), idle_ml=idle, ml_min=round(ml, 2),
                             ml_per_km=round(ml * 1000.0 / 60.0 / V, 2),
                             penalty_pct=round(100 * (ml / plain - 1))))
