@@ -27,15 +27,15 @@ GEAR_KG = 0.25             # wheels as on the turbine video airframe; estimate
 
 BUILDS = [("base", 3.66, 0.0), ("half", 4.41, 0.75), ("full", 5.16, 1.5)]   # as §8
 
-# Gazebo runs: label, AUW kg, fuel kg, catapult N, leg m, glow BSFC g/kWh
+# Gazebo runs: label, AUW kg, fuel kg, catapult N, leg m, glow BSFC g/kWh, glow idle ml/min
 GAZEBO_RUNS = {
-    "turbine": [("turb_35", 3.5, 1.17, 42, 200000, None),
-                ("turb_45", 4.5, 2.17, 54, 200000, None),
-                ("turb_60", 6.0, 3.67, 72, 200000, None),
-                ("turb_cross", 6.23, 3.90, 75, 150000, None)],
-    "glow":    [("glow_base", 3.66, 1.77, 44, 150000, 3000),
-                ("glow_base_6000", 3.66, 1.77, 44, 150000, 6000),
-                ("glow_full", 5.16, 1.77, 62, 150000, 3000)],
+    "turbine": [("turb_35", 3.5, 1.17, 42, 200000, None, None),
+                ("turb_45", 4.5, 2.17, 54, 200000, None, None),
+                ("turb_60", 6.0, 3.67, 72, 200000, None, None),
+                ("turb_cross", 6.23, 3.90, 75, 150000, None, None)],
+    "glow":    [("glow_base", 3.66, 1.77, 44, 150000, 3000, 6),
+                ("glow_base_idle4", 3.66, 1.77, 44, 150000, 3000, 4),
+                ("glow_full", 5.16, 1.77, 62, 150000, 3000, 6)],
 }
 
 
@@ -43,7 +43,7 @@ def variants(key):
     """(label, engine) pairs to fly for one engine type."""
     if key == "turbine":
         return [("sheet", engines.Turbine())]
-    return [(f"BSFC {b:.0f}", engines.GlowProp(bsfc=b)) for b in engines.GLOW_BSFC]
+    return engines.glow_variants()
 
 
 def fly_electric(auw, batt_kg, chem="LiPo", wind=0.0, course=cs.COURSE_DEG):
@@ -86,7 +86,7 @@ def point_mass(key):
 
     print("\n=== km flown with 20% reserve left, airspeed <= "
           f"{engines.X8_VMAX:.1f} m/s (X-8 manual limit) ===")
-    print(f"{'fuel burn':>11} {'AUW':>4} {'fuel':>5} | {'S calm':>6} {'S 7':>5} {'S 11':>5} "
+    print(f"{'fuel burn':>17} {'AUW':>4} {'fuel':>5} | {'S calm':>6} {'S 7':>5} {'S 11':>5} "
           f"{'N calm':>6} {'N 7':>5} {'N 11':>5} | LiPo same AUW, S calm / 7 / 11")
     for label, eng in variants(key):
         for auw in AUWS:
@@ -105,7 +105,7 @@ def point_mass(key):
                                      km_dry=round(r["km_dry"], 1), hours=round(r["h"], 2),
                                      lipo_km=round(lipo, 1), liion_km=round(liion, 1)))
             lp = [fly_electric(auw, auw - cs.DRY_MASS, "LiPo", w) for _, w in WINDS]
-            print(f"{label:>11} {auw:4.1f} {fuel:5.2f} | {kms[0]:6.0f} {kms[1]:5.0f} {kms[2]:5.0f} "
+            print(f"{label:>17} {auw:4.1f} {fuel:5.2f} | {kms[0]:6.0f} {kms[1]:5.0f} {kms[2]:5.0f} "
                   f"{kms[3]:6.0f} {kms[4]:5.0f} {kms[5]:5.0f} | "
                   f"{lp[0]:4.0f} / {lp[1]:3.0f} / {lp[2]:3.0f}")
 
@@ -120,10 +120,11 @@ def point_mass(key):
                 rows.append(dict(case=f"minfuel_{leg:.0f}", variant=label, direction="south",
                                  wind=wname, fuel_kg=None if f is None else round(f, 2),
                                  auw=None if f is None else round(eng.dry_kg + f, 2)))
-            print(f"  {label:>11} {leg:.0f} km: " + " | ".join(parts))
+            print(f"  {label:>17} {leg:.0f} km: " + " | ".join(parts))
 
     print("\n=== sensitivity, calm, southbound (AUW 3.5 / 6.0 kg) ===")
-    mid = variants(key)[0 if key == "turbine" else 2]      # sheet, or BSFC 3000
+    ref = f"BSFC {engines.GLOW_BSFC_DEF:.0f}, idle {engines.GLOW_IDLE_DEF:.0f}"
+    mid = variants(key)[0] if key == "turbine" else next(v for v in variants(key) if v[0] == ref)
     cases = [("base", mid[1], 0.0, {}),
              ("carries wheels (+%.2f kg)" % GEAR_KG, mid[1], GEAR_KG, {}),
              ("dirty airframe (CD0 +0.0054)", mid[1], 0.0, {"cd0": cs.CD0_DEF + 0.0054}),
@@ -180,7 +181,7 @@ def point_mass(key):
 def gazebo_summary(key):
     """Condense the flown Gazebo logs (logs/<label>.csv) into one table."""
     rows = []
-    for label, auw, fuel, _, leg, bsfc in GAZEBO_RUNS[key]:
+    for label, auw, fuel, _, leg, bsfc, idle in GAZEBO_RUNS[key]:
         path = os.path.join(LOGS, label + ".csv")
         if not os.path.exists(path):
             continue
@@ -189,10 +190,11 @@ def gazebo_summary(key):
         res = next((r for r in log if r["fuel_kg"] <= fuel * cs.RESERVE), None)
         dry = next((r for r in log if r["fuel_kg"] <= 1e-6), None)
         cruise = [r for r in log if r["fuel_kg"] > 1e-6 and r["t"] > 60.0]
-        eng = engines.make(key, **({"bsfc": bsfc} if bsfc else {}))
+        eng = engines.make(key, **({"bsfc": bsfc, "idle_ml": idle} if bsfc else {}))
         last = log[-1]
         rows.append(dict(
             label=label, auw=auw, fuel_kg=fuel, glow_bsfc="" if bsfc is None else bsfc,
+            **({} if idle is None else {"glow_idle_ml": idle}),
             leg_km=leg / 1000.0, outcome="reached leg" if last["x"] >= leg - 100 else "ditched",
             km_end=round(last["x"] / 1000.0, 1), hours=round(last["t"] / 3600.0, 2),
             fuel_used_kg=round(fuel - last["fuel_kg"], 3),

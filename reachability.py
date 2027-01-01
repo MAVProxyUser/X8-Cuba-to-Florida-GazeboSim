@@ -116,9 +116,8 @@ def engine_report(key):
     import engines
     if key == "turbine":
         variants = [("turbine", engines.Turbine())]
-    else:           # this engine's fuel use is unmeasured: one row per BSFC (g/kWh)
-        variants = [(f"glow BSFC {b:.0f}", engines.GlowProp(bsfc=b))
-                    for b in engines.GLOW_BSFC]
+    else:           # this engine's fuel use is unmeasured: idle-flow and BSFC bands
+        variants = [("glow " + label, eng) for label, eng in engines.glow_variants()]
     towns = [(n, haversine_km(CUBA_COAST, (la, lo))) for n, la, lo in FL_TOWNS]
     print(f"== {key} from the Cuban N coast (calm / {HEADWIND:.0f} m/s headwind) ==")
     rows = []
@@ -149,10 +148,10 @@ def engine_report(key):
                  ring("turbine, 6 kg max fuel", "turbine", "max", "#c994c7")]
         title = "Turbine X8 (JetCat P20-SX)"
     else:
-        rings = [ring("BSFC 6000, no payload", "glow BSFC 6000", "base", "#fc9272"),
-                 ring("BSFC 3000, 1.5 kg payload", "glow BSFC 3000", "full", "#de2d26"),
-                 ring("BSFC 3000, no payload", "glow BSFC 3000", "base", "#67000d")]
-        title = ".35 glow X8, 1.77 kg fuel (fuel use of this engine not measured)"
+        rings = [ring("idle 6 ml/min, 1.5 kg payload", "glow BSFC 3000, idle 6", "full", "#fc9272"),
+                 ring("idle 6 ml/min, no payload", "glow BSFC 3000, idle 6", "base", "#de2d26"),
+                 ring("idle 2 ml/min, no payload", "glow BSFC 3000, idle 2", "base", "#67000d")]
+        title = ".35 glow X8, 1.77 kg fuel, BSFC 3000 (idle flow of this engine not measured)"
     make_map(None, out=f"plots/reachability_map_{key}.png", ring=rings,
              title=title + "\ndashed = still-air max-range rings from the Cuban N coast")
 

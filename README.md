@@ -170,33 +170,40 @@ reserve (`python3 reachability.py --engine turbine` or `--engine glow` →
 | engine | base | half | full | max |
 |---|---|---|---|---|
 | turbine, JetCat P20-SX (1.33 kg kerosene; max 3.67) | 52 (36) | 51 (35) | 49 (34) | 143 (100) |
-| .35 glow + prop, BSFC 6000 (1.77 kg fuel; max 4.11) | 194 (79) | 154 (71) | 128 (64) | 319 (153) |
-| .35 glow + prop, BSFC 3000 | 389 (158) | 309 (141) | 256 (128) | 639 (307) |
-| .35 glow + prop, BSFC 2000 | 583 (238) | 463 (212) | 383 (191) | 958 (460) |
-| .35 glow + prop, BSFC 1400 | 833 (339) | 661 (303) | 548 (273) | 1369 (658) |
+| **.35 glow + prop, idle 6 ml/min** (1.77 kg fuel; max 4.11) | **138 (81)** | **132 (80)** | **127 (78)** | **300 (183)** |
+| .35 glow + prop, idle 4 | 169 (93) | 159 (90) | 150 (87) | 355 (205) |
+| .35 glow + prop, idle 2 | 228 (113) | 206 (107) | 186 (102) | 447 (241) |
+| .35 glow + prop, idle 0 (no part-throttle penalty) | 389 (158) | 309 (141) | 256 (128) | 639 (307) |
 
-The "small engine" is the .35 glow of §5b. Its fuel use **has not been measured**, so its rows
-are listed by BSFC (grams of fuel per kWh of shaft work; lower is better), from the best
-figure measured on any small glow engine (1400) to an assumed part-throttle penalty (6000).
-§5d says where these come from.
+The "small engine" is the .35 glow of §5b. **Nothing about its fuel use has been measured**,
+and the number that matters most is what it burns just to keep turning at light load. So its
+rows are listed by that idle flow, at a full-throttle fuel use (BSFC) of 3000 g/kWh, and
+**6 ml/min, the worst of the what-if values, is the one to quote**. BSFC matters too: at
+6 ml/min, going from 1400 to 6000 g/kWh takes the base build from 196 km down to 96 km. §5d
+says where these come from. Running the engine at cruise rpm off a weighed tank would
+settle the idle flow.
 
 Which builds reach each named town in still air:
 
-| destination (km) | turbine | glow 6000 | glow 3000 | glow 2000 | glow 1400 |
+| destination (km) | turbine | glow, idle 6 | idle 4 | idle 2 | idle 0 |
 |---|---|---|---|---|---|
-| Key West (153) | ❌ | base, half, max | ✅ all | ✅ all | ✅ all |
-| Big Pine Key, Marathon (174–187) | ❌ | base, max | ✅ all | ✅ all | ✅ all |
-| Islamorada, Key Largo (230–255) | ❌ | max | ✅ all | ✅ all | ✅ all |
-| Homestead, Florida City, Marco Island (288–308) | ❌ | max | base, half, max | ✅ all | ✅ all |
-| Key Biscayne, Naples, Miami (327–332) | ❌ | ❌ | base, max | ✅ all | ✅ all |
+| Key West (153) | ❌ | max | base, half, max | ✅ all | ✅ all |
+| Big Pine Key (174) | ❌ | max | max | ✅ all | ✅ all |
+| Marathon (187) | ❌ | max | max | base, half, max | ✅ all |
+| Islamorada, Key Largo (230–255) | ❌ | max | max | max | ✅ all |
+| Florida City, Homestead (288–290) | ❌ | max | max | max | base, half, max |
+| Marco Island (308) | ❌ | ❌ | max | max | base, half, max |
+| Key Biscayne, Naples, Miami (327–332) | ❌ | ❌ | max | max | base, max |
 
 | ![Still-air reach of the turbine X8 from the Cuban north coast](plots/reachability_map_turbine.png) | ![Still-air reach of the .35 glow X8 from the Cuban north coast](plots/reachability_map_glow.png) |
 |---|---|
 
 - **Turbine: no named town.** Even at 6 kg it stops 10 km short of Key West.
-- **.35 glow: from no town at all to Miami**, depending on BSFC, payload and weight.
-  Bench-test the engine at cruise thrust before believing any row.
-- Reaching a town on the .35 means **about 3 to 8 hours** over water on one engine run.
+- **.35 glow: it hangs on a number nobody has measured.** At 6 ml/min, 1.77 kg of fuel
+  reaches no named town; only the 4.11 kg fill at 6 kg all-up does, as far as Homestead. With
+  no part-throttle penalty the same engine would reach Miami.
+- At 6 ml/min, reaching a town takes about **2½ to 5 hours** over water on one engine run
+  (with less idle flow the longer trips take up to 9).
 - The **max** column assumes room for over 4 L of tank, which nobody has shown.
 
 ## 1c. A public "200-mile" claim — where it lands on these numbers
@@ -223,7 +230,8 @@ place on this study's own anchors:
   build (261 km at the 6 kg structural ceiling)** and, among batteries, is cleared only by the **next-gen
   Si-anode pack (465 km)** — the cell this study flags as allocation-limited, *not* a
   hobby-shop part (§6). On buyable Li-ion a sane 2.0 kg pack reaches ~200 km (124 st.mi);
-  322 km needs the frontier chemistry (or a .35 glow that proves frugal enough, §1b).
+  322 km needs the frontier chemistry (or a .35 glow carrying over 4 kg of fuel that idles on
+  4 ml/min or less, §1b).
 
 So the claim and this study do not actually disagree about whether an X8 can *cross* — the
 short routes are only ~95–120 st.mi of water (§1a/§1b), well inside even off-the-shelf
@@ -656,40 +664,48 @@ for a believable motor+prop all along — and now thrust and efficiency move wit
 0.16–7.5 cm³ (the .35 is 5.8 cm³) reach only **3–12 %** overall efficiency
 ([Menon & Cadou 2013](https://doi.org/10.2514/1.B34638)), and a .15 measured about **6 %** as
 delivered ([Menon 2006](https://api.drum.lib.umd.edu/server/api/core/bitstreams/1e1717da-e90f-43f2-97a4-b5f6c8762e3f/content)).
-At 5.7 % the engine and prop together are ~13× worse than the electric chain, which the 39×
-energy advantage still beats, **and the fuel burns off** (a bonus the battery never gets). On
-the **same airframe at MTOW 3.5 kg**, energy source = 1.5 kg:
+BSFC 3000 g/kWh, used below, is 5.7 % engine efficiency **at full throttle**. A cruise asks
+the .35 for only about 7 % of its rated power, and a throttled engine still burns fuel just to
+keep turning; that idle flow is charged on top (§5d). At 6 ml/min, the worst of the what-if
+values, the fuel-to-thrust efficiency at cruise falls to 1.6 %, about 28× worse than the
+electric chain. The 39× energy advantage only just beats that, **and the fuel burns off** (a
+bonus the battery never gets). On the **same airframe at MTOW 3.5 kg**, energy source = 1.5 kg:
 
 | propulsion | energy source | spec. energy | overall η | still-air range | vs crossing |
 |---|---|---|---|---|---|
 | **electric** | LiPo 1.5 kg | 150 Wh/kg | 0.46 | **95 km** | short of 150 km |
-| **.35 glow — full fuel** | fuel 1.5 kg | 5 850 Wh/kg | 0.034 | **324 km** (×3.4) | crosses, if the engine does no worse than assumed |
-| **.35 glow — half fuel** | fuel 0.75 kg (+0.75 kg payload) | 5 850 Wh/kg | 0.034 | **177 km** (×1.9) | crosses, little to spare to Havana |
+| **.35 glow — full fuel, idle 6** | fuel 1.5 kg | 5 850 Wh/kg | 0.016 | **119 km** (×1.3) | short of 150 km |
+| **.35 glow — half fuel, idle 6** | fuel 0.75 kg (+0.75 kg payload) | 5 850 Wh/kg | 0.016 | **59 km** (×0.6) | short, and short of the battery |
 
-*Correction:* earlier versions showed 1 468 / 791 km. Those burned the whole tank while the
-battery kept a 20 % reserve, and assumed the engine was 20 % efficient, which is above every
-measurement found for an engine this small. All rows now keep the reserve.
+*Correction:* earlier versions showed 1 468 / 791 km, then 324 / 177 km. The first burned the
+whole tank while the battery kept a 20 % reserve, and assumed a 20 % efficient engine. The
+second charged nothing for part throttle, and computed the half-fuel case without the weight
+of the payload its label claimed.
 
 (The 95 km electric figure is for an **equal 1.5 kg pack** — deliberately the same mass as the
 fuel, for an apples-to-apples read. It is *not* in tension with §8, where the LiPo *does* cross:
 §8's BASE uses a **heavier ~2.4 kg big-pack** (286 Wh). That is exactly the point — electric
-has to carry a heavy pack to reach 150 km, while **1.5 kg of fuel reaches ~320 km** on paper.)
+has to carry a heavy pack to reach 150 km. **1.5 kg of fuel reaches 119 km** at the worst-case idle
+flow and 340 km with none.)
 
 The engine is the **O.S. 35AX** named in the issue: 1.3 PS (956 W) @ 16 000 rpm, 363 g with
-muffler, an 11×6 prop. **The soft number is how much fuel it burns per unit of work** (BSFC).
-Nobody has measured it for this engine, and the X8's cruise asks it for only ~63 W, about 7 % of
-its rating, where engines are usually at their worst. So here is range against BSFC (1.5 kg
-fuel, 20 % reserve, best-range speed, still air; `powertrain.py`):
+muffler, an 11×6 prop. **The two soft numbers are the fuel it burns per unit of work at full
+throttle (BSFC) and its idle flow.** Nobody has measured either for this engine. Still-air
+range in km against both (1.5 kg fuel, 20 % reserve; `powertrain.py` →
+[`logs/powertrain_glow.csv`](logs/powertrain_glow.csv)):
 
 | BSFC, g/kWh | 1400 | 2000 | 3000 | 6000 |
 |---|---|---|---|---|
-| engine efficiency | 12 % | 8.6 % | 5.7 % | 2.9 % |
-| what it is | best of nine engines up to 7.5 cm³ | .15, mixture leaned | .15 as delivered | assumed part-throttle penalty |
-| cruise fuel | 1.7 ml/min | 2.4 | 3.6 | 7.2 |
-| range | 693 km | 485 km | 324 km | 162 km |
+| engine efficiency, full throttle | 12 % | 8.6 % | 5.7 % | 2.9 % |
+| what it is | best of nine engines up to 7.5 cm³ | .15, mixture leaned | .15 as delivered | low end of the nine |
+| idle 0 ml/min (no penalty) | 728 | 509 | 340 | 170 |
+| idle 2 ml/min | 303 | 251 | 198 | 124 |
+| idle 4 ml/min | 211 | 179 | 146 | 99 |
+| **idle 6 ml/min** | **170** | **144** | **119** | **84** |
 
-Gary's idea still works on these numbers, but by a few times rather than tenfold, and a bench
-test at cruise thrust should come before anyone believes a range figure.
+So whether Gary's idea works turns on the idle flow. At BSFC 3000 a full 1.5 kg tank crosses
+150 km with 2 ml/min, falls just short with 4 and is well short with 6. A bench run at cruise
+rpm off a weighed tank should come before anyone believes a range figure.
 
 **So why does the rest of the study still stand on electric?** First, the fuel burn above is
 unmeasured. Second, even if it is low enough, glow moves the binding constraint: the X8 is
@@ -698,8 +714,8 @@ relax. And the reliability trade is real and goes the electric way: a glow two-s
 150 km of open water is a **single mechanical point of failure** (needle tuning, vibration,
 fuel sloshing shifting CG as it empties, cold-soak at altitude, no restart-in-air), whereas
 the electric stack has no moving part that can seize. The honest summary: **issue #2 is
-right that fuel holds far more energy than a battery, and a .35 that does no worse than assumed
-here would cross with margin. What a stock .35 burns at light load is not established here,
+right that fuel holds far more energy than a battery, and a .35 that idles on 2 ml/min or less
+would cross with margin. What a stock .35 burns at light load is not established here,
 and on an unmanned over-water leg the electric powertrain also buys reliability.**
 
 **Has anyone actually done it?** A public search turns up **no piston-engined X8** — no
@@ -793,70 +809,93 @@ is the wrong engine for distance, and these videos say nothing about a .35.
 same propeller model as the electric chain, held to the engine's rated power and rpm. Dry
 weight 1.89 kg (estimates itemised in the code).
 
-**How the fuel is simulated.** Fuel flow = BSFC × shaft power at every step, so it follows the
-throttle. The tank drains, the aircraft gets lighter, the wing needs less lift, and drag and
+**How the fuel is simulated.** At full throttle the engine burns BSFC × shaft power. Throttled
+back it still burns fuel just to keep turning, so the flow is a Willans line, a fixed idle flow
+plus a straight line up to that same full-power figure, worked out at every step:
+
+`flow = idle + (1 − idle / full) × BSFC × P`, where `full = BSFC × 956 W`.
+
+The tank drains, the aircraft gets lighter, the wing needs less lift, and drag and
 power fall with it. In Gazebo the burned fuel's weight is cancelled by an upward force at the
 centre of gravity (inertia stays at its take-off value, which does not affect cruise energy).
 A flight ends on reaching the leg, or the engine stops when the tank is dry and the aircraft
 glides. These flights use sea-level standard air (1.225 kg/m³); §4b treats air density
 separately.
 
-**Where BSFC comes from.** It is **not measured for this engine**. What has been measured on
-small glow engines:
+**Where the two numbers come from.** Neither is **measured for this engine**. What has been
+measured on small glow engines:
 
 - 3–12 % overall efficiency across nine engines of 0.16–7.5 cm³
   ([Menon & Cadou 2013](https://doi.org/10.2514/1.B34638); from the abstract, full text not read);
 - a .15 at full throttle: about 6 % at peak power as delivered, and 2 kg/kWh (8.3 %) with the
   mixture leaned ([Menon, 2006 thesis](https://api.drum.lib.umd.edu/server/api/core/bitstreams/1e1717da-e90f-43f2-97a4-b5f6c8762e3f/content)).
 
-Part throttle is normally worse than full throttle, by an amount nobody has measured for this
-class. So four values fly: 1400, 2000, **3000** (the default) and 6000 g/kWh. Km southbound with
-20 % reserve, **calm / 7 m/s / 11 m/s**:
+Those are full-throttle figures, so four BSFC values fly: 1400, 2000, **3000** and 6000 g/kWh.
+The idle flow is a what-if band of **0, 2, 4 and 6 ml/min**; nothing here measures it, and
+**6, the worst, is used wherever one number is given**. For scale only: a .40 ran 6 oz of fuel
+in 20 minutes at mixed throttle, about 9 ml/min averaged over the flight (Joe Wagner,
+[Model Aviation, December 2004](https://library.modelaviation.com/article/engine-shop-200412)).
+Km southbound with 20 % reserve, **calm / 7 m/s / 11 m/s**:
 
-| BSFC (cruise ml/min at 3.5 kg) | 3.5 kg (1.61 kg fuel) | 4.5 kg (2.61 kg) | 6.0 kg (4.11 kg) |
+| BSFC g/kWh, idle ml/min (cruise ml/min at 3.5 kg) | 3.5 kg (1.61 kg fuel) | 4.5 kg (2.61 kg) | 6.0 kg (4.11 kg) |
 |---|---|---|---|
-| 1400 (1.7) | 779 / 521 / 320 | 1070 / 755 / 493 | 1369 / 1020 / 712 |
-| 2000 (2.4) | 545 / 365 / 224 | 749 / 528 / 345 | 958 / 714 / 499 |
-| 3000 (3.6) | 363 / 243 / 149 | 499 / 352 / 230 | 639 / 476 / 332 |
-| 6000 (7.2) | 182 / 122 / 75 | 250 / 176 / 115 | 319 / 238 / 166 |
+| 3000, idle 0 (3.3) | 364 / 243 / 150 | 500 / 352 / 230 | 639 / 476 / 332 |
+| 3000, idle 2 (5.7) | 210 / 158 / 114 | 317 / 243 / 181 | 447 / 354 / 270 |
+| 3000, idle 4 (8.3) | 154 / 123 / 96 | 241 / 194 / 154 | 355 / 291 / 234 |
+| **3000, idle 6** (11.0) | 125 / 104 / 84 | 199 / 166 / 136 | 300 / 252 / 209 |
+| 1400, idle 6 (9.6) | 179 / 157 / 138 | 289 / 255 / 224 | 449 / 397 / 350 |
+| 2000, idle 6 (10.1) | 151 / 130 / 110 | 243 / 209 / 178 | 373 / 322 / 276 |
+| 6000, idle 6 (14.0) | 88 / 69 / 52 | 136 / 108 / 83 | 197 / 159 / 125 |
 | *LiPo at the same weight* | 133 / 100 / 71 | 155 / 123 / 93 | 173 / 144 / 117 |
 
 Fuel needed to cross 150 km southbound:
 
-| BSFC | calm | 7 m/s | 11 m/s |
+| BSFC, idle | calm | 7 m/s | 11 m/s |
 |---|---|---|---|
-| 1400 | 0.30 kg | 0.45 kg | 0.75 kg |
-| 2000 | 0.40 kg | 0.60 kg | 1.10 kg |
-| 3000 | 0.60 kg | 0.95 kg | 1.65 kg |
-| 6000 | 1.25 kg | 2.10 kg | 3.60 kg |
+| 3000, idle 0 | 0.60 kg | 0.95 kg | 1.65 kg |
+| 3000, idle 2 | 1.15 kg | 1.55 kg | 2.15 kg |
+| 3000, idle 4 | 1.60 kg | 2.00 kg | 2.55 kg |
+| **3000, idle 6** | 1.95 kg | 2.40 kg | 2.90 kg |
+| 1400, idle 6 | 1.40 kg | 1.55 kg | 1.75 kg |
+| 2000, idle 6 | 1.60 kg | 1.90 kg | 2.20 kg |
+| 6000, idle 6 | 2.95 kg | 3.85 kg | 5.10 kg |
 
 **Fuel budget for the 150 km crossing**, alongside the battery crossings of §8: same weights and
-payloads, calm air, 1.77 kg of fuel loaded (about 2 L), of which 0.35 kg is the 20 % reserve
+payloads, calm air, 1.77 kg of fuel loaded (about 2 L), of which 0.35 kg is the 20 % reserve.
+Each cell is **kg used / kg over the reserve**; a negative figure eats into the reserve
 ([`logs/flights_glow.csv`](logs/flights_glow.csv), which also has the 170 km Havana rows):
 
-| build | all-up | BSFC 3000: used / left | over reserve | BSFC 6000: used / left | over reserve |
-|---|---|---|---|---|---|
-| base, 0 kg payload | 3.66 kg | 0.64 / 1.13 kg (64 %) | +0.77 kg | 1.15 / 0.62 kg (35 %) | +0.26 kg |
-| half, 0.75 kg | 4.41 kg | 0.77 / 1.00 kg (57 %) | +0.65 kg | 1.38 / 0.39 kg (22 %) | +0.03 kg |
-| full, 1.5 kg | 5.16 kg | 0.89 / 0.87 kg (49 %) | +0.52 kg | 1.61 / 0.15 kg (9 %) | **−0.20 kg** (into the reserve) |
+| BSFC 3000, idle ml/min | base, 3.66 kg, no payload | half, 4.41 kg, 0.75 kg | full, 5.16 kg, 1.5 kg |
+|---|---|---|---|
+| 0 | 0.64 / +0.77 | 0.77 / +0.65 | 0.89 / +0.52 |
+| 2 | 0.97 / +0.45 | 1.06 / +0.35 | 1.16 / +0.25 |
+| 4 | 1.27 / +0.15 | 1.34 / +0.08 | 1.42 / 0.00 |
+| **6** | 1.53 / **−0.12** | 1.59 / **−0.18** | 1.65 / **−0.24** |
 
-**Flown in Gazebo** ([`logs/gazebo_glow.csv`](logs/gazebo_glow.csv)), the fuel burning off as
-it goes. All three reached 150 km above the reserve:
+At 6 ml/min every build still reaches 150 km in calm air, but only on the reserve. Havana's
+170 km leaves the base build almost nothing and runs the other two dry short of it. The same
+6 ml/min at other BSFC values, kg over the reserve for base, half, full: 1400: +0.33, +0.31,
++0.29; 2000: +0.13, +0.10, +0.07; 6000: all three run dry, at 106–123 km.
 
-| flight | all-up | BSFC | time | fuel used | fuel left | over reserve | point-mass fuel used |
+**Flown in Gazebo** ([`logs/gazebo_glow.csv`](logs/gazebo_glow.csv)), the idle flow charged and
+the fuel burning off as it goes. All three reached 150 km; the two at 6 ml/min did so by eating
+into the reserve:
+
+| flight | all-up | idle, ml/min | time | fuel used | fuel left | over reserve | point-mass fuel used |
 |---|---|---|---|---|---|---|---|
-| base, 0 kg payload | 3.66 kg | 3000 | 3.7 h | 0.61 kg | 1.16 kg (65 %) | +0.80 kg | 0.64 kg |
-| base, 0 kg payload | 3.66 kg | 6000 | 3.8 h | 1.11 kg | 0.67 kg (38 %) | +0.31 kg | 1.15 kg |
-| full, 1.5 kg payload | 5.16 kg | 3000 | 3.1 h | 0.85 kg | 0.92 kg (52 %) | +0.56 kg | 0.89 kg |
+| base, 0 kg payload | 3.66 kg | 6 | 2.8 h | 1.52 kg | 0.25 kg (14 %) | **−0.10 kg** | 1.53 kg |
+| base, 0 kg payload | 3.66 kg | 4 | 3.1 h | 1.25 kg | 0.53 kg (30 %) | +0.17 kg | 1.27 kg |
+| full, 1.5 kg payload | 5.16 kg | 6 | 2.6 h | 1.62 kg | 0.15 kg (8 %) | **−0.21 kg** | 1.65 kg |
 
-The weight loss shows in the logs: from start to finish the fuel flow falls by 23 to 40 % and
-the aircraft slows by 1 to 2 m/s as it lightens. The flights use 4–5 % less fuel than the
-point-mass figures, in line with the simulated wing's ~6 % lower drag.
+The weight loss shows in the logs: from start to finish the fuel flow falls by 11 to 14 % (the
+idle part does not fall) and the aircraft slows by about 1 m/s as it lightens. The flights use
+1–2 % less fuel than the point-mass figures.
 
-So a propeller is what makes Gary's idea plausible: **in calm air a .35 X8 matches or beats a
-LiPo of the same all-up weight even at BSFC 6000**, and at 3000 it goes about three times as
-far. What remains open is the measurement, the 3 to 8 hours of single-engine running, and the
-installation on a tailless foam wing.
+So what a propeller buys Gary's idea depends on the idle flow. **At 6 ml/min a .35 X8 is no
+better than a LiPo at 3.5 kg** (125 against 133 km in calm air) and pulls ahead only with more
+fuel aboard (300 against 173 km at 6 kg). With no part-throttle penalty it would go nearly three
+times as far as the LiPo at 3.5 kg (364 km). What remains open is that measurement, the hours of
+single-engine running, and the installation on a tailless foam wing.
 
 #### 5e. Choosing the engine
 
@@ -867,7 +906,7 @@ Electric is the default everywhere. A fuel engine is used only when asked for:
 | crossing flights, point-mass | `cross_sim.py` | `engine_flights.py --engine turbine` | `engine_flights.py --engine glow` |
 | named-town reach and map | `reachability.py` | `reachability.py --engine turbine` | `reachability.py --engine glow` |
 | powertrain table and figure | `powertrain.py`, `powertrain_plot.py` | add `--engine turbine` | in the default output |
-| Gazebo flight | `run_x8.sh …` | `… --engine turbine --fuel-kg 1.17` | `… --engine glow --fuel-kg 1.77 --glow-bsfc 3000` |
+| Gazebo flight | `run_x8.sh …` | `… --engine turbine --fuel-kg 1.17` | `… --engine glow --fuel-kg 1.77 --glow-bsfc 3000 --glow-idle 6` |
 
 [`run_engine_flights.sh`](run_engine_flights.sh) `turbine|glow` flies the Gazebo set. For
 engine flights it also gives the simulated wing the wind-tunnel e = 0.61 (`--eff`).
@@ -876,7 +915,8 @@ the oracle and reach CSVs, the Gazebo world files and the autopilot's commands a
 byte-identical to the revision before the option was added, and that the powertrain CSV
 differs only in its glow fuel column (the efficiency correction of §5b).
 
-Reproduce: [`powertrain.py`](powertrain.py) (prints the table + `logs/powertrain_vs_speed.csv`),
+Reproduce: [`powertrain.py`](powertrain.py) (prints the table + `logs/powertrain_vs_speed.csv`
+and `logs/powertrain_glow.csv`),
 [`powertrain_plot.py`](powertrain_plot.py) (the figure),
 [`engine_flights.py`](engine_flights.py) (the fuel-engine flights,
 `logs/flights_{turbine,glow}.csv`).
@@ -1473,7 +1513,7 @@ run_x8.sh              headless accelerated Gazebo run harness
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, airspeed_swallow.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, airspeed_swallow.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_glow.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv
 plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map{,_turbine,_glow}.png, powertrain{,_turbine}.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 

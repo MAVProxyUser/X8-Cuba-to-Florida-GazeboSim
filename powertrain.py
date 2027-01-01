@@ -207,25 +207,19 @@ def range_electric(m_total, m_batt, V, batt_whkg=cs.BATT_WHKG, reserve=cs.RESERV
     dist = E * eta_chain * LD / (m_total * cs.G)           # m
     return dist / 1000.0, eta_chain
 
-def range_glow(m_total, m_fuel, V, engine, lhv_mj, prop=None,
-               cd0=cs.CD0_DEF, e=cs.E_DEF, reserve=cs.RESERVE):
-    """Glow range (km) by Breguet: fuel burns off, so integrate the log term.
-    Uses eta_prop at the start-of-cruise point (varies little over the burn).
-    Holds back the same reserve fraction as the battery case."""
-    m_fuel = m_fuel * (1.0 - reserve)        # fuel actually burned
-    T0, _ = cruise_thrust(m_total, V, cd0, e)
-    if prop:
-        n = prop.rpm_for_thrust(T0, V)
-        eta_prop = prop.perf(n, V)[2] if n else 0.65
-    else:
-        eta_prop = 0.65
-    eta_overall = engine.eta_thermal * eta_prop
-    W0, W1 = m_total * cs.G, (m_total - m_fuel) * cs.G
-    _, _, LD0, _ = cs.polar(m_total, V, cd0, e)
-    _, _, LD1, _ = cs.polar(m_total - m_fuel, V, cd0, e)
-    LD = 0.5 * (LD0 + LD1)                     # mean L/D over the burn
-    R = (eta_overall * lhv_mj * 1e6 / cs.G) * LD * math.log(W0 / W1)   # m
-    return R / 1000.0, eta_overall, eta_prop
+def glow_flight(m_total, m_fuel, bsfc=None, idle_ml=None):
+    """The .35 in still air, flown by engines.fly: fuel burns off, the airspeed is
+    re-chosen as it does, and the same reserve is held back as on the battery.
+    Fuel flow includes the part-throttle (idle) penalty of engines.py."""
+    import engines
+    kw = {} if bsfc is None else {"bsfc": bsfc}
+    if idle_ml is not None:
+        kw["idle_ml"] = idle_ml
+    eng = engines.GlowProp(**kw)
+    r = engines.fly(eng, m_total, m_fuel, course=cs.COURSE_DEG, takeoff=False)
+    D = cs.polar(m_total, r["V"], cs.CD0_DEF, cs.E_DEF)[3]
+    eta = D * r["V"] / (eng.fuel_kgps(D, r["V"]) * eng.lhv_mj * 1e6)   # fuel -> thrust, at the start
+    return dict(r, eta=eta)
 
 
 # ---------------------------------------------------------------------------
@@ -286,8 +280,10 @@ def main():
     elec_prop = Prop(14, 8)                 # X8 PNP: 14x8 folding
     motor     = Motor(kv=520, rm=0.060, i0=1.0)
     glow_prop = Prop(11, 6)                 # .35-appropriate 11x6
-    engine    = GlowEngine(eta_thermal=a.eta_thermal)
     lhv = glow_fuel_lhv(vol_nitro=a.nitro, vol_meoh=0.85 - a.nitro)
+    import engines
+    bsfc = 3600.0 / (a.eta_thermal * lhv)       # g/kWh at full throttle
+    glow = engines.GlowProp(bsfc=bsfc)          # idle penalty: engines.GLOW_IDLE_DEF
     lhv_whkg = lhv * 1e6 / 3600.0
 
     Vbr = cs.best_range_V_still(a.mass, cs.CD0_DEF, cs.E_DEF)
@@ -336,9 +332,9 @@ def main():
         ng = glow_prop.rpm_for_thrust(Treq, V)
         if ng:
             _, Psg, epg, Jg = glow_prop.perf(ng, V)
-            mdot = engine.fuel_flow(Psg, lhv)      # kg/s
+            gmin = glow.ml_min_power(Psg) * glow.fuel_rho      # g/min, idle penalty included
             row.update(g_rpm=round(ng*60), g_etaprop=round(epg, 3),
-                       g_gmin=round(mdot*1000*60, 1))
+                       g_gmin=round(gmin, 1))
         rows.append(row)
         print(f"   {V:3d}  {Treq:5.2f}   {row.get('e_rpm','-'):>7}  "
               f"{row.get('e_etaprop','-'):>5}  {row.get('e_etachain','-'):>5}  "
@@ -348,9 +344,9 @@ def main():
     # --- (C) RANGE: electric vs glow (full fuel, half fuel) ---
     print("\n(C) STILL-AIR RANGE at best-range speed (same airframe & MTOW)")
     r_el, ech = range_electric(a.mass, a.energy_kg, Vbr, motor=motor, prop=elec_prop)
-    r_gl, eo, epg = range_glow(a.mass, a.energy_kg, Vbr, engine, lhv, prop=glow_prop)
-    r_gh, _, _ = range_glow(a.mass - a.energy_kg/2, a.energy_kg/2, Vbr, engine, lhv,
-                            prop=glow_prop)
+    g_full = glow_flight(a.mass, a.energy_kg, bsfc=bsfc)
+    g_half = glow_flight(a.mass, a.energy_kg/2, bsfc=bsfc)    # the rest of the load is payload
+    r_gl, eo, r_gh = g_full["km"], g_full["eta"], g_half["km"]
     print(f"    ELECTRIC  LiPo {a.energy_kg} kg @ {cs.BATT_WHKG:.0f} Wh/kg, "
           f"eta_chain {ech:.3f}:   {r_el:6.0f} km")
     print(f"    GLOW      fuel {a.energy_kg} kg @ {lhv_whkg:.0f} Wh/kg, "
@@ -362,20 +358,24 @@ def main():
         v = "crosses" if r > cs.LEG_HAVANA else ("coast only" if r > cs.LEG_COAST else "SHORT")
         print(f"      {lbl:10s} {r:6.0f} km -> {v}")
 
-    # --- the number the glow case hangs on: fuel per unit of shaft work ---
-    rho_glow = sum(v * FUEL[k]["rho"] for k, v in
-                   (("methanol", 0.85 - a.nitro), ("nitro", a.nitro), ("oil", 0.15)))
-    ml_usable = a.energy_kg / rho_glow * 1000.0 * (1.0 - cs.RESERVE)
-    T_br, _ = cruise_thrust(a.mass, Vbr)
-    P_br = glow_prop.perf(glow_prop.rpm_for_thrust(T_br, Vbr), Vbr)[1]
-    print(f"\n(D) GLOW SENSITIVITY to BSFC (full fuel; cruise needs {P_br:.0f} W of shaft)")
-    print("      BSFC g/kWh   efficiency   cruise ml/min   range km   usable ml")
-    for bsfc in (1400.0, 2000.0, 3000.0, 6000.0):
-        et = 3.6 / (bsfc / 1000.0 * lhv)
-        rr, _, _ = range_glow(a.mass, a.energy_kg, Vbr, GlowEngine(eta_thermal=et), lhv,
-                              prop=glow_prop)
-        ml = bsfc * P_br / 1000.0 / rho_glow / 60.0
-        print(f"      {bsfc:8.0f}     {et:8.3f}     {ml:9.1f}      {rr:7.0f}     {ml_usable:.0f}")
+    # --- the two numbers the glow case hangs on, both unmeasured ---
+    print(f"\n(D) GLOW SENSITIVITY: still-air range km, full fuel, by idle flow (ml/min) and BSFC")
+    print("      BSFC g/kWh | " + " ".join(f"idle {i:.0f}" for i in engines.GLOW_IDLE_ML))
+    grid = []
+    for b in engines.GLOW_BSFC:
+        for idle in engines.GLOW_IDLE_ML:
+            r = glow_flight(a.mass, a.energy_kg, bsfc=b, idle_ml=idle)
+            grid.append(dict(bsfc=int(b), idle_ml=idle, V_start=round(r["V"], 1),
+                             ml_min_start=round(r["ml_min"], 2), eta_start=round(r["eta"], 4),
+                             range_km=round(r["km"], 1)))
+        print(f"      {b:10.0f} | " + " ".join(f"{g['range_km']:6.0f}" for g in grid[-len(engines.GLOW_IDLE_ML):]))
+    if not a.no_csv:
+        os.makedirs(LOGS, exist_ok=True)
+        path = os.path.join(LOGS, "powertrain_glow.csv")
+        with open(path, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(grid[0]), lineterminator="\n")
+            w.writeheader(); w.writerows(grid)
+        print(f"wrote {os.path.relpath(path, HERE)}")
 
     if a.engine == 'turbine':
         turbine_section(a, Vbr, r_el)

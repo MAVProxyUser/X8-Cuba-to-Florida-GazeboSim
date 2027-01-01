@@ -150,15 +150,24 @@ class Turbine(Engine):
 #   * a .15 glow (AP Yellowjacket, 2.46 cm3), full throttle: about 6 % at peak
 #     power as delivered; BSFC 2 kg/kWh (8.3 %) with the mixture leaned.  Menon,
 #     MS thesis, University of Maryland, 2006.
-# The X8 cruise needs about 7 % of the .35's rated power, and part throttle is
-# normally worse than full; how much worse is not measured.
+# These are FULL-THROTTLE figures; part throttle is charged separately (below).
 GLOW_BSFC = [1400.0, 2000.0, 3000.0, 6000.0]     # g per kWh of shaft work
 GLOW_BSFC_WHAT = {1400.0: "best of nine engines up to 7.5 cm3, about 12 %",
                   2000.0: ".15 with mixture leaned, 8.3 %",
                   3000.0: ".15 as delivered, about 6 %",
-                  6000.0: "assumed part-throttle penalty, nothing measured"}
+                  6000.0: "low end of the nine engines' range, about 3 %"}
 GLOW_BSFC_DEF = 3000.0
 GLOW_NITRO = 0.15
+# PART THROTTLE.  Best-range cruise needs about 7 % of the .35's rated power, and a
+# throttled engine still burns fuel just to keep turning.  Fuel flow is a Willans
+# line: a fixed idle flow plus a straight line up to the same full-power flow
+# (BSFC x rated power).  THE IDLE FLOW OF THIS ENGINE IS NOT MEASURED, so 0, 2, 4
+# and 6 ml/min are what-if values, and wherever one number is given it is the
+# WORST of them.  (For scale: a .40 ran 6 oz in 20 min at mixed throttle, about
+# 9 ml/min AVERAGE -- Wagner, Model Aviation, Dec 2004.)  Running the engine at
+# cruise rpm off a weighed tank would settle it.
+GLOW_IDLE_ML = [0.0, 2.0, 4.0, 6.0]             # ml/min; 0 = no penalty
+GLOW_IDLE_DEF = 6.0
 
 
 class GlowProp(Engine):
@@ -168,8 +177,8 @@ class GlowProp(Engine):
                    (("methanol", 0.85 - GLOW_NITRO), ("nitro", GLOW_NITRO), ("oil", 0.15)))
     lhv_mj = pt.glow_fuel_lhv(vol_meoh=0.85 - GLOW_NITRO, vol_nitro=GLOW_NITRO)
 
-    def __init__(s, bsfc=GLOW_BSFC_DEF):
-        s.bsfc = bsfc
+    def __init__(s, bsfc=GLOW_BSFC_DEF, idle_ml=GLOW_IDLE_DEF):
+        s.bsfc, s.idle_ml = bsfc, idle_ml
         s.engine = pt.GlowEngine()            # rating, rpm limit and mass
         s.prop = pt.Prop(11, 6)
         s.name = f"{s.engine.name} + {s.prop.name} prop"
@@ -201,9 +210,15 @@ class GlowProp(Engine):
                 lo = n
         return s.prop.perf(lo, V)[0]
 
+    def ml_min_power(s, P):
+        """Fuel flow at P watts of shaft power."""
+        flow = s.bsfc * P / 1000.0 / s.fuel_rho / 60.0
+        full = s.bsfc * s.engine.p_max / 1000.0 / s.fuel_rho / 60.0
+        return s.idle_ml + (1.0 - s.idle_ml / full) * flow
+
     def ml_min(s, T, V):
         P = s.shaft_power(T, V)
-        return None if P is None else s.bsfc * P / 1000.0 / s.fuel_rho / 60.0
+        return None if P is None else s.ml_min_power(P)
 
     def cruise_ml_min(s, mass=3.5):
         """Fuel flow at the still-air best-range cruise of a given weight."""
@@ -211,8 +226,16 @@ class GlowProp(Engine):
         return s.ml_min(cs.polar(mass, V, cs.CD0_DEF, cs.E_DEF)[3], V)
 
 
+def glow_variants():
+    """(label, engine) pairs the study tables fly: the idle-flow band at the
+    default BSFC, then the other BSFC values at the default (worst) idle flow."""
+    pairs = [(GLOW_BSFC_DEF, i) for i in GLOW_IDLE_ML]
+    pairs += [(b, GLOW_IDLE_DEF) for b in GLOW_BSFC if b != GLOW_BSFC_DEF]
+    return [(f"BSFC {b:.0f}, idle {i:.0f}", GlowProp(bsfc=b, idle_ml=i)) for b, i in pairs]
+
+
 def make(key, **kw):
-    """make('turbine') / make('glow', bsfc=3000.0)."""
+    """make('turbine') / make('glow', bsfc=3000.0, idle_ml=6.0)."""
     return {"turbine": Turbine, "glow": GlowProp}[key](**kw)
 
 

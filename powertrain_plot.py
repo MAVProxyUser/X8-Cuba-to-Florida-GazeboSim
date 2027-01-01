@@ -25,7 +25,9 @@ _ap.add_argument("--engine", choices=("turbine",), help="add an optional engine"
 ENGINE = _ap.parse_args().engine
 MASS, EKG = 3.5, 1.5
 elec_prop = pt.Prop(14, 8); motor = pt.Motor()
-glow_prop = pt.Prop(11, 6); engine = pt.GlowEngine()
+glow_prop = pt.Prop(11, 6)
+import engines
+glow = engines.GlowProp()                    # BSFC 3000, worst-case idle flow
 lhv = pt.glow_fuel_lhv()
 Vbr = cs.best_range_V_still(MASS, cs.CD0_DEF, cs.E_DEF)
 
@@ -39,8 +41,9 @@ for V in Vs:
     battW.append(el["P_elec"])
     ng = glow_prop.rpm_for_thrust(T, V)
     _, Psg, epg, _ = glow_prop.perf(ng, V)
-    grpm.append(ng * 60); gov.append(engine.eta_thermal * epg)
-    gmin.append(engine.fuel_flow(Psg, lhv) * 1000 * 60)
+    gm = glow.ml_min_power(Psg) * glow.fuel_rho                  # g/min
+    grpm.append(ng * 60); gov.append(T * V / (gm / 6e4 * lhv * 1e6))
+    gmin.append(gm)
 
 fig, ax = plt.subplots(2, 2, figsize=(12, 8.2))
 C_E, C_G, C_T = "#1f77b4", "#d62728", "#444444"
@@ -61,7 +64,7 @@ a.legend(h1 + h2, l1 + l2, fontsize=8, loc="upper center")
 # (2) chain efficiency
 a = ax[0, 1]
 a.plot(Vs, echain, color=C_E, lw=2.2, label="electric  ESC x motor x prop")
-a.plot(Vs, gov, color=C_G, lw=2.2, label=f"glow  thermal x prop (eta_th={engine.eta_thermal:.3f})")
+a.plot(Vs, gov, color=C_G, lw=2.2, label=f"glow  fuel -> thrust (idle {glow.idle_ml:.0f} ml/min)")
 a.axhline(0.48, color=C_E, ls=":", lw=1.2)
 a.text(Vs[-1], 0.49, "study eta 0.48", ha="right", fontsize=8, color=C_E)
 a.axvline(Vbr, color="#999", ls=":", lw=1)
@@ -75,7 +78,7 @@ a.plot(Vs, battW, color=C_E, lw=2.2, label="battery draw (W)")
 a.set_xlabel("airspeed (m/s)"); a.set_ylabel("electric power (W)", color=C_E)
 a.set_title("(3) Energy draw vs airspeed"); a.axvline(Vbr, color="#999", ls=":", lw=1)
 a3 = a.twinx()
-a3.plot(Vs, gmin, color=C_G, lw=2.2, ls="--", label="glow fuel (g/min)")
+a3.plot(Vs, gmin, color=C_G, lw=2.2, ls="--", label=f"glow fuel (g/min, idle {glow.idle_ml:.0f} ml/min)")
 a3.set_ylabel("glow fuel burn (g/min)", color=C_G)
 h1, l1 = a.get_legend_handles_labels(); h3, l3 = a3.get_legend_handles_labels()
 a.legend(h1 + h3, l1 + l3, fontsize=8, loc="upper left")
@@ -98,14 +101,15 @@ if ENGINE == "turbine":
 # (4) range bars
 a = ax[1, 1]
 r_el, _ = pt.range_electric(MASS, EKG, Vbr, motor=motor, prop=elec_prop)
-r_gf, _, _ = pt.range_glow(MASS, EKG, Vbr, engine, lhv, prop=glow_prop)
-r_gh, _, _ = pt.range_glow(MASS - EKG / 2, EKG / 2, Vbr, engine, lhv, prop=glow_prop)
-pess = pt.GlowEngine(eta_thermal=3.6 / (6.0 * lhv))                      # BSFC 6000
-r_g6, _, _ = pt.range_glow(MASS, EKG, Vbr, pess, lhv, prop=glow_prop)
-labels = [f"electric\nLiPo {EKG} kg", f"glow {EKG} kg\nBSFC 3000",
-          f"glow {EKG/2} kg\nBSFC 3000", f"glow {EKG} kg\nBSFC 6000"]
-vals = [r_el, r_gf, r_gh, r_g6]
-cols = [C_E, C_G, "#f1a0a0", "#f7c6c6"]
+g_full = pt.glow_flight(MASS, EKG)["km"]
+g_half = pt.glow_flight(MASS, EKG / 2)["km"]      # the rest of the load is payload
+g_2 = pt.glow_flight(MASS, EKG, idle_ml=2.0)["km"]
+g_0 = pt.glow_flight(MASS, EKG, idle_ml=0.0)["km"]
+d = f"{engines.GLOW_IDLE_DEF:.0f}"
+labels = [f"electric\nLiPo {EKG} kg", f"glow {EKG} kg\nidle {d}", f"glow {EKG/2} kg\nidle {d}",
+          f"glow {EKG} kg\nidle 2", f"glow {EKG} kg\nidle 0"]
+vals = [r_el, g_full, g_half, g_2, g_0]
+cols = [C_E, C_G, "#f1a0a0", "#f7c6c6", "#fbe3e3"]
 if TURB:
     import engines
     labels.append(f"turbine\nkerosene {EKG} kg"); cols.append("#7b3fa0")
@@ -117,7 +121,7 @@ a.axhline(cs.LEG_HAVANA, color="#080", ls="--", lw=1.3)
 a.text(-0.4, cs.LEG_HAVANA + 8, "150 / 170 km", ha="left", fontsize=8, color="#080")
 for b, v in zip(bars, vals):
     a.text(b.get_x() + b.get_width() / 2, v + 20, f"{v:.0f} km", ha="center", fontsize=9)
-a.set_ylabel("still-air range (km)"); a.set_title("(4) Range: same airframe & MTOW 3.5 kg")
+a.set_ylabel("still-air range (km)"); a.set_title("(4) Range at 3.5 kg (glow: BSFC 3000, idle unmeasured)")
 a.set_ylim(0, max(vals) * 1.15)
 
 fig.suptitle("X8 powertrain: Battery->ESC->motor->prop->thrust  vs  fuel->.35 glow->prop->thrust"

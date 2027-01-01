@@ -11,10 +11,10 @@ export X8_BUILD_ARGS="--eff 0.61"
 export GZ_PARTITION="${GZ_PARTITION:-x8_engine_$$}"
 
 "$PY" "$HERE/engine_flights.py" --engine "$ENGINE" --list-runs |
-while read -r LABEL AUW FUEL LAUNCH LEG BSFC; do
+while read -r LABEL AUW FUEL LAUNCH LEG BSFC IDLE; do
   VTAS=21; EXTRA=""
   if [ "$ENGINE" = glow ]; then VTAS=12; fi
-  if [ "$BSFC" != "-" ]; then EXTRA="--glow-bsfc $BSFC"; fi
+  if [ "$BSFC" != "-" ]; then EXTRA="--glow-bsfc $BSFC --glow-idle $IDLE"; fi
   # </dev/null keeps the run from swallowing the rest of the list
   "$HERE/run_x8.sh" "$LABEL" "$AUW" "$VTAS" 0 110 "$LEG" 10 \
       --engine "$ENGINE" --fuel-kg "$FUEL" $EXTRA --e 0.61 --launch-force "$LAUNCH" \

@@ -90,7 +90,11 @@ class Pilot:
         if args.engine!="electric":
             import engines, cross_sim
             s.cs=cross_sim
-            s.eng=engines.make(args.engine, **({"bsfc":args.glow_bsfc} if args.engine=="glow" and args.glow_bsfc else {}))
+            kw={}
+            if args.engine=="glow":
+                if args.glow_bsfc: kw["bsfc"]=args.glow_bsfc
+                if args.glow_idle is not None: kw["idle_ml"]=args.glow_idle
+            s.eng=engines.make(args.engine, **kw)
             s.burned=s.eng.takeoff_kg                    # same allowance as the point-mass flights
             s.glide=PI(0.02, 0.002, -0.17, 0.17)
         os.makedirs(os.path.dirname(args.csv), exist_ok=True)
@@ -407,6 +411,7 @@ def main():
     ap.add_argument("--engine", choices=("electric","turbine","glow"), default="electric")
     ap.add_argument("--fuel-kg", type=float, default=0.0)   # fuel engines: kg of fuel, included in --mass
     ap.add_argument("--glow-bsfc", type=float)              # glow: g/kWh of shaft work (default engines.GLOW_BSFC_DEF)
+    ap.add_argument("--glow-idle", type=float)              # glow: idle flow ml/min (default engines.GLOW_IDLE_DEF)
     ap.add_argument("--e", type=float, default=0.70)        # Oswald for the throttle feed-forward
     ap.add_argument("--wall-timeout", type=float, default=600.0)
     a=ap.parse_args()

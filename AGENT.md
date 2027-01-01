@@ -76,8 +76,8 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `payload_plan.py` | right-size battery → max payload at each AUW | `logs/payload_plan.csv` |
 | `chemistry.py`, `seasonal.py`, `verdict.py` | chemistry/season/verdict tables | `logs/*.csv` |
 | `si_anode.py` | silicon-anode landscape: real Amprius silicon specs vs oracle (§6b) | `logs/si_anode.csv`, `plots/si_anode.png` |
-| `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2); `--engine turbine` | `logs/powertrain_vs_speed.csv` |
-| `engines.py` | OPTIONAL fuel engines (`--engine turbine|glow`); electric is always the default (§5e) | — |
+| `powertrain.py` | motor+prop+velocity thrust; electric vs .35-glow range (§5b, issue #2); `--engine turbine` | `logs/powertrain_vs_speed.csv`, `powertrain_glow.csv` |
+| `engines.py` | OPTIONAL fuel engines (`--engine turbine|glow`); electric is always the default (§5e). Glow idle flow is unmeasured: the worst what-if value, 6 ml/min, is the default | — |
 | `engine_flights.py` | crossing flights with a fuel engine vs electric; `--gazebo` summary (§5c, §5d) | `logs/flights_*.csv`, `logs/gazebo_*.csv` |
 | `run_engine_flights.sh` | Gazebo flights of a fuel engine | `logs/<label>.csv` |
 | `check_electric_default.py` | proves the engine option leaves the electric default byte-identical | — |
