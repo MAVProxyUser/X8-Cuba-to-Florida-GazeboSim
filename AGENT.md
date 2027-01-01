@@ -68,7 +68,7 @@ Also: Gryte et al. ICUAS 2018 (wind tunnel), public model `github.com/krisgry/x8
 | `run_x8.sh` | headless accelerated Gazebo leg (LABEL MASS VTAS WIND ... ) | `logs/<label>*.csv` |
 | `aero_model_check.py` | validate oracle parabola vs NTNU polynomial (e-fit) | prints |
 | `excrescence_drag.py` | **dirty-airframe** parasite-drag buildup + clean/dirty re-run | `logs/excrescence.csv` |
-| `density_altitude.py` | density-altitude sensitivity (range is ~ρ-independent) | `logs/density.csv` |
+| `density_altitude.py` | density-altitude sensitivity: range ~ρ-independent + MTOW power-to-sustain margin (§4b) | `logs/density.csv`, `logs/density_power_margin.csv` |
 | `distances.py` | crossing-distance provenance (haversine; nm/sm; "90 miles") | `logs/distances.csv` |
 | `render_model.py` | render the real X8 **scan** + fitted hardware (OpenSCAD); export OBJ | `plots/x8_model_dirty.png`, `plots/x8_model.obj` |
 | `scan_to_model.py` | one-time: orient + scale a community X8 EPO scan to 2120 mm span | `assets/x8_airframe.obj` |

@@ -396,6 +396,25 @@ stall speed move. The study reports ISA ρ = 1.225; the realistic warm-winter ρ
 crossing energy by **< 1 %**. The real weather risk over the Straits is the **wind** (already
 modelled in full, §9–§11), not density-altitude.
 
+**"But on the margins — can it still *sustain altitude*?"** That is the sharper version of the
+critique, and it is a **power** question, not an energy one. So [`density_altitude.py`](density_altitude.py)
+answers it at the worst case — **MTOW, 6.0 kg** — computing the minimum electrical power to hold level
+flight across the same density band and comparing it to the **400–800 W** electric powertrain envelope
+(§5b) → [`logs/density_power_margin.csv`](logs/density_power_margin.csv):
+
+| scenario | ρ (kg/m³) | density alt | min power to hold altitude | vs 400 W | vs 800 W |
+|---|---|---|---|---|---|
+| cold front | 1.252 | −230 m | 154 W | 2.6× | 5.2× |
+| ISA ref | 1.225 | 0 | 155 W | 2.6× | 5.2× |
+| warm winter | 1.190 | +300 m | 158 W | 2.5× | 5.1× |
+| hot day | 1.163 | +540 m | 159 W | 2.5× | 5.0× |
+| very hot | 1.142 | +730 m | 161 W | 2.5× | 5.0× |
+
+Even at MTOW the altitude-hold floor is **≈ 154–161 W** — density-altitude moves it only **+5 %** from
+the coldest to the hottest realistic air, and it stays **2.5–5×** under the powertrain the whole way. So
+density-altitude cannot "starve" altitude-hold on this airframe: the headroom it eats into is a factor of
+several, not a sliver. (The `--rho` knob below lets you re-check any density directly.)
+
 **This is a distinct effect from thermals.** *Density-altitude* is temperature and pressure
 setting the air's **density ρ** (`ρ = P/RT`) — the mechanism modelled here, which changes TAS,
 power and stall speed but not energy-to-cross. *Thermals* are **convective updrafts that add
