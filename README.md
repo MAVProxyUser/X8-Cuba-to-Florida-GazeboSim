@@ -14,7 +14,7 @@ Corrections are welcome and make it better.
 > community suggestions and corrections. Sections are re-run as fixes land, so some figures,
 > flight logs, and tables may be **stale at any given moment** — treat the current outputs as
 > **provisional, not final**. In particular, the Gazebo flight section (§8) is being re-flown
-> on a real flight-controller autopilot (SITL), which will supersede the earlier hand-flown runs.
+> on a real flight-controller autopilot (**NinjaPilot SITL, §8a**), which will supersede the earlier hand-flown runs.
 
 <br clear="right"/>
 
@@ -909,51 +909,13 @@ fuel aboard (300 against 173 km at 6 kg). With no part-throttle penalty it would
 times as far as the LiPo at 3.5 kg (364 km). What remains open is that measurement, the hours of
 single-engine running, and the installation on a tailless foam wing.
 
-##### The throttle from the real flight code (SITL)
+##### Flown by the real flight code (SITL) → §8a
 
-The idle-flow band above assumes the cruise throttle. It can instead come from the flight code that
-would actually fly the mission. In SITL
-([`sitl/run_fixedwing.sh`](sitl/run_fixedwing.sh), aids and limits listed in
-[`sitl/DESIGN.md`](sitl/DESIGN.md)) NinjaPilot's fixed-wing path follower flies the X8 and sets
-the motor pulse itself; [`sitl/fc_fuel.py`](sitl/fc_fuel.py) reads that pulse and the airspeed
-from the flight controller's own onboard log
-([`logs/sitl_cruise_19.csv`](logs/sitl_cruise_19.csv),
-[`_22.csv`](logs/sitl_cruise_22.csv)) and works out the .35's fuel at BSFC 3000
-([`logs/sitl_fuel.csv`](logs/sitl_fuel.csv)):
-
-| flown by the flight code | throttle (sim motor) | .35 power | idle 0 | 2 | 4 | 6 ml/min |
-|---|---|---|---|---|---|---|
-| 19.0 m/s | 0.21 | 157 W (16 % of rated) | 9.0 | 10.7 | 12.4 | 14.1 ml/min |
-| 22.0 m/s | 0.26 | 233 W (24 %) | 13.4 | 14.9 | 16.4 | 17.9 ml/min |
-
-Throttle is held steady in both, so these are plain cruise points. The simulation burns no fuel
-and its motor is not a glow engine: this is arithmetic on the log, and the simulated wing's drag
-is 7 % under the oracle's. The flight code has not yet held 17 m/s or slower, which is where most
-of the fuel budget cruises (11.5 m/s with no idle flow, 15.5 with 6 ml/min), so the crossing below
-uses the point-mass model with the same fuel line.
-
-The same 150 km crossing, flown straight from the flight code's log — **kg used / kg left over the
-20 % reserve**, BSFC 3000 — agrees with the §5d crossing table above and adds the 7 m/s wind and
-tank-dry cases ([`logs/sitl_fuel_crossing.csv`](logs/sitl_fuel_crossing.csv), which also has BSFC
-2000):
-
-| build, wind | idle 0 | 2 ml/min | 4 ml/min | 6 ml/min |
-|---|---|---|---|---|
-| base, calm | 0.64 / +0.77 | 0.97 / +0.45 | 1.27 / +0.15 | 1.54 / **−0.12** |
-| half, calm | 0.77 / +0.65 | 1.06 / +0.35 | 1.34 / +0.08 | 1.59 / **−0.18** |
-| full, calm | 0.89 / +0.52 | 1.16 / +0.25 | 1.42 / 0.00 | 1.65 / **−0.24** |
-| base, 7 m/s | 0.87 / +0.54 | 1.25 / +0.17 | 1.56 / **−0.15** | tank dry |
-| full, 7 m/s | 1.12 / +0.29 | 1.43 / **−0.01** | 1.70 / **−0.29** | tank dry |
-
-- **Idle flow is the number that decides the crossing.** At 4 ml/min the calm crossing holds with
-  almost nothing spare; at 6 it eats into the reserve. In the 7 m/s wind it needs about 2 ml/min
-  or less.
-- The airplane should also cruise faster than before (base build: 11.5 m/s with no idle flow,
-  15.5 m/s at 6 ml/min), since every extra minute in the air costs idle fuel.
-- It still **matches or beats a LiPo of the same weight and payload** at 6 ml/min: calm-air range
-  138 / 132 / 127 km (base / half / full) against 138 / 114 / 97 km.
-- **Measure it:** run the engine at cruise rpm with the prop on, on a weighed tank. That one
-  bench test replaces both this assumption and the BSFC range.
+The throttle these fuel numbers assume can instead come from the **actual flight-controller
+firmware** flying the mission — the real autopilot picks the throttle itself, and its own onboard
+log gives the same crossing picture. That has its own section now, with the NinjaPilot/OpenPilot
+SITL setup, the logs pulled from the flight controller, and a stats-by-flight-type summary:
+**§8a**.
 
 #### 5e. Choosing the engine
 
@@ -1248,6 +1210,97 @@ rtf = 10 retraces the **cruise airspeed, thrust and power to ≤ 0.1 %** (BASE: 
 252.3→252.6 Wh, 72.7→72.7 W cruise), differing only in log density
 (`run_x8.sh <label> <mass> <vtas> 0 110 150000 10`).
 
+## 8a. Flown on the real flight controller (NinjaPilot SITL)
+
+Everything in §8 is flown by the study's own throwaway autopilot ([`x8_pilot.py`](x8_pilot.py)).
+The stronger check is to hand the mission to the **actual flight-controller firmware** and read
+its own telemetry back. **NinjaPilot** — a fork of **OpenPilot 15.02** — runs
+software-in-the-loop (SITL) against the same Gazebo X8: its `FixedWingPathFollower` flies the
+aircraft and sets the motor pulse and elevons itself, in place of `x8_pilot.py`. Every number
+here is read from the **flight controller's own onboard log** (its `DebugLog`, pulled out of the
+running firmware), not from the simulator's truth state.
+
+- **Run it:** [`sitl/run_fixedwing.sh`](sitl/run_fixedwing.sh) — simulation aids and current
+  limits in [`sitl/DESIGN.md`](sitl/DESIGN.md).
+- **The logs pulled from the FC:** [`logs/sitl_cruise_19.csv`](logs/sitl_cruise_19.csv) and
+  [`logs/sitl_cruise_22.csv`](logs/sitl_cruise_22.csv) — `t_s, throttle_us, airspeed_ms` straight
+  off the autopilot, one steady cruise each at 19 and 22 m/s.
+- **What reads them:** [`sitl/fc_fuel.py`](sitl/fc_fuel.py) turns the logged throttle + airspeed
+  into the .35 glow engine's fuel at each idle-flow assumption →
+  [`logs/sitl_fuel.csv`](logs/sitl_fuel.csv),
+  [`logs/sitl_fuel_crossing.csv`](logs/sitl_fuel_crossing.csv).
+
+### Every flight type we flew, at a glance
+
+One row per thing actually flown in Gazebo, with its headline result. Electric is Wh on the fixed
+2.2 kg Li-ion pack; the .35 glow is kg of fuel on a 1.77 kg tank; the SITL rows are the real
+autopilot's own cruise, with the .35 fuel read from its log. Full **150 km calm crossing, 20 %
+reserve**, unless noted. Sources: [`logs/flight_stats.csv`](logs/flight_stats.csv),
+[`logs/gazebo_glow.csv`](logs/gazebo_glow.csv), [`logs/sitl_fuel.csv`](logs/sitl_fuel.csv).
+
+| Flight type | Flown by | Payload → AUW | Cruise | Used | Over 20 % reserve | 150 km? |
+|---|---|---|---|---|---|---|
+| **Electric — BASE** | `x8_pilot.py` (§8) | 0 kg → 3.66 kg | 12.0 m/s | 286 Wh | **+110 Wh** | ✅ |
+| **Electric — HALF** | `x8_pilot.py` (§8) | 0.75 kg → 4.41 kg | 13.2 m/s | 344 Wh | **+52 Wh** | ✅ |
+| **Electric — FULL** | `x8_pilot.py` (§8) | 1.5 kg → 5.16 kg | 14.2 m/s | 403 Wh | **−7 Wh** | ✅ into reserve |
+| **.35 glow — idle 4** | glow harness (§5d) | 0 kg → 3.66 kg | 13.6 m/s | 1.25 kg | **+0.17 kg** | ✅ |
+| **.35 glow — idle 6** | glow harness (§5d) | 0 kg → 3.66 kg | 14.9 m/s | 1.52 kg | **−0.10 kg** | ✅ into reserve |
+| **.35 glow — idle 6** | glow harness (§5d) | 1.5 kg → 5.16 kg | 16.0 m/s | 1.62 kg | **−0.21 kg** | ✅ into reserve |
+| **SITL cruise** | **NinjaPilot FW follower** | cruise hold | 19.0 m/s | throttle 0.21 → 157 W (16 % rated) | 9.0–14.1 ml/min\* | cruise point |
+| **SITL cruise** | **NinjaPilot FW follower** | cruise hold | 22.0 m/s | throttle 0.26 → 233 W (24 %) | 13.4–17.9 ml/min\* | cruise point |
+
+\*The SITL rows are the autopilot holding a steady cruise, not a full leg — the sim motor is
+electric and burns no fuel, so the fuel figure is the .35's flow at **BSFC 3000, idle 0→6 ml/min**
+computed from the logged throttle. The autopilot has **not yet held the slower 11.5–15.5 m/s
+best-range cruise**, so the end-to-end crossing fuel is taken point-mass from the same fuel line
+(below), not flown leg-length. The three electric and three glow rows **are** full flown 150 km
+crossings.
+
+### The throttle the autopilot actually used
+
+Holding cruise, the real flight code sets these — and the .35's fuel the logged throttle implies
+at BSFC 3000 ([`logs/sitl_fuel.csv`](logs/sitl_fuel.csv)):
+
+| flown by the flight code | throttle (sim motor) | .35 power | idle 0 | 2 | 4 | 6 ml/min |
+|---|---|---|---|---|---|---|
+| 19.0 m/s | 0.21 | 157 W (16 % of rated) | 9.0 | 10.7 | 12.4 | 14.1 ml/min |
+| 22.0 m/s | 0.26 | 233 W (24 %) | 13.4 | 14.9 | 16.4 | 17.9 ml/min |
+
+This is arithmetic on the log: the simulated wing's drag runs **7 % under the oracle's**, and the
+throttle is held steady, so both are plain cruise points.
+
+### The same crossing, from the flight code's log
+
+The 150 km crossing read straight off the autopilot's log — **kg used / kg left over the 20 %
+reserve**, BSFC 3000 — agrees with the §5d crossing table and adds the 7 m/s wind and tank-dry
+cases ([`logs/sitl_fuel_crossing.csv`](logs/sitl_fuel_crossing.csv), which also carries BSFC 2000):
+
+| build, wind | idle 0 | 2 ml/min | 4 ml/min | 6 ml/min |
+|---|---|---|---|---|
+| base, calm | 0.64 / +0.77 | 0.97 / +0.45 | 1.27 / +0.15 | 1.54 / **−0.12** |
+| half, calm | 0.77 / +0.65 | 1.06 / +0.35 | 1.34 / +0.08 | 1.59 / **−0.18** |
+| full, calm | 0.89 / +0.52 | 1.16 / +0.25 | 1.42 / 0.00 | 1.65 / **−0.24** |
+| base, 7 m/s | 0.87 / +0.54 | 1.25 / +0.17 | 1.56 / **−0.15** | tank dry |
+| full, 7 m/s | 1.12 / +0.29 | 1.43 / **−0.01** | 1.70 / **−0.29** | tank dry |
+
+- **Idle flow is the number that decides the crossing.** At 4 ml/min the calm crossing holds with
+  almost nothing spare; at 6 it eats into the reserve; in the 7 m/s wind it needs about 2 ml/min
+  or less.
+- The airplane should also cruise faster than before (base build: 11.5 m/s with no idle flow,
+  15.5 m/s at 6 ml/min), since every extra minute in the air costs idle fuel.
+- At 6 ml/min the .35 still **matches or beats a LiPo of the same weight and payload**: calm-air
+  range 138 / 132 / 127 km (base / half / full) against the LiPo's 138 / 114 / 97 km.
+- **Measure it:** run the engine at cruise rpm with the prop on, on a weighed tank. That one
+  bench test replaces both the idle-flow assumption and the BSFC range.
+
+### Limits of the SITL runs so far
+
+The autopilot flies and logs a steady cruise, but **has not yet held 17 m/s or slower** (where
+most of the fuel budget actually cruises), and the wind-affected and full best-range legs are not
+yet flown end-to-end on it — so those still use the oracle/point-mass model with the same fuel
+line. Flying the **M5 crossing and M6 wind** missions entirely under the autopilot is the open
+follow-on (§12); the firmware itself is unchanged (the prebuilt SITL binary serves).
+
 ## 9. Weather: winter winds, and the thermal correction
 
 **Winds (Dec–Feb), sourced.** Two alternating regimes over the Straits:
@@ -1419,8 +1472,9 @@ Numbers trace to [`airspeed_swallow.py`](airspeed_swallow.py) → [`logs/airspee
   hold cruise through a wind-affected launch, so wind crossings are not yet flown in
   Gazebo. This is a limitation of that minimal pilot, **not** the airframe physics (a real
   launch reaches flying speed regardless of wind, and a headwind only raises airspeed). The
-  proper fix — flying the mission on the real fixed-wing flight controller in SITL — is in
-  progress.
+  proper fix — flying the mission on the real fixed-wing flight controller in SITL (**§8a**) —
+  is under way: it holds a steady cruise and logs its own throttle, but has not yet flown the
+  slower best-range or wind legs end-to-end.
 - **The drag polar is fit to the NTNU wind tunnel** (e = 0.61, ~2 % at cruise, §4) — tight,
   but still a parabola standing in for a polynomial, and the installed η = 0.48 carries its
   own ±few-% uncertainty from the single logged flight. The reinforced **MTOW/payload spec is
@@ -1430,11 +1484,12 @@ Numbers trace to [`airspeed_swallow.py`](airspeed_swallow.py) → [`logs/airspee
   the dirty-airframe ΔCD0 (+23 % CD0, upper bound) and the realistic Straits density band
   are bounded sensitivities that *sharpen* the verdict (FULL into reserve) rather than
   overturn it.
-- **CFD cross-check (§4c):** an OpenFOAM RANS on the real scan reproduces `CD0` to −0.3 %
-  (0.0235 vs 0.0236) and a physical lift curve; a steady coarse-mesh RANS on foam-scan
-  geometry does **not** resolve induced drag, so `e` stays wind-tunnel-anchored (its
-  physical bound is the `cfd_crosscheck.py` buildup). A mesh-converged CFD `e` match is the
-  one remaining optional completeness item, not a prerequisite.
+- **CFD cross-check (§4c):** an OpenFOAM RANS on the real scan reproduces `CD0` to within
+  ~8 % (0.0216 vs 0.0236) and a physical lift curve; a steady RANS on foam-scan geometry does
+  **not** resolve induced drag — even a faithful 13.7 M-cell rebuild gives a mesh-fragile,
+  sign-flipping drag at `α=6°` — so `e` stays wind-tunnel-anchored (its physical bound is the
+  `cfd_crosscheck.py` buildup). The multi-angle-polar item is closed (issue #3): the full-mesh
+  re-run showed more angles cannot pin `e`.
 - The study answers **airframe/energy feasibility**, not regulatory, legal, or
   airspace questions (crossing international water into Cuba is obviously those too).
 
@@ -1568,10 +1623,11 @@ x8_planform.json       X8 outline measured from a photo; reference only — the 
 x8_build.py            parametric Gazebo world+model (SDF) generator (--dirty, --rho, --mesh-visual)
 x8_pilot.py            sim-time fixed-wing autopilot (body-torque attitude + cruise)
 run_x8.sh              headless accelerated Gazebo run harness
+sitl/                  X8 flown by the real NinjaPilot (OpenPilot 15.02) flight controller in SITL (§8a): run_fixedwing.sh, fc_fuel.py, DESIGN.md
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, airspeed_swallow.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_glow.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, airspeed_swallow.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_glow.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv, sitl_cruise_{19,22}.csv, sitl_fuel{,_crossing}.csv
 plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map{,_turbine,_glow}.png, powertrain{,_turbine}.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 
