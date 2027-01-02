@@ -381,9 +381,9 @@ Net effect: BASE and HALF still clear the reserve; **FULL digs deeper into it** 
 **sharpens** the existing verdict that the heavy-payload crossing is calm-air-only (§11).
 
 *Could CFD (OpenFOAM) back up the drag?* It does — see **§4c**, where an independent 3-D RANS
-on the real scan reproduces the wind-tunnel `CD0` to under 1 %. It confirms the zero-lift drag
-rather than the excrescence `ΔCD0`, which is exactly the part the component buildup already
-right-sizes against the real-flight anchor; the two are complementary.
+on the real scan corroborates the wind-tunnel `CD0` to within steady-RANS accuracy (~8 %). It
+confirms the zero-lift drag rather than the excrescence `ΔCD0`, which is exactly the part the
+component buildup already right-sizes against the real-flight anchor; the two are complementary.
 
 **You can also *see* it.** A full-span OpenFOAM RANS ([`cfd/flowviz/`](cfd/flowviz/)) pictures how the
 hardware disturbs the flow — surface pressure coefficient `Cp` and velocity streamlines over the real
@@ -453,32 +453,44 @@ The oracle and Gazebo are the first two models; here is a **third, fully indepen
 one. [`cfd/`](cfd/) is a runnable OpenFOAM (v2612) case: a steady incompressible RANS
 (k-ω SST `simpleFoam`) around the **real 3-D scan** of the airframe
 ([`assets/x8_airframe.obj`](assets/x8_airframe.obj)), half-model with a symmetry plane,
-at the cruise Reynolds number (≈ 3.3×10⁵). Two meshes were needed, and the reason is
-itself part of the story (below).
+at the cruise Reynolds number (≈ 3.3×10⁵). What a steady RANS on this geometry can and
+cannot resolve is itself part of the story (below).
 
-![OpenFOAM RANS: CD0 matches the wind tunnel to <1%; lift curve physical; induced drag under-resolved](plots/cfd_openfoam.png)
+![OpenFOAM RANS: CD0 within ~8% of the wind tunnel; lift curve physical; induced-drag sign not resolved even at 13.7 M cells](plots/cfd_openfoam.png)
 
-- **The zero-lift drag lands on the nose: `CD0 = 0.0235` vs the wind tunnel's `0.0236`
-  (−0.3 %).** An independent 3-D RANS reproducing the single most important drag number
-  to under a percent is a real corroboration, not a coincidence. (`CD0` is read at `α=0`,
-  where there is no lift and so no leading-edge-suction artifact; it converges fast on the
-  0.8 M-cell mesh.)
-- The **lift-curve slope** comes out `CLα ≈ 3.82 /rad` — below the thin-wing `~4.7 /rad`,
+- **The zero-lift drag corroborates the wind tunnel to within RANS accuracy: `CD0 = 0.0216`
+  vs the wind tunnel's `0.0236` (−8.4 %).** `CD0` is read at `α=0`, where there is no lift and
+  so no leading-edge-suction artifact. An earlier coarse 0.8 M-cell realization had landed at
+  `0.0235`; the converged 13.7 M-cell mesh lands at `0.0216`. Across both, the independent 3-D
+  RANS brackets the wind-tunnel `CD0` to **within ~8 %** — a real, model-independent
+  corroboration of the single most important drag number, to the accuracy a steady RANS on
+  scanned foam can honestly claim. (It is *not* the sub-percent match an earlier write-up
+  reported from one lucky mesh realization; a full-mesh re-run corrected that — see the
+  provenance note below.)
+- The **lift-curve slope** comes out `CLα ≈ 3.67 /rad` — below the thin-wing `~4.7 /rad`,
   exactly as a thick, blunt foam section should.
-- **The induced-drag honesty — and why it took a second mesh.** The first 0.8 M-cell mesh
-  had leading-edge cells (~6.25 mm) *coarser than the scanned foam's LE radius* (~2–5 mm),
-  so it saw a sharp edge, over-predicted LE suction, and `CD` *fell with CL and even went
-  slightly negative at α=6°* — a pure mesh artifact. A rebuilt **13.7 M-cell mesh** (LE
-  resolved to 1.56 mm, with tip- and wake-refinement boxes to carry the trailing vortex)
-  fixes the sign: the converged `α=6°` solve gives a **physical `CD = 0.0325` at `CL = 0.42`**
-  (≈ 8.6 h wall-clock). That cruise-`CL` drag sits **~17 % *below* the study's own polar**
-  (`0.0393` at the same `CL`), so the wind-tunnel polar is, if anything, *conservative* at
-  cruise. But even at 13.7 M cells the drag-rise implies `e ≈ 1.06` — **above 1, i.e. below
-  the elliptical-wing minimum** — so the RANS still under-predicts the trailing-vortex drag
-  on this scanned geometry. **No Oswald `e` is fit from CFD; `e = 0.61` stays anchored to the
-  wind tunnel, where it belongs.** A fully converged multi-angle polar on the 13.7 M mesh
-  (≈ 8.6 h per angle) is tracked as [issue&nbsp;#3](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/3);
-  it would sharpen the curve but, for the reason just given, cannot be expected to pin `e`.
+- **The induced-drag honesty — the one thing CFD cannot pin here.** The drag at incidence is
+  the small residual of two near-canceling pressure integrals (leading-edge suction vs
+  pressure recovery), and on this scanned-foam geometry a steady RANS does not resolve it —
+  **not even at 13.7 M cells**. A coarse 0.8 M-cell mesh gave `CD` *falling with CL and going
+  slightly negative at α=6°*; a rebuilt **13.7 M-cell mesh** (LE resolved to 1.56 mm, with
+  tip- and wake-refinement boxes to carry the trailing vortex), fully converged to 4000
+  iterations, gives the **same `CL = 0.42`** but `CD = −0.011` — *still negative*. The sign is
+  **mesh-fragile**: `CD` is the residual of front/rear pressure forces ±0.54 in magnitude, so
+  it flips between realizations of the very same 13.7 M-cell mesh. The honest conclusion is
+  that a steady RANS on this geometry **cannot give a trustworthy drag-due-to-lift**, which is
+  exactly why **no Oswald `e` is fit from CFD; `e = 0.61` stays anchored to the wind tunnel,
+  where it belongs.** A fully converged multi-angle polar on the 13.7 M mesh (≈ 8.6 h per
+  angle) is tracked as [issue&nbsp;#3](https://github.com/MAVProxyUser/X8-Cuba-to-Florida-GazeboSim/issues/3);
+  it would sharpen the lift curve but, for the reason just given, cannot be expected to pin `e`.
+
+> *Provenance (2027-01-01 full-mesh re-run): an earlier version of this section reported
+> `CD0 = 0.0235` (−0.3 %) and a sign-fixed `CD = 0.0325` at `α=6°`, each from a single mesh
+> realization. Rebuilding the 13.7 M-cell mesh and converging both angles to 4000 iterations
+> reproduced neither: `CD0` came in at `0.0216` (−8.4 %) and the `α=6°` drag came back
+> negative. The numbers here and in [`logs/cfd_openfoam.csv`](logs/cfd_openfoam.csv) are that
+> re-run. No calibrated parameter (`CD0 = 0.0236`, `e = 0.61`, `η = 0.48`) was touched, and the
+> crossing verdict — which uses the wind-tunnel polar, never the CFD — is unchanged.*
 
 The induced-drag factor instead gets a **first-principles bound** from
 [`cfd_crosscheck.py`](cfd_crosscheck.py) (a dependency-free drag buildup: turbulent skin

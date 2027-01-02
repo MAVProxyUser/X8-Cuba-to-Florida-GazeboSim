@@ -1,8 +1,8 @@
 aoa_deg,CL,CD
-0.0,0.0191,0.0235
-6.0,0.4195,0.0325
+0.0,0.0358,0.0216
+6.0,0.4202,-0.0113
 
 quantity,openfoam,wind_tunnel,note
-CD0,0.0235,0.0236,"-0.3%, at AoA=0"
-CL_alpha_per_rad,3.82,,CL0=+0.019
+CD0,0.0216,0.0236,"-8.4%, at AoA=0"
+CL_alpha_per_rad,3.67,,CL0=+0.036
 Oswald_e,not_resolved,0.61,induced drag under-resolved; e stays wind-tunnel-anchored

@@ -58,8 +58,9 @@ def main():
     dcd_dcl, _ = lin_fit(cls, cds)
 
     print("OpenFOAM RANS (k-omega SST simpleFoam, half model) vs wind tunnel")
-    print("  CD0 point: 0.8 M-cell mesh @ AoA=0 (zero-lift is artifact-free, converges fast);")
-    print("  cruise point: 13.7 M-cell induced-drag-resolving mesh @ AoA=6, 4000 iters.")
+    print("  Polar swept on the 13.7 M-cell mesh (LE refined to 1.56 mm), 4000 SIMPLE iters/angle.")
+    print("  CD0 is read at the near-zero-lift point. The drag at incidence is the small residual")
+    print("  of near-canceling LE-suction vs pressure-recovery, and is fragile to the mesh.")
     print(f"  {'AoA':>5} {'CL':>9} {'CD':>10}")
     for a, cl, cd in pts: print(f"  {a:5.1f} {cl:9.4f} {cd:10.4f}")
     print()
@@ -94,8 +95,10 @@ def main():
         print( "        trailing/tip-vortex system, so no Oswald e is fit here. e stays wind-")
         print(f"        tunnel-anchored ({e_wt}); its physical bound is in ../cfd_crosscheck.py.")
     print()
-    print("  VERDICT: the 3D RANS independently reproduces CD0 to <1% -- a strong,")
-    print("  model-independent confirmation of the zero-lift drag the study relies on.")
+    print(f"  VERDICT: the 3D RANS reproduces the zero-lift CD0 to within {abs(dc):.1f}% of the")
+    print(f"  wind tunnel ({cd0_cfd:.4f} vs {cd0_wt}) -- a model-independent corroboration within")
+    print("  steady-RANS accuracy. The drag-due-to-lift sign is NOT resolved on this scanned-foam")
+    print("  geometry, so no Oswald e is fit and e stays wind-tunnel-anchored at 0.61.")
 
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     os.makedirs(os.path.join(repo, "logs"), exist_ok=True)
@@ -128,13 +131,15 @@ def main():
         ax[1].annotate(f"CD0 match:\nCFD {cd0_cfd:.4f}\nWT  {cd0_wt:.4f}",
                        xy=(cd0_cfd, cl0), xytext=(0.004, max(cc)*0.55), fontsize=8,
                        arrowprops=dict(arrowstyle="->", color="green"))
-        ax[1].text(0.03, 0.82, "induced drag under-resolved\n(e>1 even at 13.7M cells);\n"
-                   "e stays wind-tunnel-anchored.\nCruise point sits INSIDE the WT\n"
-                   "polar \u2192 study is conservative", transform=ax[1].transAxes,
-                   fontsize=7.2, color="firebrick", va="top")
+        hi_a, hi_cl, hi_cd = pts[-1]
+        ax[1].text(0.03, 0.82, "induced-drag sign NOT resolved\non scanned-foam geometry:\n"
+                   f"CD at CL={hi_cl:.2f} came out {hi_cd:+.4f}\n"
+                   "(LE-suction artifact, mesh-fragile).\nNo e fit; e stays WT-anchored.",
+                   transform=ax[1].transAxes, fontsize=7.2, color="firebrick", va="top")
         ax[1].set_xlabel("CD"); ax[1].set_ylabel("CL"); ax[1].set_title("drag: CD0 confirmed, e not")
         ax[1].legend(fontsize=8, loc="lower right"); ax[1].grid(alpha=0.3)
-        fig.suptitle("X8 OpenFOAM cross-check: CD0 matches the wind tunnel to <1%", fontsize=11)
+        fig.suptitle(f"X8 OpenFOAM cross-check: CD0 within {abs(dc):.1f}% of the wind tunnel; "
+                     "drag-due-to-lift sign not resolved", fontsize=10.5)
         fig.tight_layout(); os.makedirs(os.path.join(repo,"plots"), exist_ok=True)
         fig.savefig(os.path.join(repo,"plots","cfd_openfoam.png"), dpi=130); plt.close(fig)
         print("\n  wrote logs/cfd_openfoam.csv, plots/cfd_openfoam.png")
