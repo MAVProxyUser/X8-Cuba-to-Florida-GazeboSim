@@ -1222,10 +1222,17 @@ running firmware), not from the simulator's truth state.
 
 - **Run it:** [`sitl/run_fixedwing.sh`](sitl/run_fixedwing.sh) — simulation aids and current
   limits in [`sitl/DESIGN.md`](sitl/DESIGN.md).
-- **The logs pulled from the FC:** [`logs/sitl_cruise_19.csv`](logs/sitl_cruise_19.csv) and
-  [`logs/sitl_cruise_22.csv`](logs/sitl_cruise_22.csv) — `t_s, throttle_us, airspeed_ms` straight
-  off the autopilot, one steady cruise each at 19 and 22 m/s.
-- **What reads them:** [`sitl/fc_fuel.py`](sitl/fc_fuel.py) turns the logged throttle + airspeed
+- **The raw log off the FC:** [`logs/sitl_cruise_19.fclog.jsonl`](logs/sitl_cruise_19.fclog.jsonl)
+  and [`logs/sitl_cruise_22.fclog.jsonl`](logs/sitl_cruise_22.fclog.jsonl) — the flight
+  controller's own onboard `DebugLog`, pulled out of the firmware and decoded to one JSON object
+  per sample (`AttitudeState`, `AirspeedState`, `ActuatorCommand`, `GPSPositionSensor`, …) exactly
+  as it recorded them in flight.
+- **Reduced to a cruise trace:** `sitl/fc_fuel.py --extract <log>.fclog.jsonl logs/sitl_cruise_NN.csv`
+  keeps the throttle pulse and airspeed the autopilot held through the steady cruise →
+  [`logs/sitl_cruise_19.csv`](logs/sitl_cruise_19.csv),
+  [`logs/sitl_cruise_22.csv`](logs/sitl_cruise_22.csv) (`t_s, throttle_us, airspeed_ms`), one cruise
+  each at 19 and 22 m/s.
+- **What reads those:** [`sitl/fc_fuel.py`](sitl/fc_fuel.py) turns the logged throttle + airspeed
   into the .35 glow engine's fuel at each idle-flow assumption →
   [`logs/sitl_fuel.csv`](logs/sitl_fuel.csv),
   [`logs/sitl_fuel_crossing.csv`](logs/sitl_fuel_crossing.csv).
@@ -1246,7 +1253,7 @@ reserve**, unless noted. Sources: [`logs/flight_stats.csv`](logs/flight_stats.cs
 | **.35 glow — idle 4** | glow harness (§5d) | 0 kg → 3.66 kg | 13.6 m/s | 1.25 kg | **+0.17 kg** | ✅ |
 | **.35 glow — idle 6** | glow harness (§5d) | 0 kg → 3.66 kg | 14.9 m/s | 1.52 kg | **−0.10 kg** | ✅ into reserve |
 | **.35 glow — idle 6** | glow harness (§5d) | 1.5 kg → 5.16 kg | 16.0 m/s | 1.62 kg | **−0.21 kg** | ✅ into reserve |
-| **SITL cruise** | **NinjaPilot FW follower** | cruise hold | 19.0 m/s | throttle 0.21 → 157 W (16 % rated) | 9.0–14.1 ml/min\* | cruise point |
+| **SITL cruise** | **NinjaPilot FW follower** | cruise hold | 19.0 m/s | throttle 0.21 → 158 W (16 % rated) | 9.1–14.1 ml/min\* | cruise point |
 | **SITL cruise** | **NinjaPilot FW follower** | cruise hold | 22.0 m/s | throttle 0.26 → 233 W (24 %) | 13.4–17.9 ml/min\* | cruise point |
 
 \*The SITL rows are the autopilot holding a steady cruise, not a full leg — the sim motor is
@@ -1263,7 +1270,7 @@ at BSFC 3000 ([`logs/sitl_fuel.csv`](logs/sitl_fuel.csv)):
 
 | flown by the flight code | throttle (sim motor) | .35 power | idle 0 | 2 | 4 | 6 ml/min |
 |---|---|---|---|---|---|---|
-| 19.0 m/s | 0.21 | 157 W (16 % of rated) | 9.0 | 10.7 | 12.4 | 14.1 ml/min |
+| 19.0 m/s | 0.21 | 158 W (16 % of rated) | 9.1 | 10.8 | 12.4 | 14.1 ml/min |
 | 22.0 m/s | 0.26 | 233 W (24 %) | 13.4 | 14.9 | 16.4 | 17.9 ml/min |
 
 This is arithmetic on the log: the simulated wing's drag runs **7 % under the oracle's**, and the
@@ -1627,7 +1634,7 @@ sitl/                  X8 flown by the real NinjaPilot (OpenPilot 15.02) flight 
 make_crossing_video.py render a crossing CSV to an annotated MP4 (--direction south|north)
 analysis_plots.py      the static figures in plots/
 AGENT.md / CLAUDE.md / SKILL.md   working guide for AI agents + humans
-logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, airspeed_swallow.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_glow.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv, sitl_cruise_{19,22}.csv, sitl_fuel{,_crossing}.csv
+logs/                  oracle.csv, battery.csv, payload_plan.csv, chemistry.csv, excrescence.csv, density.csv, airspeed_swallow.csv, seasonal.csv, seasonal_monthly.csv, verdict.csv, icing_margin.csv, dlr_crosscheck.csv, distances.csv, reachability{,_turbine,_glow}.csv, flight_stats.csv, powertrain_vs_speed.csv, powertrain_glow.csv, powertrain_turbine.csv, flights_{turbine,glow}.csv, gazebo_{turbine,glow}.csv, pl_{base,half,full}.csv, sitl_cruise_{19,22}.fclog.jsonl, sitl_cruise_{19,22}.csv, sitl_fuel{,_crossing}.csv
 plots/                 figures, x8_model_dirty.png, x8_model.obj, reachability_map{,_turbine,_glow}.png, powertrain{,_turbine}.png, seasonal_monthly.png, icing_margin.png, dlr_crosscheck.png, power_validation.png, GIFs (south + _north), MP4s, arrival stills
 ```
 
